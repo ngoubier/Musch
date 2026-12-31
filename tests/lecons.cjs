@@ -31,6 +31,8 @@ const shots = path.join(__dirname, 'captures');
             const ch = q('.choices .choice:not(:disabled)'); if (ch) { ch.click(); return 1; }
             if (q('.breath:not(:disabled)')) { q('.breath').click(); return 0; }
             if (q('.stair')) { all('.stair').forEach(down); return 1; }
+            const sl = q('.par input:not(.seen)'); if (sl) { sl.classList.add('seen'); sl.value = 0.5; sl.dispatchEvent(new Event('input', { bubbles: true })); sl.dispatchEvent(new Event('change', { bubbles: true })); return 1; }
+            if (q('.waves')) { q('.waves button:last-child').click(); return 1; }
             const ex = q('.explore .btn:not(.seen)'); if (ex) { ex.click(); return 1; }
             if (q('.step > .play')) { if (!q('.step > .play.lance')) { q('.step > .play').classList.add('lance'); q('.step > .play').click(); } return 0; }
             if (q('.names')) { all('.names .choice').forEach((x) => x.click()); return 1; }

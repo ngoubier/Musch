@@ -4,6 +4,8 @@ import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
 import { audioReady, playNote, playTone, playDrum, loadPiano, heardAt } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, restSign } from './parts.js';
+import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
+import { playPatch } from './audio.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks, matchTap } from './rhythm.js';
@@ -133,6 +135,22 @@ const breathe = (title, text, inn = 3, out = 5) => ({ box, go }) => {
 // Une note de repère au piano, puis une « voix » : off en demi-tons, from pour une attaque par-dessous.
 const T = (m, t, d, to) => [t, (at) => playTone(m, { when: at, duration: d, to })];
 const sung = (m, off = 0) => [T(m, 0, 1), T(m + off, 1.3, 1.4)];
+
+// Un son de l'atelier, et une étape pour régler soi-même.
+const P = (S, m = 48, d = 0, dur = 0.9) => [d, (t) => playPatch(S, m, { when: t, duration: dur })];
+const A = (patch) => ({ ...A0, echo: 0, ...patch });
+const tweak = (title, text, patch, keys, view, midi = 48) => ({ box, go }) => {
+  const S = A(patch);
+  const left = new Set(keys);
+  let heard = false;
+  const pic = scope(S, () => view);
+  const check = () => { if (heard && !left.size) go(); };
+  const listenTo = () => { heard = true; run([P(S, midi, 0, 1.2)]); check(); };
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), h('div', { class: 'sound step' }, pic,
+    keys.map((k) => (k === 'onde' ? waves(S, () => { left.delete(k); pic.draw(); listenTo(); }) : par(S, k, () => { left.delete(k); pic.draw(); check(); }, listenTo))),
+    button('Écouter', listenTo, { ic: 'play' })));
+};
+const creatures = (list) => list.map(([label, c, S]) => ({ label, c, art: artOf(S), sound: () => phrase(S) }));
 
 const chordShapes = (title, text, shapes) => ({ box, go }) => {
   const board = miniKeyboard(60, 77);
@@ -347,6 +365,17 @@ const KID = [
         'Une seule note a changé, celle du milieu !'),
       quiz('Joyeux ou triste ?', [C('j', 'Joyeux', 'n4'), C('t', 'Triste', 'n9')], (q) => { const ans = 'tjt'[q]; return { ans, sound: () => chordAt(on([62, 65, 57][q], ans === 'j' ? MAJ : MIN)) }; }, { j: 'C’est un accord majeur.', t: 'C’est un accord mineur.' }),
     ], retenir: 'Majeur sonne souvent joyeux. Mineur sonne souvent triste.' }]],
+  ['Sons inventés', [
+    { id: 'rond-piquant', titre: 'Son rond, son piquant', exo: '#son/voix', steps: [
+      listen('Touche les deux créatures.', '', creatures([['Rond', 'n7', { h: 0.4, p: 0, t: 0 }], ['Piquant', 'n0', { h: 0.4, p: 1, t: 0 }]]),
+        'Elles chantent les mêmes notes. Seule la couleur du son change : c’est le timbre.'),
+      quiz('Rond ou piquant ?', [C('r', 'Rond', 'n7'), C('p', 'Piquant', 'n0')], (q) => { const ans = 'prp'[q]; return { ans, sound: () => phrase({ h: [0.2, 0.6, 0.8][q], p: ans === 'p' ? 1 : 0, t: 0 }) }; }, { r: 'Le son était doux, comme une bulle.', p: 'Le son grattait un peu.' }),
+    ], retenir: 'Le timbre, c’est la couleur d’un son.' },
+    { id: 'calme-tremblant', titre: 'Calme ou tremblant', exo: '#son/voix', steps: [
+      listen('Touche les deux créatures.', '', creatures([['Calme', 'n9', { h: 0.5, p: 0.3, t: 0 }], ['Tremblant', 'n4', { h: 0.5, p: 0.3, t: 0.8 }]]),
+        'Quand le son monte et descend très vite, il tremble. Ça s’appelle le vibrato.'),
+      quiz('Calme ou tremblant ?', [C('c', 'Calme', 'n9'), C('t', 'Tremblant', 'n4')], (q) => { const ans = 'tct'[q]; return { ans, sound: () => phrase({ h: [0.7, 0.2, 0.4][q], p: 0.3, t: ans === 't' ? 0.8 : 0 }) }; }, { c: 'La voix restait bien droite.', t: 'La voix tremblait, comme un fantôme.' }),
+    ], retenir: 'Une voix qui tremble, c’est du vibrato.' }]],
 ];
 
 const ADULT = [
@@ -469,6 +498,33 @@ const ADULT = [
       facts('Les degrés en jeu', 'On numérote les accords selon leur note de départ dans la gamme. En do majeur :', [['Parfaite', 'V → I, sol puis do'], ['Demi-cadence', 'arrêt sur V, sol'], ['Rompue', 'V → VI, sol puis la mineur']]),
       quiz('Quelle cadence ?', [C('parfaite', 'Parfaite', 'n7'), C('demi', 'Demi-cadence', 'n4'), C('rompue', 'Rompue', 'n9')], (q) => { const ans = ['demi', 'parfaite', 'rompue'][q]; return { ans, sound: () => progression(ans, [0, -2, 1][q]) }; }, { parfaite: 'V puis I : point final.', demi: 'Arrêt sur V : une virgule.', rompue: 'VI remplace I : une surprise.' }),
     ], retenir: 'Point final, virgule ou surprise : écoutez le dernier accord.' }]],
+  ['Sound design', [
+    { id: 'formes-onde', titre: 'Les formes d’onde', exo: '#son/modele', steps: [
+      listen('Une même note, quatre timbres', 'Un synthétiseur part d’une onde simple.', [['Sinus', 'n9'], ['Triangle', 'n7'], ['Scie', 'n0'], ['Carré', 'n4']].map(([label, c], onde) => ({ label, c, sound: () => [P(A({ onde, filtre: 1, reso: 0 }))] })),
+        'Du plus lisse au plus riche : ce qui change, ce sont les harmoniques.'),
+      facts('Les harmoniques', 'Un son contient sa note, plus des notes plus aiguës et plus faibles, à 2, 3, 4 fois sa fréquence.', [['Sinus', 'aucune harmonique'], ['Triangle', 'les impaires, très faibles'], ['Scie', 'toutes'], ['Carré', 'les impaires, fortes']]),
+      tweak('Voyez les harmoniques', 'Changez d’onde. En rouge, la note ; en bleu, ses harmoniques.', { onde: 0, filtre: 1, reso: 0 }, ['onde'], 'son'),
+      quiz('Quelle onde entendez-vous ?', [C('0', 'Sinus', 'n9'), C('2', 'Scie', 'n0'), C('3', 'Carré', 'n4')], (q) => { const ans = '203'[q]; return { ans, sound: () => [P(A({ onde: Number(ans), filtre: 1, reso: 0 }), [48, 55, 50][q])] }; }, { 0: 'Lisse et sans brillance : aucune harmonique.', 2: 'Brillante et pleine : toutes les harmoniques.', 3: 'Creuse, comme un vieux jeu vidéo : seulement les impaires.' }),
+    ], retenir: 'Le timbre vient des harmoniques.' },
+    { id: 'filtre', titre: 'Le filtre', exo: '#son/modele', steps: [
+      listen('Retirer plutôt qu’ajouter', 'Un filtre passe-bas laisse passer le grave et coupe l’aigu.', [{ label: 'Filtre ouvert', c: 'n4', sound: () => [P(A({ filtre: 0.95 }))] }, { label: 'Filtre fermé', c: 'n9', sound: () => [P(A({ filtre: 0.25 }))] }],
+        'Fermé, le son paraît sourd, comme derrière une porte.'),
+      tweak('Fermez et ouvrez', 'La résonance renforce les harmoniques juste au bord de la coupure.', { filtre: 0.9 }, ['filtre', 'reso'], 'son'),
+      quiz('Le filtre est-il ouvert ou fermé ?', [C('o', 'Ouvert', 'n4'), C('f', 'Fermé', 'n9')], (q) => { const ans = 'fof'[q]; return { ans, sound: () => [P(A({ onde: q === 2 ? 3 : 2, filtre: ans === 'o' ? 0.9 : 0.25 }), [50, 48, 55][q])] }; }, { o: 'Les aigus passaient.', f: 'Les aigus manquaient.' }),
+    ], retenir: 'Filtre fermé : sourd. Filtre ouvert : brillant.' },
+    { id: 'enveloppe', titre: 'L’enveloppe', exo: '#son/modele2', steps: [
+      listen('La forme du volume', 'La même onde peut évoquer une corde pincée ou une nappe.', [{ label: 'Attaque rapide', c: 'n0', sound: () => [P(A({ att: 0, main: 0.1, rel: 0.2 }), 48, 0, 1)] }, { label: 'Attaque lente', c: 'n9', sound: () => [P(A({ att: 0.75, main: 0.9, rel: 0.7 }), 48, 0, 1.6)] }],
+        'L’enveloppe décrit le volume, du début à la fin de la note.'),
+      facts('Trois réglages', '', [['Attaque', 'temps pour monter'], ['Maintien', 'volume tant que la touche est tenue'], ['Relâche', 'temps pour s’éteindre']]),
+      tweak('Dessinez l’enveloppe', 'Bougez les trois réglages, puis écoutez.', { att: 0.3 }, ['att', 'main', 'rel'], 'env'),
+      quiz('Quel réglage a changé ?', [C('att', 'Attaque', 'n0'), C('rel', 'Relâche', 'n9')], (q) => { const ans = ['rel', 'att', 'rel'][q]; return { ans, sound: () => [P(A({ att: 0, rel: 0.15 }), 48, 0, 0.8), P(A({ att: ans === 'att' ? 0.75 : 0, rel: ans === 'rel' ? 0.85 : 0.15 }), 48, 1.5, 0.8)] }; }, { att: 'Le second son arrivait progressivement.', rel: 'Le second son s’éteignait lentement.' }),
+    ], retenir: 'Attaque, maintien, relâche : la vie de la note.' },
+    { id: 'mouvement', titre: 'Vibrato et écho', exo: '#son/modele2', steps: [
+      listen('Donner du mouvement', 'Un son immobile lasse vite.', [{ label: 'Sans mouvement', c: 'n9', sound: () => [P(A({}), 60, 0, 1.4)] }, { label: 'Vibrato', c: 'n4', sound: () => [P(A({ vib: 0.6 }), 60, 0, 1.4)] }, { label: 'Écho', c: 'n7', sound: () => [P(A({ echo: 0.7, main: 0.3 }), 60, 0, 0.25)] }],
+        'Le vibrato fait osciller la hauteur. L’écho répète le son.'),
+      tweak('Réglez le vibrato et l’écho', 'Un peu suffit souvent.', { rel: 0.15 }, ['vib', 'echo'], 'mov', 60),
+      quiz('Quel effet entendez-vous ?', [C('vib', 'Vibrato', 'n4'), C('echo', 'Écho', 'n7')], (q) => { const ans = ['echo', 'vib', 'echo'][q]; return { ans, sound: () => [P(A(ans === 'vib' ? { vib: 0.7 } : { echo: 0.8, rel: 0.1 }), [55, 60, 62][q], 0, ans === 'vib' ? 1.4 : 0.25)] }; }, { vib: 'La hauteur oscillait.', echo: 'Le son revenait, plus faible.' }),
+    ], retenir: 'Vibrato : la hauteur bouge. Écho : le son revient.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);

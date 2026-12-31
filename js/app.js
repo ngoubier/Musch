@@ -6,6 +6,7 @@ import { earScreen } from './ear.js';
 import { rhythmScreen } from './rhythm.js';
 import { readingScreen } from './reading.js';
 import { singingScreen } from './singing.js';
+import { soundScreen } from './sound.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
 import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
@@ -25,8 +26,9 @@ const TILES = [
   ['rythme', 'Rythme', 'rhythm', 'Écouter, puis frapper'],
   ['lecture', 'Lecture', 'staff', 'Lire la portée'],
   ['chant', 'Chant', 'mic', 'Chanter juste, au micro'],
+  ['son', 'Atelier du son', 'wave', 'Sculpter vos propres sons'],
 ];
-const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro' };
+const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro', son: 'Invente des voix de monstres' };
 
 function practice(root) {
   const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
@@ -97,7 +99,7 @@ function settings(root) {
         : installPrompt ? 'L’application peut être ajoutée à cet appareil.' : 'Dans le menu du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».'),
       !standalone && installPrompt && button('Installer l’application', install, { kind: 'main small' })),
     h('section', {}, h('h2', {}, 'Progression'),
-      h('p', {}, 'Vos étoiles, vos points et vos badges restent sur cet appareil. Rien n’est envoyé, pas même votre voix.'),
+      h('p', {}, 'Vos étoiles, vos points, vos badges et vos sons restent sur cet appareil. Rien n’est envoyé, pas même votre voix.'),
       eraseButton())));
 }
 function eraseButton() {
@@ -109,7 +111,7 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
 
 function route() {
   leave?.();
@@ -130,7 +132,7 @@ window.addEventListener('appinstalled', () => { installPrompt = null; if (!locat
 // Le premier geste débloque le son et prépare le piano.
 window.addEventListener('pointerdown', () => { audio(); loadPiano(); }, { once: true, capture: true });
 window.addEventListener('pointerup', () => audio(), { capture: true });
-document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboard, .pads, .tap, .stairs')) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboard, .pads, .tap, .stairs, .kb')) e.preventDefault(); });
 
 // Au lancement, on demande qui joue. Un rechargement ou un lien direct ne repose pas la question.
 if (!pick(lastPick()) && profiles().length === 1 && location.hash.length > 1) pick(profiles()[0].id);

@@ -7,7 +7,7 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 ## Ce que contient le prototype
 
 - **Profils** : chacun a son nom, son image, son mode enfant ou adulte et sa progression.
-- **Leçons** : 13 pour l'enfant, 15 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
+- **Leçons** : 15 pour l'enfant, 19 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
 - **Lecture** : reconnaître les notes et les intervalles sur la portée, retrouver la partition d'une mesure entendue.
 - **Jeu** : chaque leçon ajoute un musicien ou une piste à un morceau. Missions du jour, défi, niveaux et badges. On ne perd jamais rien.
 - **Piano** : jeu libre et trois morceaux guidés.
@@ -15,6 +15,7 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 - **Oreille** : 7 jeux pour l'enfant, 8 exercices pour l'adulte.
 - **Rythme** : écouter une mesure puis la frapper, avec mesure du retard du son de l'appareil.
 - **Chant** : l'application écoute au micro et montre si la voix est trop haute ou trop basse. 3 jeux pour l'enfant, 4 exercices pour l'adulte.
+- **Atelier du son** : l'enfant fabrique des voix de créatures avec trois réglages, l'adulte sculpte un son sur un synthétiseur simplifié. Un jeu pour retrouver un son caché, et une banque de cinq sons par profil.
 
 La progression reste sur l'appareil. La voix est analysée sur l'appareil, sans être enregistrée ni envoyée.
 
@@ -27,12 +28,12 @@ Le projet avance par petites améliorations continues : maquette validée, déve
 HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
-- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs`
+- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs`
 - Publier : augmenter la version sémantique dans `js/version.js`, puis pousser sur `main`. GitHub Actions lance les tests, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police
 
 - Piano : [Upright Piano KW](https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html), projet FreePats, licence CC0.
-- Batterie : sons calculés par l'application.
+- Batterie et atelier du son : sons calculés par l'application.
 - Police : Bricolage Grotesque, licence OFL (`fonts/OFL.txt`).
 - Clé de sol : dessin tiré de Noto Music, licence OFL.

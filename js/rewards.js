@@ -20,8 +20,8 @@ export const members = () => Math.min(MEMBERS[state.mode], lessonsDone());
 
 /* ---------- Missions ---------- */
 const PRACTICE = {
-  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes']],
-  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau']],
+  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes'], ['son', 'Invente une voix']],
+  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau'], ['son', 'Sculpter un son']],
 };
 export function missions(next = true) {
   const list = PRACTICE[state.mode];
@@ -52,6 +52,8 @@ const BADGES = {
     ['Pianiste', 'Trois chansons jouées', 'n9', () => Object.keys(state.best).filter((k) => k.startsWith('enfant/piano/')).length >= 3],
     ['Rossignol', 'Attrape la note à 3 étoiles', 'n7', () => best('chant/attrape')],
     ['Lecteur', 'Lire do, ré, mi, fa, sol sans faute', 'n2', () => best('lecture/portee')],
+    ['Inventeur', '5 créatures gardées', 'n5', () => state.sons.length >= 5],
+    ['Détective', 'Une voix retrouvée du premier coup', 'n0', () => best('son/voix')],
     ['Grand orchestre', 'Inviter les 10 musiciens', 'n11', () => members() === MEMBERS.enfant],
   ],
   adulte: [
@@ -60,6 +62,8 @@ const BADGES = {
     ['Lecture à vue', 'Moins de 2 secondes par note, sans faute', 'n4', () => record('lecture') < 2],
     ['Voix posée', 'Moins de 20 cents d’écart', 'n0', () => record('chant') < 20],
     ['Harmoniste', 'Les cadences reconnues sans faute', 'n11', () => best('oreille/cadences')],
+    ['Sculpteur', 'Un son retrouvé du premier coup', 'n5', () => best('son/modele') || best('son/modele2')],
+    ['Banque complète', '5 sons à vous', 'n4', () => state.sons.length >= 5],
     ['Morceau complet', 'Les 11 pistes réunies', 'n2', () => members() === MEMBERS.adulte],
   ],
 };

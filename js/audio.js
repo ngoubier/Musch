@@ -170,6 +170,68 @@ export function playSynth(midi, { when = 0, duration = 0.5, type = 'sine', volum
   o.stop(t + duration * 2 + 0.2);
 }
 
+/* ---------- Synthétiseur de l'atelier du son ---------- */
+
+export const WAVES = ['sine', 'triangle', 'sawtooth', 'square'];
+// Réglages de 0 à 1, convertis en grandeurs réelles.
+export const cutHz = (v) => 110 * 2 ** (v * 6.4);
+export const attackS = (v) => 0.004 + v * v * 1.4;
+export const releaseS = (v) => 0.04 + v * v * 2.4;
+
+// S : voix de créature { h, p, t } ou son complet { onde, filtre, reso, att, main, rel, vib, echo }.
+// Sans durée, le son tient jusqu'à l'appel de la fonction renvoyée.
+export function playPatch(S, midi, { when = 0, duration = null } = {}) {
+  const c = audio();
+  const t = Math.max(when, c.currentTime + 0.005);
+  const voice = 'h' in S;
+  const hz = 440 * 2 ** ((midi - 69) / 12);
+  const vol = 0.24, a = voice ? 0.04 : attackS(S.att), r = voice ? 0.12 : releaseS(S.rel), keep = voice ? 1 : S.main;
+  const f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();
+  f.type = 'lowpass';
+  lfo.frequency.value = voice ? 5 + S.t * 6 : 5.5;
+  depth.gain.value = voice ? S.t * S.t * 420 : S.vib * 90; // en cents
+  lfo.connect(depth);
+  const waves = voice ? [['sine', 1.3 * (1 - S.p * 0.7)], ['sawtooth', S.p * 0.8]] : [[WAVES[S.onde], [1.3, 1.25, 0.75, 0.6][S.onde]]];
+  const sources = [lfo, ...waves.map(([type, level]) => {
+    const o = c.createOscillator(), n = c.createGain();
+    o.type = type; o.frequency.value = hz; n.gain.value = level;
+    depth.connect(o.detune);
+    o.connect(n).connect(f);
+    return o;
+  })];
+  f.frequency.value = voice ? Math.min(9000, hz * (3 + 11 * S.p)) : cutHz(S.filtre);
+  if (!voice) f.Q.value = S.reso * 18;
+  const top = duration === null ? a : Math.min(a, duration); // une note plus courte que l'attaque n'atteint pas le volume
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol * (top / a), t + top);
+  if (top === a) g.gain.setTargetAtTime(vol * keep, t + a, 0.18);
+  f.connect(g).connect(master);
+  let echo = null;
+  if (!voice && S.echo > 0.02) {
+    const d = c.createDelay(1), back = c.createGain();
+    echo = c.createGain();
+    d.delayTime.value = 0.29; back.gain.value = 0.2 + S.echo * 0.4; echo.gain.value = S.echo * 0.8;
+    g.connect(d); d.connect(back).connect(d); d.connect(echo).connect(master);
+  }
+  sources.forEach((s) => s.start(t));
+  const end = (at) => {
+    g.gain.setTargetAtTime(0, at, r / 3);
+    sources.forEach((s) => s.stop(at + r * 2.5 + 0.2));
+    if (echo) setTimeout(() => echo.disconnect(), (at - c.currentTime + r * 2.5 + 4) * 1000);
+  };
+  if (duration !== null) end(t + duration);
+  let done = false;
+  return (cut = false) => {
+    if (done) return;
+    done = true;
+    const at = c.currentTime;
+    const v = g.gain.value;
+    g.gain.cancelScheduledValues(at);
+    g.gain.setValueAtTime(v, at);
+    if (cut || duration !== null) { g.gain.setTargetAtTime(0, at, 0.03); sources.forEach((s) => s.stop(at + 0.3)); if (echo) echo.gain.setTargetAtTime(0, at, 0.03); } else end(at);
+  };
+}
+
 /* ---------- Micro ---------- */
 
 const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* non pris en charge */ } };

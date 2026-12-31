@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette des notes qui s'allument</title>
+<meta name="claude:search" content="Maquette cliquable pour des leçons de rythme : pendant l'écoute et pendant le jeu, chaque note s'allume au moment de taper et reste allumée le temps de sa durée. Les silences s'éteignent et affichent chut.">
+<style>
+/*APPCSS*/
+[hidden] { visibility: hidden; }
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.phone .game { padding-bottom: 22px; }
+
+
+
+
+.phone { color: var(--ink); } .bar h2 { flex: 1; } .phone .game { gap: 16px; padding-top: 4px; }
+.pick3 { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); } .pick3 button { min-height: 44px; border: 0; border-radius: 11px; background: none; font-weight: 650; font-size: .9em; } .pick3 [aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.lane { padding: 12px 6px 8px; } .lane svg { overflow: visible; max-height: none; }
+.lane ellipse, .lane rect { transition: fill .12s; }
+.adulte .lane .lit { fill: var(--accent); color: var(--accent); } .adulte .lane .hitok { fill: var(--ok); }
+.enfant .lane rect { opacity: .38; } .enfant .lane rect.lit { opacity: 1; stroke: var(--ink); stroke-width: 4; } .enfant .lane rect.hitok { opacity: 1; stroke: #2f8f3f; stroke-width: 5; }
+.enfant .lane .shh { opacity: .5; } .enfant .lane .shh.lit { opacity: 1; font-size: 26px; fill: var(--ink); }
+.glow { fill: var(--accent); opacity: .28; } .ring { fill: none; stroke: var(--accent); stroke-width: 2.5; } .dur { fill: var(--accent); } .durb { fill: var(--line); } .cnt { font-size: 15px; font-weight: 700; fill: var(--soft); text-anchor: middle; } .cnt.lit { fill: var(--ink); font-size: 19px; }
+.rst { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 5; }
+.tap { min-height: 170px; max-height: none; flex: 1; } .tap.now { box-shadow: inset 0 0 0 6px var(--accent); }
+.cue { min-height: 1em; }
+.ctl { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 10px; } .ctl .switch button { padding: 4px 14px; font-size: 15px; } .ctl p { margin: 0; } .ctl .switch { justify-self: start; }
+.ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; grid-template-rows: auto 1fr; } .phone { grid-row: 1 / 3; } }
+</style></head>
+<body class="enfant"><div class="shell">
+  <div class="phone" id="phone"></div>
+  <div class="ctl"><div class="switch" id="mode"></div><p class="note">Seconde mesure, quand on tape :</p><div class="switch" id="second"></div></div>
+  <section class="ask"><h2>À valider</h2><ol>
+    <li>Chaque note s’allume au moment de taper, et reste allumée le temps de sa durée.</li>
+    <li>Adulte : un cercle se resserre sur la note pour préparer le geste.</li>
+    <li>Un silence se signale autrement : « chut » pour l’enfant, un cadre en pointillé pour l’adulte.</li>
+    <li>Seconde mesure sans lumière, pour apprendre à s’en passer. Comparez avec le réglage ci-dessus.</li></ol></section>
+</div>
+<script>
+{
+/*RHYTHM*/
+const $ = (s, r = document) => r.querySelector(s), el = (t) => { const x = document.createElement('template'); x.innerHTML = t.trim(); return x.content.firstChild; };
+const NS = 'http://www.w3.org/2000/svg', S = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+let kid = true, fade = true, ac = null, noise = null, raf = 0, nodes = [], token = 0;
+const BARS = { k: [['Je marche', 'q q h', 72], ['Je cours', 'q q ee q', 72], ['Chut !', 'q q r q', 72], ['Grand chut', 'q q R', 72]], a: [['Durées', 'q ee h', 84], ['Soupir', 'q r ee q', 84], ['Demi-soupir', 'q er q er', 80], ['Demi-pause', 'ee q R', 84]] };
+let which = 2;
+function unlock() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') return ac.resume(); }
+function blip(t, f, v, d, to = f) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05); nodes.push(o); }
+function drum(t) { blip(t, 230, .5, .2, 120); const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 1500; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.0008, t + .15); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + .2); nodes.push(s); }
+const heard = () => ac.currentTime - (ac.outputLatency || ac.baseLatency || 0);
+const halt = () => { token++; cancelAnimationFrame(raf); nodes.forEach((n) => { try { n.stop(); } catch { /* fini */ } }); nodes = []; };
+
+function lane(text) {
+  const bar = parseBar(text), box = el('<div class="lane"></div>'), svg = S('svg', { viewBox: `0 0 400 ${kid ? 92 : 122}`, role: 'img', 'aria-label': 'La mesure à taper' });
+  const back = S('g', {}), mid = S('g', {}), front = S('g', {}); mid.innerHTML = (kid ? blocks : notation)(bar); svg.append(back, mid, front); box.append(svg);
+  const heads = [...mid.querySelectorAll('ellipse, rect')], shh = [...mid.querySelectorAll('.shh')], ev = [];
+  let h = 0, r = 0;
+  for (const c of bar.cells) { const marks = c.on.map((o, i) => [o, (c.on[i + 1] ?? c.len) - o, true]); if (c.k === 'er') { marks[0][1] = .5; marks.push([.5, .5, false]); } if (c.k === 're') marks.unshift([0, .5, false]); if (!c.on.length) marks.push([0, c.len, false]);
+    for (const [o, len, note] of marks) { const at = c.at + o, x = X(at) + (c.k === 'R' ? 45 : 0), e = { at, len, note, x }; e.el = note ? heads[h++] : shh[r++]; ev.push(e); } }
+  const cnt = [];
+  if (!kid) { for (const e of ev) { e.w = e.len * 90 - 12; if (e.note) back.append(S('rect', { class: 'durb', x: X(e.at) - 7, y: 80, width: e.w, height: 6, rx: 3 })); e.bar = S('rect', { class: 'dur', x: X(e.at) - 7, y: 80, width: 0, height: 6, rx: 3 }); front.append(e.bar); }
+    for (let i = 0; i < 4; i++) { const t = S('text', { class: 'cnt', x: X(i), y: 112 }); t.textContent = i + 1; front.append(t); cnt.push(t); } }
+  const glow = S('circle', { class: 'glow', r: 20, cy: 62, visibility: 'hidden' }), ring = S('circle', { class: 'ring', cy: 62, visibility: 'hidden' }), rst = S('rect', { class: 'rst', y: 20, width: 34, height: 52, rx: 10, visibility: 'hidden' }); if (!kid) { back.append(glow); front.append(ring, rst); }
+  const vis = (n, v) => n.setAttribute('visibility', v ? 'visible' : 'hidden');
+  // b : position dans la mesure, en temps. light : montrer ou non.
+  box.at = (b, light) => {
+    let cur = null, next = null;
+    for (const e of ev) { const on = light && b >= e.at && b < e.at + e.len - .06; if (on) cur = e; if (light && e.note && !next && e.at > b) next = e; e.el?.classList.toggle('lit', on); if (e.bar) e.bar.setAttribute('width', on && e.note ? Math.max(0, Math.min(1, (b - e.at) / e.len)) * e.w : 0); }
+    if (!kid) { vis(glow, cur?.note); if (cur?.note) glow.setAttribute('cx', cur.x); const d = next ? next.at - b : 9; vis(ring, d < .75); if (next) { ring.setAttribute('cx', next.x); ring.setAttribute('r', 11 + 26 * Math.max(0, d)); } vis(rst, cur && !cur.note); if (cur) rst.setAttribute('x', cur.x - 17); cnt.forEach((t, i) => t.classList.toggle('lit', Math.floor(b) === i)); }
+    return cur;
+  };
+  box.clear = () => { box.at(-9, false); heads.forEach((x) => x.classList.remove('hitok')); };
+  box.ok = (i) => heads[i].classList.add('hitok');
+  box.onsets = bar.onsets; return box;
+}
+function screen() {
+  halt();
+  const [, text, bpm] = BARS[kid ? 'k' : 'a'][which], beat = 60 / bpm, L = lane(text);
+  const cue = el('<div class="cue" role="status"></div>'), info = el(`<p class="lead" role="status">${kid ? 'Quatre clics pour te préparer, puis tape.' : 'Un compte de quatre clics, puis frappez deux mesures.'}</p>`);
+  const pad = el(`<button type="button" class="tap"><span>Commencer</span></button>`), lab = $('span', pad), listen = el('<button type="button" class="btn play">Écouter</button>');
+  const g = el('<div class="game"></div>'), menu = el('<div class="pick3" role="group" aria-label="Mesure"></div>');
+  BARS[kid ? 'k' : 'a'].forEach(([n], i) => { const b = el(`<button type="button" aria-pressed="${i === which}">${n}</button>`); b.onclick = () => { which = i; screen(); }; menu.append(b); });
+  let play = null;
+  const end = (msg) => { play = null; L.clear(); cue.textContent = ''; lab.textContent = 'Recommencer'; pad.classList.remove('now'); info.textContent = msg; };
+  async function start(mine) {
+    halt(); const my = token; L.clear(); await unlock(); if (my !== token) return;
+    const t0 = ac.currentTime + .15, bars = mine ? 2 : 1; play = { mine, t0, taken: [] };
+    for (let k = 0; k <= bars; k++) for (let i = 0; i < 4; i++) blip(t0 + (k * 4 + i) * beat, i ? 1500 : 2200, .16, .05);
+    for (let k = 1; k <= bars; k++) if (!mine) L.onsets.forEach((o) => drum(t0 + (k * 4 + o) * beat));
+    info.textContent = mine ? '' : kid ? 'Regarde les blocs s’allumer.' : 'Suivez la note allumée.'; if (mine) lab.textContent = kid ? 'Attends…' : 'Préparez-vous'; let bar0 = -1;
+    const frame = () => {
+      const b = (heard() - t0) / beat, k = Math.floor(b / 4), p = b - k * 4;
+      if (k !== bar0) { bar0 = k; if (k > 1) L.clear(); if (mine && k === 1) lab.textContent = kid ? 'Tape !' : 'Frappez'; if (mine && k === 2 && fade) info.textContent = kid ? 'Maintenant sans lumière !' : 'Seconde mesure, sans lumière.'; }
+      if (k > bars) { if (mine) { const n = play.taken.filter(Boolean).length, all = L.onsets.length * 2; end(kid ? (n >= all * .6 ? 'Bravo, tu tiens le rythme !' : 'C’est un bon début. Recommence !') : `${n} frappes calées sur ${all}.`); } else end(kid ? 'À toi ! Touche Commencer.' : 'À vous.'); return; }
+      const light = !mine || !fade || k < 2, cur = k < 1 ? L.at(p - 4, true) : L.at(p, light);
+      cue.textContent = k < 1 ? (p >= 0 ? Math.floor(p) + 1 : '') : cur && !cur.note ? (kid ? 'Chut…' : 'Silence') : mine ? (kid ? 'Tape !' : 'À vous') : kid ? 'Écoute' : 'Écoutez';
+      pad.classList.toggle('now', !!(mine && cur?.note)); raf = requestAnimationFrame(frame);
+    }; frame();
+  }
+  const tap = (e) => {
+    e.preventDefault(); if (!play || !play.mine) { start(true); return; }
+    drum(ac.currentTime); pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
+    const exp = [1, 2].flatMap((k) => L.onsets.map((o) => play.t0 + (k * 4 + o) * beat)); let best = -1; exp.forEach((x, i) => { const d = Math.abs(heard() - x); if (!play.taken[i] && d < .2 && (best < 0 || d < Math.abs(heard() - exp[best]))) best = i; });
+    if (best >= 0) { play.taken[best] = true; L.ok(best % L.onsets.length); }
+  };
+  pad.onpointerdown = tap; pad.onkeydown = (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) tap(e); };
+  listen.onclick = () => start(false);
+  g.append(menu, L, cue, listen, pad, info); phone.replaceChildren(el(`<header class="bar"><h2>${kid ? 'Tape avec le tambour' : 'Frappez la mesure'}</h2></header>`), g); L.clear();
+}
+const phone = $('#phone');
+const sw = (box, list, get, set) => { const paint = () => $(box).replaceChildren(...list.map(([t, v]) => { const b = el(`<button type="button" aria-pressed="${get() === v}">${t}</button>`); b.onclick = () => { set(v); paint(); screen(); }; return b; })); paint(); };
+sw('#mode', [['Enfant', true], ['Adulte', false]], () => kid, (v) => { kid = v; document.body.className = v ? 'enfant' : 'adulte'; });
+sw('#second', [['Sans lumière', true], ['Avec lumière', false]], () => fade, (v) => { fade = v; });
+screen();
+}
+</script></body></html>

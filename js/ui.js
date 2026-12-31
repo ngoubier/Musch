@@ -34,6 +34,7 @@ const PATHS = {
   star: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',
   voice: '<path d="M4 10v4h3.500L13 18.500v-13L7.500 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3M8.500 21h7"/>',
+  wave: '<path d="M2 12c2.500-10 5.500-10 8 0s5.500 10 8 0q1.500-6 4-7"/>',
   medal: '<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3h4l2 4 2-4h4l-3 7"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
@@ -75,6 +76,7 @@ const LESSON_OF = {
   'oreille/acc1': 'majeur-mineur', 'oreille/renv': 'renversements', 'oreille/cadences': 'cadence',
   'chant/sirene': 'respire-chante', 'chant/attrape': 'respire-chante', 'chant/perroquet': 'respire-chante',
   'chant/voix': 'attaquer-juste', 'chant/tenue': 'attaquer-juste', 'chant/phrase': 'attaquer-juste', 'chant/interv': 'intervalle',
+  'son/voix': 'rond-piquant', 'son/modele': 'filtre', 'son/modele2': 'mouvement',
 };
 // Une seule colonne quand les réponses sont longues ou dessinées.
 export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || c.draw || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 11))) ? ' col' : ''}`;

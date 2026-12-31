@@ -5,7 +5,7 @@ const http=require('http'),fs=require('fs'),path=require('path');
 const T={html:'text/html',js:'text/javascript',css:'text/css',png:'image/png',mp3:'audio/mpeg',woff2:'font/woff2',webmanifest:'application/manifest+json'};
 const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]).replace(/^\/Musch\//,'/');if(p.endsWith('/'))p+='index.html';const f=path.join(__dirname,'..')+p;if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':T[f.split('.').pop()]||'text/plain'});r.end(fs.readFileSync(f))}).listen(0);
 const part=process.argv[2];const run=n=>!part||part===n;
-const U=`http://localhost:${srv.address().port}/Musch/`;const S=n=>path.join(__dirname,'captures',`${n}.png`);
+const U=`http://localhost:${srv.address().port}/Musch/`;const S=n=>path.join(__dirname,'captures',`${n.replace('/','-')}.png`);
 let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
@@ -14,7 +14,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
  for(const [w,h,tag] of [[360,740,'tel'],[740,360,'tel-h'],[1280,800,'ordi']].filter(x=>run(x[2]))) for(const m of ['kid','adult']){
   const {c,p}=await ctx(w,h,m);const n=`${tag}-${m}`;
   await p.waitForTimeout(150);await p.screenshot({path:S(n+'-accueil')});await over(p,n+' accueil');
-  for(const s of ['jouer','lecons','badges','joueurs','piano','batterie','oreille','rythme','reglages']){await p.goto(U+'#'+s);await p.waitForTimeout(150);await over(p,n+' '+s);await p.screenshot({path:S(`${n}-${s}`)});}
+  for(const s of ['jouer','lecons','badges','joueurs','piano','batterie','oreille','rythme','son','son/atelier','reglages']){await p.goto(U+'#'+s);await p.waitForTimeout(150);await over(p,n+' '+s);await p.screenshot({path:S(`${n}-${s}`)});}
   // morceau
   await p.goto(U+'#piano');await p.waitForTimeout(600);await p.click('.song >> nth=1');await p.waitForTimeout(100);await p.screenshot({path:S(n+'-morceau')});
   let k=0;while(await p.$('.key.next')&&k++<60){await p.evaluate(()=>{const e=document.querySelector('.key.next');const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.bottom-20;const o={bubbles:true,pointerId:1,clientX:x,clientY:y};document.elementFromPoint(x,y).dispatchEvent(new PointerEvent('pointerdown',o));document.dispatchEvent(new PointerEvent('pointerup',{...o}))})}

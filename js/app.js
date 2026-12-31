@@ -16,6 +16,7 @@ import { lessonsScreen, lessonProgress } from './lessons.js';
 import { studioScreen, recButton, leaveTake, saveProfiles, restoreButton } from './studio.js';
 import { sessionScreen, reviewScreen, placementScreen, sessionLine, nextButton } from './session.js';
 import { parentsScreen, startClock } from './parents.js';
+import { improviseScreen } from './improvise.js';
 import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
 import { awardsScreen, game, missions } from './rewards.js';
@@ -40,9 +41,10 @@ const TILES = [
   ['orchestre', 'Orchestre', 'baton', 'Choisir qui joue quoi'],
   ['arrangement', 'Arrangement', 'blocks', 'Construire une chanson'],
   ['composer', 'Composer', 'pen', 'Écrire vos mélodies'],
+  ['improviser', 'Improviser', 'bulb', 'Cinq notes, sans se tromper'],
   ['studio', 'Studio', 'record', 'Vous enregistrer, partager'],
 ];
-const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro', son: 'Invente des voix de monstres', orchestre: 'Dirige huit musiciens', arrangement: 'Conduis le train musical', accords: 'Trouve leur humeur', composer: 'Invente une chanson', studio: 'Enregistre-toi', enrichis: 'Des tours de notes' };
+const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro', son: 'Invente des voix de monstres', orchestre: 'Dirige huit musiciens', arrangement: 'Conduis le train musical', accords: 'Trouve leur humeur', composer: 'Invente une chanson', improviser: 'Invente ton air', studio: 'Enregistre-toi', enrichis: 'Des tours de notes' };
 
 function practice(root) {
   const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
@@ -127,13 +129,13 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, seance: sessionScreen, revoir: reviewScreen, niveau: placementScreen, parents: parentsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, improviser: improviseScreen, seance: sessionScreen, revoir: reviewScreen, niveau: placementScreen, parents: parentsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
 
 // Le rond rouge apparaît là où l'on joue, pas dans les menus ni les devinettes.
 const NO_REC = /^(orchestre\/(qui|porte)|accords\/(humeur|reconnaitre)|enrichis\/(devine|oreille)|son\/(voix|modele)|arrangement\/(air|change))/;
 onHeader(() => {
   const at = location.hash.slice(1), id = at.split('/')[0];
-  const plays = id === 'batterie' || (['piano', 'son', 'orchestre', 'arrangement', 'accords', 'enrichis', 'composer'].includes(id) && at.includes('/') && !NO_REC.test(at));
+  const plays = id === 'batterie' || (['piano', 'son', 'orchestre', 'arrangement', 'accords', 'enrichis', 'composer', 'improviser'].includes(id) && at.includes('/') && !NO_REC.test(at));
   return [nextButton(), plays && recButton(id)];
 });
 

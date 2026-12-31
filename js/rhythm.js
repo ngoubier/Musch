@@ -11,6 +11,7 @@ export const LEVELS = {
     { id: 'cours', nom: 'Je cours', desc: 'Lent et rapide', bpm: 72, bars: ['q q ee q', 'ee q ee q', 'ee ee q q', 'h ee q'] },
     { id: 'courschut', nom: 'Je cours, et chut !', desc: 'Rapide, puis silence', bpm: 72, bars: ['ee q r q', 'q r ee q', 'r ee q r', 'ee q R'] },
     { id: 'melange', nom: 'Grand mélange', desc: 'Tout, un peu plus vite', bpm: 80, bars: ['ee ee ee q', 'h ee ee', 'ee r ee r', 'r ee r ee'] },
+    { id: 'valse', nom: 'Un, deux, trois', desc: 'Comme une danse qui tourne', bpm: 84, bars: ['q q q', 'h q', 'q ee q', 'd'] },
   ],
   adulte: [
     { id: 'noires', nom: 'Noires et blanches', desc: 'Un temps, deux temps.', bpm: 80, bars: ['q q q q', 'h q q', 'q h q', 'h h'] },
@@ -20,6 +21,9 @@ export const LEVELS = {
     { id: 'syncopes', nom: 'Syncopes', desc: 'La note enjambe le temps.', bpm: 80, bars: ['eqe q q', 'q eqe q', 'eqe eqe', 're eqe q'] },
     { id: 'doubles', nom: 'Doubles croches', desc: 'Quatre frappes par temps.', bpm: 63, bars: ['ssss q ssss q', 'ess q ess q', 'sse q sse q', 'ess sse ee q'] },
     { id: 'tout', nom: 'Tout ensemble', desc: 'Les six niveaux mélangés.', bpm: 69, bars: ['ssss r ess q', 'eqe ssss q', 'sse re q er', 're ess eqe'] },
+    { id: 'valse', nom: 'À trois temps', desc: 'La mesure à 3/4 : un temps fort, deux légers.', bpm: 100, bars: ['q q q', 'h q', 'q ee q', 'ee q ee'] },
+    { id: 'triolets', nom: 'Triolets', desc: 'Trois frappes égales dans un temps.', bpm: 66, bars: ['q ttt q ttt', 'ttt ttt q q', 'q ttt ee q', 'ttt r ttt q'] },
+    { id: 'sixhuit', nom: 'La mesure à 6/8', desc: 'Deux grands temps, chacun divisé en trois.', bpm: 54, bars: ['Q Q', 'eee Q', 'qe qe', 'eee qe'] },
   ],
 };
 let tempo = null; // tempo choisi par l'adulte, gardé tant que l'application est ouverte
@@ -47,7 +51,7 @@ export function rhythmScreen(root, arg) {
   }
   function play() {
     const level = list[i], next = list[i + 1];
-    const chips = h('nav', { class: 'seg lv', 'aria-label': 'Niveaux' }, list.map((l, k) => {
+    const chips = h('nav', { class: `seg lv${list.length > 7 ? ' many' : ''}`, 'aria-label': 'Niveaux' }, list.map((l, k) => {
       const ok = starsFor(`rythme/${l.id}`) > 0;
       return h('a', { href: `#rythme/${l.id}`, class: ok ? 'fini' : '', 'aria-current': k === i ? 'page' : null, 'aria-label': `Niveau ${k + 1}, ${l.nom}${ok ? ', réussi' : ''}` }, String(k + 1), ok && icon('check'));
     }));

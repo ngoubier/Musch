@@ -271,6 +271,13 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 .suite { flex: none; text-decoration: none; } .jauge { display: flex; gap: 5px; } .jauge i { flex: none; width: 34px; height: 12px; border-radius: 9px; background: var(--line); } .jauge i.on { background: var(--ok); }
 .enfantcard { display: grid; gap: 12px; padding: 16px; border-radius: var(--r); background: var(--surface); } .enfantcard p, .enfantcard ul { margin: 0; } .enfantcard .switch { width: 100%; background: var(--bg); } .enfantcard .switch button { flex: 1; padding: 4px 2px; } .links a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; } .parents .gate { margin-top: 20px; }
 
+/* Improviser */
+.tile.t-improviser { --c: #8fd0e8; } .impro .go { margin-top: 0; } .impro .say { min-height: 3em; margin: 0; } .impro .say .stars { margin-right: 8px; }
+.padgrid { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 8px; touch-action: none; user-select: none; -webkit-user-select: none; flex: 1; max-height: 340px; }
+.ipad { position: relative; min-height: 92px; padding: 0; border: 0; border-radius: var(--r); background: var(--raised); color: inherit; font-weight: 750; font-size: 1.1em; touch-action: none; } .enfant .ipad { background: var(--k); color: var(--kt); font-size: 1.4em; } .ipad .icon { display: block; font-size: 1rem; margin: 4px auto 0; } .ipad.maison { box-shadow: inset 0 0 0 3px var(--accent); } .enfant .ipad.maison { box-shadow: inset 0 0 0 4px var(--ink); } .ipad.demo { background: var(--accent); color: var(--on-accent); } .ipad.hit { animation: hit .16s ease-out; } .atoi .padgrid { outline: 3px solid var(--ok); outline-offset: 5px; border-radius: var(--r); }
+.tours { display: flex; gap: 8px; } .tours:empty { display: none; } .tours i { flex: 1; height: 8px; border-radius: 9px; background: var(--line); } .tours .ok { background: var(--ok); } .tours .cur { background: var(--accent); }
+.seg.lv.many { grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); }
+
 /* Studio */
 .tile.t-studio { --c: #f0a0a0; } .restore { display: contents; }
 .rec { position: relative; border: 0; padding: 0; background: none; color: inherit; } .studio .go { margin-top: 0; } .take .row .btn:not(.quiet) { background: var(--raised); } .rec i { width: 18px; height: 18px; border-radius: 50%; background: #e03b3f; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px currentColor; } .rec b { position: absolute; bottom: -7px; font-size: .72rem; font-variant-numeric: tabular-nums; } .rec.on i { border-radius: 4px; }

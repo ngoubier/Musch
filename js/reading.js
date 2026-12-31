@@ -30,6 +30,14 @@ const seen = (q) => {
     after: () => [[0, (t) => playNote(midiOf({ d: low }), { when: t, duration: 0.8 })], [0.7, (t) => playNote(midiOf({ d: low + gap }), { when: t, duration: 1 })]],
     choices: [...new Set(near)].sort((a, b) => a - b).map((n) => ({ id: String(n), label: NUMBERS[n] })), said: `${NUMBERS[gap]} : ${gap + 1} notes en comptant les deux extrémités.` };
 };
+// Tonalités majeures, de quatre bémols à quatre dièses.
+const TONICS = { '-4': [69, '♭'], '-3': [64, '♭'], '-2': [71, '♭'], '-1': [65, ''], 0: [60, ''], 1: [67, ''], 2: [62, ''], 3: [69, ''], 4: [64, ''] };
+export const tonic = (n) => `${noteName(TONICS[n][0])}${TONICS[n][1]}`;
+const armure = (q) => {
+  const list = [1, -1, 2, -2, 3, -3, 0, 4, -4], key = list[(q * 2 + whichScore.shift) % 9], others = list.filter((x) => x !== key).sort(() => Math.random() - 0.5).slice(0, 3), root = TONICS[key][0] - (key < -1 ? 1 : 0);
+  return { key: `k${key}`, ans: String(key), title: 'Quelle est cette tonalité majeure ?', view: staff([], { width: 220, key }), after: () => [0, 4, 7, 12].map((s, i) => [i * 0.22, (t) => playNote(root + s - (root > 66 ? 12 : 0), { when: t, duration: 1.1 - i * 0.2, velocity: 0.6 })]),
+    choices: [key, ...others].sort((a, b) => a - b).map((k) => ({ id: String(k), label: tonic(k) })), said: key > 0 ? `${tonic(key)} majeur : un demi-ton au-dessus du dernier dièse.` : key < -1 ? `${tonic(key)} majeur : l’avant-dernier bémol donne son nom.` : key ? `Un seul bémol : ${tonic(key)} majeur.` : `Ni dièse ni bémol : ${tonic(0)} majeur.` };
+};
 const LEVELS = {
   enfant: [
     { id: 'couleurs', nom: 'Notes en couleurs', desc: 'De do à sol, avec les couleurs', notes: plain(0, 4), colored: true },
@@ -43,6 +51,8 @@ const LEVELS = {
       notes: [{ d: 0, acc: 1 }, { d: 1, acc: 1 }, { d: 1, acc: -1 }, { d: 2, acc: -1 }, { d: 3, acc: 1 }, { d: 4, acc: 1 }, { d: 4, acc: -1 }, { d: 5, acc: -1 }, { d: 5, acc: 1 }, { d: 6, acc: -1 }] },
     { id: 'intervalles', nom: 'Intervalles sur la portée', desc: 'De la seconde à l’octave, d’un coup d’œil.', make: seen },
     { id: 'partition', nom: 'Suivre une partition', desc: 'Écoutez une mesure et retrouvez sa partition.', make: whichScore('partition') },
+    { id: 'fa', nom: 'Clé de fa', desc: 'La main gauche et les instruments graves.', notes: plain(-10, -2), clef: 'fa' },
+    { id: 'armures', nom: 'Les armures', desc: 'De quatre bémols à quatre dièses, trouvez la tonalité.', make: armure },
   ],
 };
 
@@ -145,7 +155,7 @@ export function readingScreen(root, arg) {
       fill(body,
         h('div', { class: 'dots', 'aria-label': `Question ${q + 1} sur ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < q ? 'past' : i === q ? 'cur' : '' }))),
         h('h2', {}, level.keys ? 'Jouez cette note' : 'Quelle est cette note ?'),
-        staff([note], { colored: level.colored, width: 220 }), input, info, reminder(`lecture/${level.id}`));
+        staff([note], { colored: level.colored, width: 220, clef: level.clef }), input, info, reminder(`lecture/${level.id}`));
       if (q === 0) speak('Quelle est cette note ?');
     });
   }

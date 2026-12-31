@@ -38,7 +38,7 @@ const melody = (id, childVersion) => ({
 const pair = (id, nom, desc, question, choices, gen) => ({ id, nom, desc, question, choices, gen });
 const INVERSIONS = { fond: [0, 4, 7], r1: [4, 7, 12], r2: [7, 12, 16] };
 const CADENCES = { parfaite: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7, 12]], demi: [[0, 4, 7], [5, 9, 12], [2, 5, 9], [7, 11, 14]], rompue: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [9, 12, 16]] };
-const SCALES = { maj: [0, 2, 4, 5, 7, 9, 11, 12], min: [0, 2, 3, 5, 7, 8, 10, 12] };
+const SCALES = { maj: [0, 2, 4, 5, 7, 9, 11, 12], min: [0, 2, 3, 5, 7, 8, 10, 12], harm: [0, 2, 3, 5, 7, 8, 11, 12], penta: [0, 3, 5, 7, 10, 12] };
 
 const LEVELS = {
   enfant: [
@@ -80,6 +80,9 @@ const LEVELS = {
     pair('gammes', 'Gammes', 'Gamme majeure ou gamme mineure naturelle.', 'Quelle gamme entendez-vous ?',
       [{ id: 'maj', label: 'Majeure' }, { id: 'min', label: 'Mineure' }],
       (c) => { const r = rnd(55, 62); return (t) => SCALES[c].forEach((s, i) => playNote(r + s, { when: t + i * 0.3, duration: 0.4 })); }),
+    pair('gammes2', 'Quatre gammes', 'Majeure, deux mineures et la pentatonique.', 'Quelle gamme entendez-vous ?',
+      [{ id: 'maj', label: 'Majeure' }, { id: 'min', label: 'Mineure naturelle' }, { id: 'harm', label: 'Mineure harmonique' }, { id: 'penta', label: 'Pentatonique' }],
+      (c) => { const r = rnd(55, 62); return (t) => SCALES[c].forEach((s, i) => playNote(r + s, { when: t + i * 0.32, duration: 0.42 })); }),
     pair('renv', 'Renversements', 'Le même accord majeur, avec une basse différente.', 'Quelle position entendez-vous ?',
       [{ id: 'fond', label: 'Position fondamentale' }, { id: 'r1', label: 'Premier renversement' }, { id: 'r2', label: 'Deuxième renversement' }],
       (c) => { const r = rnd(52, 57); return (t) => { INVERSIONS[c].forEach((s) => playNote(r + s, { when: t, duration: 1.7, velocity: 0.6 })); INVERSIONS[c].forEach((s, i) => playNote(r + s, { when: t + 1.9 + i * 0.35, duration: 0.6, velocity: 0.6 })); }; }),

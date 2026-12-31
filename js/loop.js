@@ -2,7 +2,7 @@
 import { h, fill, button, hush } from './ui.js';
 import { kid, state } from './store.js';
 import { audioReady, playDrum, now, heardAt } from './audio.js';
-import { parseBar, notation, blocks, X } from './notation.js';
+import { parseBar, notation, blocks, X as place4 } from './notation.js';
 
 const NEED = 2; // mesures réussies pour acquérir un motif
 const NAMES = ['Parfait', 'Presque', 'Pas tout à fait', 'Loupé'];
@@ -30,7 +30,8 @@ export function summary({ grades, devs, extras }) {
 /* ---------- La mesure, qui s'allume ---------- */
 function makeLane(text) {
   const child = kid();
-  const bar = parseBar(text);
+  const bar = parseBar(text), { beats, ternary } = bar, unit = 360 / beats;
+  const X = (b) => place4(b, beats);
   const root = svg('svg', { viewBox: `0 0 400 ${child ? 92 : 122}`, role: 'img', 'aria-label': 'La mesure à frapper' });
   const back = svg('g', {}), mid = svg('g', {}), front = svg('g', {});
   mid.innerHTML = (child ? blocks : notation)(bar);
@@ -41,7 +42,7 @@ function makeLane(text) {
     const list = c.on.map((o, i) => ({ at: c.at + o, len: (c.on[i + 1] ?? c.len) - o, note: true }));
     if (c.k === 'er') { list[0].len = 0.5; list.push({ at: c.at + 0.5, len: 0.5 }); }
     if (c.k === 're') list.unshift({ at: c.at, len: 0.5 });
-    if (!list.length) list.push({ at: c.at, len: c.len, shift: c.k === 'R' ? 45 : 0 });
+    if (!list.length) list.push({ at: c.at, len: c.len, shift: c.k === 'R' ? unit / 2 : 0 });
     return list;
   }).map((e) => ({ ...e, x: X(e.at) + (e.shift || 0), el: e.note ? heads.shift() : words.shift() }));
   const notes = events.filter((e) => e.note);
@@ -51,12 +52,12 @@ function makeLane(text) {
   else {
     back.append(place);
     for (const e of notes) {
-      e.w = e.len * 90 - 12;
+      e.w = e.len * unit - 12;
       const at = { x: e.x - 7, y: 80, height: 6, rx: 3 };
       back.append(svg('rect', { class: 'durb', width: e.w, ...at }));
       front.append(e.bar = svg('rect', { class: 'dur', width: 0, ...at }));
     }
-    for (let i = 0; i < 4; i++) { const t = svg('text', { class: 'cnt', x: X(i), y: 112 }); t.textContent = i + 1; counts.push(t); }
+    for (let i = 0; i < beats; i++) { const t = svg('text', { class: 'cnt', x: X(i), y: 112 }); t.textContent = i + 1; counts.push(t); }
     front.append(...counts, ring, frame);
   }
   for (const e of notes) {
@@ -83,10 +84,10 @@ function makeLane(text) {
       e.el?.classList.toggle('lit', on);
       e.bar?.setAttribute('width', on ? Math.min(1, (b - e.at) / e.len) * e.w : 0);
     }
-    if (light && !next && b > 2) next = { at: notes[0].at + 4, x: notes[0].x };
+    if (light && !next && b > beats / 2) next = { at: notes[0].at + beats, x: notes[0].x };
     if (child) {
       vis(ball, light);
-      ball.setAttribute('cx', X(Math.min(3.9, Math.max(0, b))) + 8);
+      ball.setAttribute('cx', X(Math.min(beats - 0.1, Math.max(0, b))) + 8);
       ball.setAttribute('cy', 15 - 12 * Math.abs(Math.sin(Math.PI * b)));
       return cur;
     }
@@ -102,7 +103,7 @@ function makeLane(text) {
   const wipe = (keep = -1) => notes.forEach((e, i) => { if (i !== keep) mark(i, null); });
   const clear = () => { at(-9, false); wipe(); };
   clear();
-  return { el: h('div', { class: 'lane' }, root), onsets: bar.onsets, at, mark, wipe, clear };
+  return { el: h('div', { class: 'lane' }, root), beats, ternary, onsets: bar.onsets, at, mark, wipe, clear };
 }
 
 /* ---------- La boucle ---------- */
@@ -179,12 +180,14 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     info.textContent = first;
     frame();
   }
+  const sub = () => (lane.ternary ? 3 : 2);
   // Le son est programmé demi-temps par demi-temps : couper le tambour agit presque tout de suite.
   function sound() {
-    while (play.t0 + (play.half / 2) * beat < now() + 0.2) {
-      const b = play.half / 2, p = b % 4, k = Math.floor(b / 4), t = play.t0 + b * beat;
-      if (Number.isInteger(b)) playDrum(p ? 'tick' : 'tock', t, k ? 0.5 : 1);
-      if (k && drum) for (const o of lane.onsets) if (o >= p && o < p + 0.5) playDrum('snare', t + (o - p) * beat, 0.6);
+    while (play.t0 + (play.half / sub()) * beat < now() + 0.2) {
+      const b = play.half / sub(), step = 1 / sub(), p = b % lane.beats, k = Math.floor(b / lane.beats), t = play.t0 + b * beat;
+      if (play.half % sub() === 0) playDrum(p > 0.01 ? 'tick' : 'tock', t, k ? 0.5 : 1);
+      else if (lane.ternary) playDrum('tick', t, 0.18);
+      if (k && drum) for (const o of lane.onsets) if (o >= p - 0.01 && o < p + step - 0.01) playDrum('snare', t + (o - p) * beat, 0.6);
       play.half++;
     }
   }
@@ -192,10 +195,10 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
   function frame() {
     if (!el.isConnected) { stop(); return; }
     sound();
-    const b = (heardAt(performance.now()) - play.t0) / beat, k = Math.floor(b / 4), p = b - k * 4;
+    const b = (heardAt(performance.now()) - play.t0) / beat, k = Math.floor(b / lane.beats), p = b - k * lane.beats;
     if (k < 1) {
-      lane.at(p - 4, true);
-      if (b >= 0) { pad.className = 'tap count'; pad.textContent = 4 - Math.floor(p); }
+      lane.at(p - lane.beats, true);
+      if (b >= 0) { pad.className = 'tap count'; pad.textContent = lane.beats - Math.floor(p); }
     } else {
       if (k !== play.bar) {
         play.bar = k;
@@ -249,9 +252,9 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     playDrum(child ? 'floor' : 'wood');
     pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
     const b = (heardAt(e.timeStamp || performance.now()) - state.offset - play.t0) / beat;
-    let k = Math.floor(b / 4), p = b - k * 4;
+    let k = Math.floor(b / lane.beats), p = b - k * lane.beats;
     // Une frappe juste avant la barre compte pour la mesure qui commence.
-    if (p > 4 - tol && lane.onsets[0] === 0) { k++; p -= 4; }
+    if (p > lane.beats - tol && lane.onsets[0] === 0) { k++; p -= lane.beats; }
     if (k < 1) return;
     const t = (play.bars[k] ||= { hit: [], extra: 0, from: p - tol });
     const i = nearest(lane.onsets, t.hit, p, tol);

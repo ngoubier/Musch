@@ -1,5 +1,5 @@
 // Petites leçons : écouter, comprendre, essayer, trois questions, pratiquer.
-import { h, fill, header, tabs, button, icon, stars, speak, choiceGrid } from './ui.js';
+import { h, fill, header, tabs, button, icon, stars, speak, choiceGrid, onReminder } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
 import { playNote, playTone, playDrum, loadPiano } from './audio.js';
@@ -434,6 +434,17 @@ const KID = [
         'Les notes toutes serrées font peur. Les notes étirées font bizarre.'),
       quiz('Tour droite ou tour serrée ?', [C('joyeux', 'Droite et joyeuse', 'n4'), C('serre', 'Serrée, elle a peur', 'n0')], (q) => { const ans = ['serre', 'joyeux', 'serre'][q]; return { ans, sound: () => towerSound(ans, ans === 'serre' ? 4 : 3, [0, 5, 2][q], null, true) }; }, { joyeux: 'Les étages étaient bien espacés.', serre: 'Les étages étaient tout serrés.' }),
     ], retenir: 'Serré, ça fait peur. Étiré, c’est bizarre.' }]],
+  ['Danser et inventer', [
+    { id: 'trois-temps', titre: 'Un, deux, trois', exo: '#rythme/valse', steps: [
+      listen('La marche, ou la danse qui tourne ?', '', [{ label: 'La marche', c: 'n4', sound: () => bars([null, null], { bpm: 104 }) }, { label: 'La danse', c: 'n9', sound: () => bars([null, null, null], { bpm: 116, beats: 3 }) }], 'La marche compte jusqu’à 4. La danse compte jusqu’à 3.'),
+      tapAlong('Fais tourner la danse.', 'Un fort, deux doux.', 'q q q', 88),
+      quiz('Marche, ou danse qui tourne ?', [C('4', 'La marche', 'n4'), C('3', 'La danse', 'n9')], (q) => { const ans = '343'[q]; return { ans, sound: () => bars(ans === '3' ? [null, null, null, null] : [null, null, null], { bpm: 112, beats: Number(ans) }) }; }, { 3: 'Un, deux, trois. Ça tourne !', 4: 'Un, deux, trois, quatre. On marche !' }),
+    ], retenir: 'La valse se danse en comptant : un, deux, trois.' },
+    { id: 'cinq-notes', titre: 'Cinq notes magiques', exo: '#improviser/libre', steps: [
+      stairs('Do, ré, mi, sol, la.', 'Ces cinq notes sont toujours amies. Monte l’escalier !', [60, 62, 64, 67, 69, 72], 5),
+      listen('Finir, ou rester en l’air ?', '', [{ label: 'Fini !', c: 'n0', sound: () => melody([64, 67, 64, 62, 60]) }, { label: 'En l’air…', c: 'n9', sound: () => melody([60, 64, 67, 64, 62]) }], 'Quand on finit sur do, on est rentré à la maison.'),
+      quiz('Est-ce que c’est fini ?', [C('o', 'Oui, à la maison', 'n0'), C('n', 'Non, en l’air', 'n9')], (q) => { const ans = 'non'[q] === 'o' ? 'o' : 'n'; return { ans, sound: () => melody(ans === 'o' ? [67, 69, 67, 64, 62, 60] : [[60, 62, 64, 67, 62], [], [64, 62, 60, 64, 69]][q]) }; }, { o: 'On entend le do à la fin.', n: 'Il manque le retour au do.' }),
+    ], retenir: 'Do, ré, mi, sol, la : invente ce que tu veux, et finis à la maison.' }]],
 ];
 
 const ADULT = [
@@ -701,6 +712,48 @@ const ADULT = [
       facts('D’où viennent ces chiffres', 'On compte les notes depuis la fondamentale, au-delà de l’octave.', [['9', 'la seconde, une octave plus haut : ré sur do'], ['11', 'la quarte : fa sur do'], ['13', 'la sixte : la sur do'], ['À retirer', 'la tierce sous une 11e, la 11e sous une 13e']]),
       quiz('Simple ou enrichi ?', [C('maj', 'Simple, 3 notes', 'n4'), C('maj9', 'Neuvième, 5 notes', 'n2')], (q) => { const ans = ['maj9', 'maj', 'maj9'][q]; return { ans, sound: () => chordSound(ans, [0, 5, 2][q], { first: true }) }; }, { maj: 'Trois notes, un son net.', maj9: 'Cinq notes, un son large et aérien.' }),
     ], retenir: 'Même rôle, plus de couleur.' }]],
+  ['Mesures, tonalités, improvisation', [
+    { id: 'trois-temps', titre: 'La mesure à trois temps', exo: '#rythme/valse', steps: [
+      facts('3/4 : trois noires par mesure', 'Le premier temps est appuyé, les deux autres sont légers. C’est la mesure de la valse et de nombreuses berceuses.', [['3', 'trois temps par mesure'], ['4', 'le temps est une noire'], ['Blanche pointée', 'elle remplit la mesure']], { label: 'Écouter deux mesures', sound: () => bars(['q q q', 'h q'], { bpm: 100, beats: 3 }) }),
+      tapAlong('Tenez trois temps', 'Appuyez le premier, allégez les suivants.', 'q ee q', 96),
+      quiz('Trois ou quatre temps ?', [C('3', '3/4', 'n9'), C('4', '4/4', 'n4')], (q) => { const ans = '433'[q]; return { ans, sound: () => bars(ans === '3' ? [null, null, null, null] : [null, null, null], { bpm: 120, beats: Number(ans) }) }; }, { 3: 'Le temps fort revient tous les trois temps.', 4: 'Le temps fort revient tous les quatre temps.' }),
+    ], retenir: '3/4 : un temps fort, deux temps légers. La blanche pointée dure trois temps.' },
+    { id: 'triolets', titre: 'Les triolets', exo: '#rythme/triolets', steps: [
+      listen('Deux ou trois par temps', '', [{ label: 'Croches', score: 'ee ee ee q', sound: () => bars(['ee ee ee q'], { bpm: 66 }) }, { label: 'Triolets', score: 'ttt ttt ttt q', sound: () => bars(['ttt ttt ttt q'], { bpm: 66 }) }], 'Même pulsation. Le chiffre 3 indique trois notes égales à la place de deux.'),
+      tapAlong('Un temps, puis trois', 'Dites « tri-o-let » sur chaque groupe, sans presser.', 'q ttt q ttt', 63),
+      quiz('Croches ou triolets ?', [C('e', 'Croches'), C('t', 'Triolets')], (q) => { const ans = 'tet'[q]; return { ans, sound: () => bars([['q ttt ttt q', 'ee q ee q', 'ttt q ttt q'][q]], { bpm: 69 }) }; }, { e: 'Deux frappes égales par temps.', t: 'Trois frappes égales par temps.' }),
+    ], retenir: 'Triolet : trois notes égales dans la durée de deux.' },
+    { id: 'six-huit', titre: 'La mesure à 6/8', exo: '#rythme/sixhuit', steps: [
+      facts('Deux temps qui se divisent en trois', '6/8 compte six croches, groupées par trois : on ressent deux grands balancements.', [['Le temps', 'une noire pointée'], ['Sa division', 'trois croches'], ['3/4 ou 6/8 ?', 'six croches dans les deux cas, mais 3 × 2 ou 2 × 3']], { label: 'Écouter', sound: () => bars(['eee eee', 'eee Q'], { bpm: 58, beats: 2 }) }),
+      tapAlong('Balancez en deux', 'Une noire et une croche, comme une berceuse.', 'qe qe', 54),
+      quiz('Comment les croches sont-elles groupées ?', [C('3', 'Par trois, 6/8'), C('2', 'Par deux, 3/4')], (q) => { const ans = '323'[q]; return { ans, sound: () => (ans === '3' ? bars(['eee eee', 'eee eee'], { bpm: 60, beats: 2 }) : bars(['ee ee ee', 'ee ee ee'], { bpm: 90, beats: 3 })) }; }, { 3: 'Deux appuis par mesure.', 2: 'Trois appuis par mesure.' }),
+    ], retenir: '6/8 : deux temps, chacun fait de trois croches.' },
+    { id: 'cle-de-fa', titre: 'Lire la clé de fa', exo: '#lecture/fa', steps: [
+      show('La clé des graves', 'Les deux points entourent la ligne du fa. Main gauche du piano, basse, violoncelle, voix d’homme grave.', () => staff([{ d: -4 }], { width: 220, clef: 'fa' })),
+      facts('Trois repères', '', [['Entre les deux points', 'le fa sous le do central'], ['Au-dessus, première ligne ajoutée', 'le do central, le même qu’en clé de sol'], ['Ligne du bas', 'le sol grave']], { label: 'Écouter fa, do, sol', sound: () => melody([53, 60, 43], 0.7) }),
+      quiz('Quelle est cette note ?', [C('fa', 'fa'), C('do', 'do'), C('sol', 'sol'), C('la', 'la')], (q) => ({ ans: ['do', 'sol', 'la'][q], view: staff([[{ d: 0 }, { d: -10 }, { d: -2 }][q]], { width: 220, clef: 'fa' }) }), { do: 'Une ligne ajoutée au-dessus : le do central.', sol: 'La ligne du bas.', la: 'La ligne du haut.', fa: 'La ligne entre les deux points.' }),
+    ], retenir: 'Les deux points de la clé montrent le fa. Le do central est juste au-dessus de la portée.' },
+    { id: 'armures', titre: 'Les armures', exo: '#lecture/armures', steps: [
+      facts('Les altérations écrites une fois pour toutes', 'Placés après la clé, les dièses ou les bémols valent pour toute la portée. Ils arrivent toujours dans le même ordre.', [['Dièses', 'fa do sol ré la mi si'], ['Bémols', 'si mi la ré sol do fa']]),
+      show('Avec des dièses', 'La tonique est un demi-ton au-dessus du dernier dièse. Ici fa et do dièse : le dernier est do, la tonalité est ré majeur.', () => staff([], { width: 220, key: 2 })),
+      show('Avec des bémols', 'L’avant-dernier bémol donne le nom. Ici si et mi bémol : si bémol majeur. Un seul bémol : fa majeur.', () => staff([], { width: 220, key: -2 })),
+      quiz('Quelle tonalité majeure ?', [C('sol', 'sol'), C('fa', 'fa'), C('la', 'la'), C('mib', 'mi♭')], (q) => ({ ans: ['sol', 'mib', 'la'][q], view: staff([], { width: 220, key: [1, -3, 3][q] }) }), { sol: 'Fa dièse, puis un demi-ton : sol.', mib: 'Si, mi, la bémol : l’avant-dernier est mi.', la: 'Le dernier dièse est sol : on monte à la.' }),
+    ], retenir: 'Dièses : un demi-ton au-dessus du dernier. Bémols : l’avant-dernier.' },
+    { id: 'gammes-mineures', titre: 'Les gammes mineures', exo: '#oreille/gammes2', steps: [
+      listen('Trois couleurs à partir de la', '', [{ label: 'Mineure naturelle', c: 'n9', sound: () => melody([57, 59, 60, 62, 64, 65, 67, 69], 0.32) }, { label: 'Mineure harmonique', c: 'n11', sound: () => melody([57, 59, 60, 62, 64, 65, 68, 69], 0.32) }, { label: 'La majeur', c: 'n4', sound: () => melody([57, 59, 61, 62, 64, 66, 68, 69], 0.32) }], 'L’harmonique monte le septième degré : il attire vers la tonique.'),
+      findKeys(57, 69, [{ title: 'La mineur naturel n’a que des touches blanches. Jouez son troisième degré', marks: [57, 59], target: 60, ok: 'Oui, do : la tierce mineure.' }, { title: 'Jouez le septième degré de la mineure harmonique', text: 'Un demi-ton sous le la du haut.', marks: [57, 59, 60, 62, 64, 65], target: 68, ok: 'Oui, sol dièse, la note sensible.', then: () => melody([57, 59, 60, 62, 64, 65, 68, 69], 0.26) }]),
+      quiz('Naturelle ou harmonique ?', [C('n', 'Naturelle', 'n9'), C('h', 'Harmonique', 'n11')], (q) => { const ans = 'hnh'[q], r = [57, 60, 55][q]; return { ans, sound: () => melody([0, 2, 3, 5, 7, 8, ans === 'h' ? 11 : 10, 12].map((s) => r + s), 0.34) }; }, { n: 'Un ton entier avant la dernière note.', h: 'Un grand écart, puis un demi-ton qui attire vers la fin.' }),
+    ], retenir: 'Relative mineure : les mêmes notes, à partir du sixième degré. L’harmonique monte la septième.' },
+    { id: 'cinq-notes', titre: 'La gamme pentatonique', exo: '#improviser/libre', steps: [
+      facts('Cinq notes sans demi-ton', 'On retire de la gamme les notes qui frottent. Ce qui reste convient à presque tous les accords de la tonalité.', [['La mineur', 'la do ré mi sol'], ['Do majeur', 'do ré mi sol la, les mêmes notes']], { label: 'Écouter', sound: () => melody([57, 60, 62, 64, 67, 69], 0.32) }),
+      findKeys(57, 69, [{ title: 'La, do… jouez la troisième note', marks: [57, 60], target: 62, ok: 'Oui, ré.' }, { title: 'La quatrième', marks: [57, 60, 62], target: 64, ok: 'Oui, mi.' }, { title: 'La cinquième', text: 'Le fa est retiré.', marks: [57, 60, 62, 64], target: 67, ok: 'Oui, sol.', then: () => melody([57, 60, 62, 64, 67, 69, 67, 64, 62, 60, 57], 0.22) }]),
+      quiz('Pentatonique ou gamme mineure entière ?', [C('p', 'Pentatonique'), C('m', 'Mineure')], (q) => { const ans = 'pmp'[q], r = [57, 59, 62][q]; return { ans, sound: () => melody((ans === 'p' ? [0, 3, 5, 7, 10, 12] : [0, 2, 3, 5, 7, 8, 10, 12]).map((s) => r + s), 0.32) }; }, { p: 'Des pas plus grands, aucun demi-ton.', m: 'On entend passer les demi-tons.' }),
+    ], retenir: 'La do ré mi sol : cinq notes pour improviser sans fausse note.' },
+    { id: 'phrases', titre: 'Construire une phrase improvisée', exo: '#improviser/question', steps: [
+      listen('Bavarder ou parler', 'Les mêmes notes, avec ou sans silences.', [{ label: 'Sans respirer', c: 'n0', sound: () => melody([57, 60, 62, 64, 67, 64, 62, 60, 62, 64, 67, 69, 67, 64, 62, 60], 0.2) }, { label: 'En phrases', c: 'n7', sound: () => [[57, 0], [60, 0.3], [62, 0.6], [64, 0.9], [67, 2.4], [64, 2.7], [62, 3], [57, 3.3]].map(([m, d]) => N(m, d, 0.6)) }], 'Le silence donne sa forme à la phrase.'),
+      facts('Trois gestes', '', [['Répéter', 'reprendre une idée courte, en changer la fin'], ['Respirer', 'laisser au moins deux temps entre deux phrases'], ['Se poser', 'finir sur la tonique, ici la']], { label: 'Une question, une réponse', sound: () => [[57, 0], [60, 0.4], [62, 0.8], [64, 1.2], [57, 2.8], [60, 3.2], [62, 3.6], [57, 4]].map(([m, d]) => N(m, d, 0.7)) }),
+      quiz('Question ou réponse ?', [C('q', 'Question, en suspens'), C('r', 'Réponse, posée')], (q) => { const ans = 'rqr'[q]; return { ans, sound: () => melody([[64, 67, 64, 62, 60, 57], [57, 60, 62, 60, 64], [69, 67, 64, 60, 57]][q], 0.42) }; }, { q: 'Elle ne finit pas sur la tonique.', r: 'Elle finit sur la, la tonique.' }),
+    ], retenir: 'Une idée courte, un silence, puis sa réponse posée sur la tonique.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);
@@ -782,3 +835,4 @@ function open(root, lesson, review = null) {
 }
 
 export const LESSONS = { enfant: KID, adulte: ADULT };
+onReminder((id) => all().some((l) => l.id === id)); // un rappel ne mène qu'à une leçon du mode en cours

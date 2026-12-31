@@ -44,6 +44,7 @@ const PATHS = {
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  bulb: '<path d="M9 18h6M10 21h4M8.500 15c-2-1.500-3-3.300-3-5.500a6.500 6.500 0 0113 0c0 2.200-1 4-3 5.500z"/><path d="M12 6v5M9.800 8.500h4.400"/>',
   record: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500" fill="currentColor"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
 };
@@ -91,12 +92,15 @@ export const LESSON_OF = {
   'arrangement/train': 'peu-beaucoup', 'arrangement/air': 'meme-air', 'arrangement/chanson': 'couches', 'arrangement/change': 'reharmoniser',
   'accords/chemin': 'maison', 'accords/humeur': 'humeurs', 'accords/suite': 'fonctions', 'accords/reconnaitre': 'emotions',
   'enrichis/tour': 'etages', 'enrichis/devine': 'serrer-etirer', 'enrichis/decouvrir': 'diminue-augmente', 'enrichis/oreille3': 'diminue-augmente', 'enrichis/oreille7': 'septiemes', 'enrichis/oreille9': 'neuviemes', 'enrichis/suite': 'neuviemes',
+  'rythme/valse': 'trois-temps', 'rythme/triolets': 'triolets', 'rythme/sixhuit': 'six-huit', 'lecture/fa': 'cle-de-fa', 'lecture/armures': 'armures', 'oreille/gammes2': 'gammes-mineures', 'improviser/libre': 'cinq-notes', 'improviser/question': 'phrases',
   'composer/chanson': 'question-reponse', 'composer/theme': 'motif',
   'son/voix': 'rond-piquant', 'son/modele': 'filtre', 'son/modele2': 'mouvement',
 };
 // Une seule colonne quand les réponses sont longues ou dessinées.
 export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || c.draw || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 10))) ? ' col' : ''}`;
-export const reminder = (exo) => LESSON_OF[exo] && h('a', { class: 'btn quiet small rappel', href: `#lecons/${LESSON_OF[exo]}` }, kid() ? 'Revoir la leçon' : 'Rappel');
+let hasLesson = (id) => !!id;
+export const onReminder = (f) => { hasLesson = f; };
+export const reminder = (exo) => hasLesson(LESSON_OF[exo]) && h('a', { class: 'btn quiet small rappel', href: `#lecons/${LESSON_OF[exo]}` }, kid() ? 'Revoir la leçon' : 'Rappel');
 
 // Petite question qui arrête les plus jeunes avant de sortir de l'application.
 export function gate(box, then) {

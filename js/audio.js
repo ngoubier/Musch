@@ -1,0 +1,226 @@
+// Moteur sonore : piano échantillonné, batterie synthétisée, horloge « entendue ».
+const SAMPLE_NOTES = [47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
+
+let ctx = null;
+let master = null;
+let noiseBuffer = null;
+let pianoLoading = null;
+const piano = new Map(); // note MIDI -> { buffer, start }
+
+export function audio() {
+  if (!ctx) {
+    // iPhone : joue le son même si l'interrupteur silencieux est activé.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* non pris en charge */ }
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.ratio.value = 6;
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.15;
+    master = ctx.createGain();
+    master.gain.value = 0.85;
+    master.connect(limiter).connect(ctx.destination);
+
+    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+export async function audioReady() {
+  const c = audio();
+  if (c.state !== 'running') await Promise.race([c.resume(), wait(800)]).catch(() => {});
+  return c;
+}
+
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export const now = () => audio().currentTime;
+
+// Instant de la partition que l'on ENTEND au moment perfMs (retard de sortie compris).
+export function heardAt(perfMs) {
+  const c = audio();
+  const fallback = c.currentTime - (c.outputLatency || c.baseLatency || 0) - (performance.now() - perfMs) / 1000;
+  if (!c.getOutputTimestamp) return fallback;
+  const ts = c.getOutputTimestamp();
+  if (!ts.performanceTime || !ts.contextTime) return fallback;
+  const t = ts.contextTime + (perfMs - ts.performanceTime) / 1000;
+  return Math.abs(t - fallback) < 0.6 ? t : fallback;
+}
+
+export function latencyMs() {
+  const c = audio();
+  return Math.round(((c.baseLatency || 0) + (c.outputLatency || 0)) * 1000);
+}
+
+/* ---------- Piano ---------- */
+
+export function loadPiano() {
+  if (!pianoLoading) {
+    const c = audio();
+    pianoLoading = Promise.all(SAMPLE_NOTES.map(async (note) => {
+      try {
+        const res = await fetch(`samples/p${note}.mp3`);
+        if (!res.ok) throw new Error(res.status);
+        const bytes = await res.arrayBuffer();
+        const buffer = await new Promise((ok, ko) => c.decodeAudioData(bytes, ok, ko));
+        piano.set(note, { buffer, start: attackStart(buffer) });
+      } catch (e) {
+        console.warn('Son de piano indisponible', note, e);
+      }
+    })).then(() => {
+      if (piano.size < SAMPLE_NOTES.length) pianoLoading = null; // nouvel essai plus tard
+    });
+  }
+  return pianoLoading;
+}
+
+// Le MP3 ajoute un court silence au début : on le saute pour une réponse immédiate.
+function attackStart(buffer) {
+  const d = buffer.getChannelData(0);
+  for (let i = 0; i < d.length; i++) {
+    if (Math.abs(d[i]) > 0.012) return Math.max(0, i / buffer.sampleRate - 0.002);
+  }
+  return 0;
+}
+
+export function playNote(midi, { when = 0, velocity = 0.8, duration = null } = {}) {
+  const c = audio();
+  const t = Math.max(when, c.currentTime);
+  const out = c.createGain();
+  out.gain.setValueAtTime(velocity * 0.7, t);
+  out.connect(master);
+
+  let sources;
+  let near = null;
+  for (const n of piano.keys()) if (near === null || Math.abs(n - midi) < Math.abs(near - midi)) near = n;
+
+  if (near !== null) {
+    const { buffer, start } = piano.get(near);
+    const s = c.createBufferSource();
+    s.buffer = buffer;
+    s.playbackRate.value = 2 ** ((midi - near) / 12);
+    s.connect(out);
+    s.start(t, start);
+    sources = [s];
+  } else {
+    // Secours tant que les sons ne sont pas chargés.
+    const freq = 440 * 2 ** ((midi - 69) / 12);
+    out.gain.setValueAtTime(0.0001, t);
+    out.gain.exponentialRampToValueAtTime(velocity * 0.35, t + 0.006);
+    out.gain.exponentialRampToValueAtTime(0.0005, t + 2.2);
+    sources = [1, 2].map((h) => {
+      const o = c.createOscillator();
+      o.type = h === 1 ? 'triangle' : 'sine';
+      o.frequency.value = freq * h;
+      const g = c.createGain();
+      g.gain.value = h === 1 ? 1 : 0.25;
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(t + 2.3);
+      return o;
+    });
+  }
+
+  const stop = (at = c.currentTime) => {
+    const e = Math.max(at, t + 0.03);
+    out.gain.setTargetAtTime(0, e, 0.07);
+    for (const s of sources) { try { s.stop(e + 0.5); } catch { /* déjà arrêté */ } }
+  };
+  if (duration !== null) stop(t + duration);
+  return stop;
+}
+
+/* ---------- Batterie ---------- */
+
+function env(t, peak, decay) {
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(peak, t);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + decay);
+  g.connect(master);
+  return g;
+}
+
+function noise(t, { peak, decay, type = 'highpass', freq, q = 0.7 }) {
+  const s = ctx.createBufferSource();
+  s.buffer = noiseBuffer;
+  s.loop = true;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.frequency.value = freq;
+  f.Q.value = q;
+  const g = env(t, peak, decay);
+  s.connect(f).connect(g);
+  s.start(t, Math.random() * 0.5);
+  s.stop(t + decay + 0.05);
+  return g;
+}
+
+function tone(t, { peak, decay, from, to = from, sweep = 0.08, type = 'sine' }) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  if (to !== from) o.frequency.exponentialRampToValueAtTime(to, t + sweep);
+  o.connect(env(t, peak, decay));
+  o.start(t);
+  o.stop(t + decay + 0.05);
+}
+
+function metal(t, peak, decay) {
+  const f = ctx.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = 6500;
+  const g = env(t, peak, decay);
+  f.connect(g);
+  for (const freq of [317, 466, 571, 845, 1171, 1493]) {
+    const o = ctx.createOscillator();
+    o.type = 'square';
+    o.frequency.value = freq * 1.4;
+    o.connect(f);
+    o.start(t);
+    o.stop(t + decay + 0.05);
+  }
+  return g;
+}
+
+let openHat = null;
+const DRUMS = {
+  kick(t, v) { tone(t, { peak: 1.1 * v, decay: 0.42, from: 165, to: 48, sweep: 0.09 }); noise(t, { peak: 0.25 * v, decay: 0.02, type: 'lowpass', freq: 3000 }); },
+  snare(t, v) { tone(t, { peak: 0.55 * v, decay: 0.14, from: 230, to: 175 }); noise(t, { peak: 0.6 * v, decay: 0.2, freq: 1600 }); },
+  hat(t, v) { choke(t); metal(t, 0.13 * v, 0.06); noise(t, { peak: 0.22 * v, decay: 0.05, freq: 8000 }); },
+  open(t, v) { choke(t); openHat = [metal(t, 0.13 * v, 0.55), noise(t, { peak: 0.2 * v, decay: 0.5, freq: 7500 })]; },
+  tom(t, v) { tone(t, { peak: 0.85 * v, decay: 0.34, from: 235, to: 150 }); },
+  floor(t, v) { tone(t, { peak: 0.95 * v, decay: 0.5, from: 140, to: 82 }); },
+  crash(t, v) { metal(t, 0.12 * v, 1.5); noise(t, { peak: 0.36 * v, decay: 1.4, freq: 4500 }); },
+  clap(t, v) { for (const d of [0, 0.012, 0.025]) noise(t + d, { peak: 0.5 * v, decay: d === 0.025 ? 0.16 : 0.02, type: 'bandpass', freq: 1500, q: 1.1 }); },
+  wood(t, v) { tone(t, { peak: 0.7 * v, decay: 0.07, from: 900, to: 760, type: 'triangle' }); },
+  tick(t, v) { tone(t, { peak: 0.3 * v, decay: 0.04, from: 1500 }); },
+  tock(t, v) { tone(t, { peak: 0.42 * v, decay: 0.05, from: 2200 }); },
+};
+
+function choke(t) {
+  if (!openHat) return;
+  for (const g of openHat) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.012); }
+  openHat = null;
+}
+
+export function playDrum(name, when = 0, velocity = 0.9) {
+  const c = audio();
+  DRUMS[name](Math.max(when, c.currentTime), velocity);
+}
+
+/* ---------- Séquenceur ---------- */
+
+// Joue des événements { t, play(t) } triés, programmés un peu à l'avance.
+export function schedule(events) {
+  const queue = [...events].sort((a, b) => a.t - b.t);
+  const pump = () => {
+    const limit = audio().currentTime + 0.2;
+    while (queue.length && queue[0].t < limit) { const e = queue.shift(); e.play(e.t); }
+    if (!queue.length) clearInterval(id);
+  };
+  const id = setInterval(pump, 40);
+  pump();
+  return () => { clearInterval(id); queue.length = 0; };
+}

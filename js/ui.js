@@ -1,0 +1,67 @@
+import { state, kid } from './store.js';
+
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v; // uniquement des SVG écrits dans l'application
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c);
+  return el;
+}
+
+// Remplace le contenu d'un élément en ignorant les parties absentes.
+export const fill = (el, ...parts) => el.replaceChildren(...parts.filter(Boolean));
+
+const PATHS = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  gear: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/>',
+  play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+  ear: '<path d="M7 10a5 5 0 0110 0c0 4-4 4.500-4 8a2.700 2.700 0 01-5 1"/><path d="M10 10.500a2 2 0 014 0c0 1.500-1.500 1.700-1.500 3"/>',
+  up: '<path d="M4 19L19 5M10 5h9v9"/>',
+  down: '<path d="M4 5l15 14M10 19h9v-9"/>',
+  piano: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 12v7M15 12v7"/><path d="M7.500 5h3v7h-3zM13.500 5h3v7h-3z" fill="currentColor"/>',
+  drum: '<ellipse cx="12" cy="10" rx="8.500" ry="3.500"/><path d="M3.500 10v6c0 2 3.800 3.500 8.500 3.500s8.500-1.500 8.500-3.500v-6M5 2.500l6 6.500M19 2.500L13 9"/>',
+  cymbal: '<ellipse cx="12" cy="9" rx="9.500" ry="2.600"/><path d="M12 3v18M8 21h8"/>',
+  clap: '<path d="M8 20c-3-2-4.500-5-3-8l3.500-6.500M12 21c4 0 7-2.500 7-6.500V7M8.500 11L12 5M12 12l2.500-5M16 12V7"/>',
+  rhythm: '<ellipse cx="6.500" cy="17.500" rx="3" ry="2.300" fill="currentColor"/><ellipse cx="17" cy="16" rx="3" ry="2.300" fill="currentColor"/><path d="M9.300 17V5.500L19.800 4v12"/>',
+  star: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',
+  voice: '<path d="M4 10v4h3.500L13 18.500v-13L7.500 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/>',
+  hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
+};
+export const icon = (name, cls = '') =>
+  h('span', { class: `icon ${cls}`, 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>` });
+
+export const stars = (n) =>
+  h('span', { class: 'stars', role: 'img', 'aria-label': `${n} étoile${n > 1 ? 's' : ''} sur 3` },
+    [1, 2, 3].map((i) => icon('star', i <= n ? 'on' : '')));
+
+export const button = (label, onclick, { kind = '', ic = null, ...rest } = {}) =>
+  h('button', { type: 'button', class: `btn ${kind}`, onclick, ...rest }, ic && icon(ic), h('span', {}, label));
+
+export const header = (title, back = '#') =>
+  h('header', { class: 'bar' },
+    h('a', { class: 'iconbtn', href: back, 'aria-label': 'Retour' }, icon('back')),
+    h('h1', {}, title),
+    h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear')));
+
+/* Consignes parlées, en mode enfant. */
+export function speak(text) {
+  hush();
+  if (!kid() || !state.voice || !window.speechSynthesis) return Promise.resolve();
+  return new Promise((done) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'fr-FR';
+    u.rate = 0.95;
+    const v = speechSynthesis.getVoices().find((x) => x.lang.replace('_', '-').startsWith('fr'));
+    if (v) u.voice = v;
+    u.onend = u.onerror = () => done();
+    setTimeout(done, 1200 + text.length * 75); // certains téléphones n'annoncent jamais la fin
+    speechSynthesis.speak(u);
+  });
+}
+export function hush() { try { window.speechSynthesis?.cancel(); } catch { /* absent */ } }

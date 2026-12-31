@@ -1,0 +1,124 @@
+import { h, header, button, icon, hush } from './ui.js';
+import { state, save, reset, kid } from './store.js';
+import { audio, latencyMs, loadPiano } from './audio.js';
+import { pianoScreen, drumScreen } from './piano.js';
+import { earScreen } from './ear.js';
+import { rhythmScreen } from './rhythm.js';
+import { calibrationPanel } from './calibration.js';
+
+const app = document.getElementById('app');
+let leave = null;
+let installPrompt = null;
+
+function setMode(mode) {
+  save({ mode });
+  if (location.hash && location.hash !== '#') location.hash = ''; else route();
+}
+
+function welcome(root) {
+  root.append(h('div', { class: 'welcome' },
+    h('h1', {}, 'École de musique'),
+    h('p', { class: 'lead' }, 'Qui joue aujourd’hui ?'),
+    h('div', { class: 'modes' },
+      h('button', { type: 'button', class: 'mode kid', onclick: () => setMode('enfant') }, h('strong', {}, 'Enfant'), h('span', {}, 'De 6 à 11 ans. Couleurs, voix et mini-jeux.')),
+      h('button', { type: 'button', class: 'mode adult', onclick: () => setMode('adulte') }, h('strong', {}, 'Adulte'), h('span', {}, 'Notation, intervalles, accords et mesure précise.')))));
+}
+
+const TILES = [
+  ['piano', 'Piano', 'piano', 'Jouer librement ou suivre un morceau'],
+  ['batterie', 'Batterie', 'drum', 'Pads et métronome'],
+  ['oreille', 'Oreille', 'ear', 'Reconnaître notes, intervalles et accords'],
+  ['rythme', 'Rythme', 'rhythm', 'Écouter une mesure, puis la frapper'],
+];
+const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil' };
+
+function home(root) {
+  const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
+  root.append(h('div', { class: 'home' },
+    h('header', { class: 'top' },
+      h('h1', {}, 'École de musique'),
+      h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
+    h('div', { class: 'switch', role: 'group', 'aria-label': 'Mode' }, ['enfant', 'adulte'].map((m) =>
+      h('button', { type: 'button', 'aria-pressed': String(state.mode === m), onclick: () => setMode(m) }, m === 'enfant' ? 'Enfant' : 'Adulte'))),
+    h('nav', { class: 'tiles' }, TILES.map(([id, nom, ic, txt]) => {
+      const n = count(id);
+      return h('a', { class: `tile t-${id}`, href: `#${id}` }, icon(ic), h('strong', {}, nom), h('span', {}, kid() ? KID_TEXT[id] : txt),
+        n > 0 && h('em', { 'aria-label': `${n} étoiles gagnées` }, icon('star', 'on'), n));
+    })),
+    installPrompt && button('Installer l’application', install, { kind: 'main install' })));
+}
+
+async function install() {
+  const p = installPrompt;
+  installPrompt = null;
+  await p.prompt();
+  route();
+}
+
+function settings(root) {
+  const zone = h('div');
+  const lat = h('span', {}, 'touchez pour mesurer');
+  const calibText = () => (state.calibrated ? `Corrigé de ${Math.round(state.offset * 1000)} ms` : 'Pas encore mesuré');
+  const calib = h('span', {}, calibText());
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  root.append(header('Réglages'), h('div', { class: 'settings' },
+    h('section', {}, h('h2', {}, 'Nom des notes'),
+      h('div', { class: 'switch' }, [['do', 'do ré mi'], ['en', 'C D E']].map(([v, l]) =>
+        h('button', { type: 'button', 'aria-pressed': String(state.names === v), onclick: () => { save({ names: v }); route(); } }, l)))),
+    h('section', {}, h('h2', {}, 'Retard du son'),
+      h('p', {}, calib),
+      h('p', {}, 'Retard annoncé par l’appareil : ', lat),
+      h('div', { class: 'row' },
+        button('Mesurer', () => {
+          audio();
+          setTimeout(() => { lat.textContent = `${latencyMs()} ms`; }, 600);
+          zone.replaceChildren(calibrationPanel(() => { zone.replaceChildren(); calib.textContent = calibText(); lat.textContent = `${latencyMs()} ms`; }));
+        }, { kind: 'main small' })), zone),
+    h('section', {}, h('h2', {}, 'Mode enfant'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.voice, onchange: (e) => save({ voice: e.target.checked }) }), 'Lire les consignes à voix haute')),
+    h('section', {}, h('h2', {}, 'Installation'),
+      h('p', {}, standalone ? 'L’application est installée.' : ios
+        ? 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'
+        : installPrompt ? 'L’application peut être ajoutée à cet appareil.' : 'Dans le menu du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».'),
+      !standalone && installPrompt && button('Installer l’application', install, { kind: 'main small' })),
+    h('section', {}, h('h2', {}, 'Progression'),
+      h('p', {}, 'Vos étoiles restent sur cet appareil. Rien n’est envoyé.'),
+      eraseButton())));
+}
+function eraseButton() {
+  let armed = false;
+  const b = button('Effacer la progression', () => {
+    if (!armed) { armed = true; b.lastChild.textContent = 'Confirmer l’effacement'; return; }
+    reset(); route();
+  }, { kind: 'quiet small' });
+  return b;
+}
+
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, reglages: settings };
+
+function route() {
+  leave?.();
+  leave = null;
+  hush();
+  const id = location.hash.slice(1);
+  document.body.className = `${state.mode || 'none'} s-${id || 'accueil'}`;
+  app.replaceChildren();
+  window.scrollTo(0, 0);
+  const screen = !state.mode ? welcome : SCREENS[id] || home;
+  leave = screen(app) || null;
+}
+
+window.addEventListener('hashchange', route);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (!location.hash) route(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; if (!location.hash) route(); });
+// Le premier geste débloque le son et prépare le piano.
+window.addEventListener('pointerdown', () => { audio(); loadPiano(); }, { once: true, capture: true });
+window.addEventListener('pointerup', () => audio(), { capture: true });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboard, .pads, .tap')) e.preventDefault(); });
+
+route();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Mode hors ligne indisponible', e));
+}

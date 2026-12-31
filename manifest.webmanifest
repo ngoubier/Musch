@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "École de musique",
+  "short_name": "Musique",
+  "description": "Apprendre la musique en jouant : piano, batterie, oreille et rythme.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15233b",
+  "theme_color": "#15233b",
+  "categories": ["education", "music"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

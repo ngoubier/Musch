@@ -1,0 +1,25 @@
+// Change ce numéro à chaque publication pour livrer la nouvelle version.
+const VERSION = '1';
+const PREFIX = 'ecole-de-musique-';
+const CACHE = PREFIX + VERSION;
+const FILES = [
+  './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/bricolage.woff2',
+  ...['app', 'audio', 'calibration', 'ear', 'notes', 'piano', 'rhythm', 'store', 'ui'].map((f) => `js/${f}.js`),
+  ...[47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84].map((n) => `samples/p${n}.mp3`),
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+// Ne supprime que les anciens caches de cette application : github.io est partagé avec vos autres projets.
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
+  e.respondWith(caches.open(CACHE).then((c) => c.match(e.request, { ignoreSearch: true })).then((hit) => hit || fetch(e.request)));
+});

@@ -9,6 +9,7 @@ import { loadOrchestra, playPatch } from './audio.js';
 import { picture, solo, tone } from './orchestra.js';
 import { excerpt } from './arrange.js';
 import { face, MOODS, progression } from './chords.js';
+import { STEPS, songSound, themeSound, tune } from './compose.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks } from './notation.js';
@@ -242,6 +243,11 @@ const position = { fond: 'La fondamentale est à la basse.', r1: 'La tierce est 
 const CADENCES = { parfaite: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67, 72]], demi: [[60, 64, 67], [65, 69, 72], [62, 65, 69], [67, 71, 74]], rompue: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [69, 72, 76]] };
 const cadence = (k, up = 0) => CADENCES[k].flatMap((c, i) => [N(c[0] - 12 + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.6), ...c.map((m) => N(m + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.45))]);
 
+// Pour composer : une mesure s'écrit « durée:hauteur », en doubles croches, r pour un silence.
+const bar = (c, text) => ({ c, n: text.split(' ').map((x) => { const [d, p] = x.split(':'); return { d: Number(d), h: p === 'r' ? null : Number(p) }; }) });
+const MOTIF = { idee: bar(0, '6:2 2:3 4:4 4:2'), haut: bar(0, '6:4 2:5 4:6 4:4'), miroir: bar(0, '6:2 2:1 4:0 4:2') };
+const AIR = { debut: [5, null, 4, null, 3, 2, 1, null], fin: [5, null, 4, null, 4, null, 5, null] };
+
 /* ---------- Programme ---------- */
 const KID = [
   ['Bases du son', [
@@ -376,6 +382,17 @@ const KID = [
         'Et toi, qu’est-ce que tu ressens ? Chacun peut entendre une autre histoire.'),
       quiz('Joyeux ou triste ?', [C('j', 'Joyeux', 'n4'), C('t', 'Triste', 'n9')], (q) => { const ans = 'tjt'[q]; return { ans, sound: () => progression(ans === 'j' ? [0, 4, 3, 0] : [[5, 1, 2, 5], [], [5, 1, 7, 5]][q], { key: [0, 5, 2][q], bpm: 120, tune: true }) }; }, { j: 'Il y avait surtout des accords majeurs.', t: 'Il y avait surtout des accords mineurs.' }),
     ], retenir: 'L’ordre des accords raconte une histoire.' }]],
+  ['Inventer', [
+    { id: 'question-reponse', titre: 'La question et la réponse', exo: '#composer/nouveau', orc: true, steps: [
+      listen('Une mélodie, c’est comme parler.', '', [['La question', 'n9', ['debut']], ['La réponse', 'n4', ['fin']], ['Les deux', 'n7', ['debut', 'fin']]].map(([label, c, l]) => ({ label, c, art: tune(AIR[l.at(-1)]), sound: () => songSound(l.map((id) => [id, AIR[id]])) })),
+        'La question monte et attend. La réponse rentre à la maison.'),
+      quiz('Question ou réponse ?', [C('q', 'Question, on attend', 'n9'), C('r', 'Réponse, c’est fini', 'n4')], (q) => { const ans = 'rqr'[q], p = STEPS.debut.opts({}, q)[[0, 1, 2][q]][1]; return { ans, sound: () => songSound([ans === 'r' ? ['fin', [...p.slice(0, 4), 4, null, 5, null]] : ['suite', [...p.slice(0, 4), 3, null, 4, null]]]) }; }, { q: 'La fin restait en l’air.', r: 'Elle est rentrée à la maison.' }),
+    ], retenir: 'Une question, une réponse : voilà une mélodie !' },
+    { id: 'meme-idee', titre: 'La même idée qui change', exo: '#composer/nouveau', orc: true, steps: [
+      listen('Une petite idée peut revenir déguisée.', '', [{ label: 'L’idée', c: 'n4', art: tune(AIR.debut), sound: () => songSound([['debut', AIR.debut]]) }, ...STEPS.suite.opts(AIR).slice(1).map(([label, p], i) => ({ label, c: ['n7', 'n9'][i], art: tune(p), sound: () => songSound([['debut', AIR.debut], ['suite', p]]) }))],
+        'On la reconnaît toujours, même plus haut ou à l’envers.'),
+      quiz('La deuxième fois, c’est comment ?', [C('0', 'Pareil', 'n4'), C('2', 'Le contraire', 'n9')], (q) => { const ans = '020'[q], debut = STEPS.debut.opts({}, 0)[q][1]; return { ans, sound: () => songSound([['debut', debut], ['suite', STEPS.suite.opts({ debut })[ans][1]]]) }; }, { 0: 'C’était la même mélodie, deux fois.', 2: 'Ce qui montait est descendu.' }),
+    ], retenir: 'Une petite idée suffit pour toute une chanson.' }]],
 ];
 
 const ADULT = [
@@ -583,6 +600,25 @@ const ADULT = [
       facts('Ce qui joue sur l’émotion', 'Ce sont des habitudes d’écoute, pas des règles. Le tempo, le registre et la mélodie comptent autant.', [['Premier accord', 'majeur ou mineur, il donne le climat'], ['Dernier accord', 'I repose, V laisse en attente'], ['Accord emprunté', 'une couleur inattendue'], ['Tempo', 'la même suite, lente, paraît plus grave']]),
       quiz('Lumineux ou nostalgique ?', [C('l', 'Lumineux', 'n4'), C('n', 'Nostalgique', 'n9')], (q) => { const ans = 'nln'[q]; return { ans, sound: () => progression(MOODS[ans === 'l' ? 'lumineux' : 'nostalgique'][1], { key: [0, 5, 2][q] }) }; }, { l: 'Elle commence sur I, majeur.', n: 'Elle commence sur vi, mineur.' }),
     ], retenir: 'Écoutez où la suite commence et où elle finit.' }]],
+  ['Composer', [
+    { id: 'motif', titre: 'Du motif au thème', exo: '#composer/nouveau', orc: true, steps: [
+      listen('Un motif, trois façons de continuer', 'Un motif est une petite cellule qu’on reconnaît, surtout par son rythme.', [{ label: 'Le motif', c: 'n4', sound: () => themeSound([MOTIF.idee]) }, { label: 'Répété', c: 'n7', sound: () => themeSound([MOTIF.idee, MOTIF.idee]) }, { label: 'Plus haut', c: 'n9', sound: () => themeSound([MOTIF.idee, MOTIF.haut]) }, { label: 'En miroir', c: 'n0', sound: () => themeSound([MOTIF.idee, MOTIF.miroir]) }],
+        'Le rythme reste le même : c’est lui qui rend le motif reconnaissable.'),
+      facts('Construire huit mesures', 'Un plan simple qui fonctionne presque toujours :', [['Mesures 1 et 2', 'le motif'], ['Mesures 3 et 4', 'le motif, varié ou déplacé'], ['Mesures 5 et 6', 'on s’éloigne, on change de registre'], ['Mesures 7 et 8', 'retour du motif et conclusion']]),
+      quiz('Que devient le motif ?', [C('idee', 'Répété', 'n7'), C('haut', 'Plus haut', 'n9'), C('miroir', 'En miroir', 'n0')], (q) => { const ans = ['haut', 'idee', 'miroir'][q]; return { ans, sound: () => themeSound([MOTIF.idee, MOTIF[ans]]) }; }, { idee: 'Deux fois la même chose.', haut: 'Le même dessin, transposé vers l’aigu.', miroir: 'Les mouvements sont inversés.' }),
+    ], retenir: 'Peu d’idées, bien réutilisées.' },
+    { id: 'notes-accord', titre: 'Notes de l’accord, notes de passage', exo: '#composer/nouveau', orc: true, steps: [
+      listen('Sur un accord de do', 'Les notes de l’accord sont stables. Les autres créent un frottement, qui se résout sur une voisine.', [{ label: 'Notes de l’accord', c: 'n7', sound: () => themeSound([bar(0, '4:2 4:4 8:7')]) }, { label: 'Avec des notes de passage', c: 'n4', sound: () => themeSound([bar(0, '2:2 2:3 4:4 2:5 2:6 4:7')]) }, { label: 'Frottement tenu', c: 'n0', sound: () => themeSound([bar(0, '16:3')]) }, { label: 'Frottement résolu', c: 'n9', sound: () => themeSound([bar(0, '8:3 8:2')]) }],
+        'Le frottement n’est pas une faute : c’est ce qui donne envie d’entendre la suite.'),
+      facts('Où placer quoi', '', [['Premier temps', 'plutôt une note de l’accord'], ['Entre deux temps', 'une note de passage, par degré voisin'], ['Note longue', 'une note de l’accord, sauf effet voulu'], ['Dernière note', 'la tonique pour conclure']]),
+      quiz('La note longue est-elle dans l’accord ?', [C('o', 'Oui, stable', 'n7'), C('n', 'Non, elle frotte', 'n0')], (q) => { const ans = 'non'[q]; return { ans, sound: () => themeSound([bar(0, ['16:3', '16:4', '16:6'][q])]) }; }, { o: 'La note appartient à l’accord de do.', n: 'Elle est à côté d’une note de l’accord : elle demande à bouger.' }),
+    ], retenir: 'Appui sur l’accord, mouvement entre les appuis.' },
+    { id: 'rythme-melodie', titre: 'Le rythme d’une mélodie', exo: '#composer/nouveau', orc: true, steps: [
+      listen('Les mêmes notes, trois rythmes', 'Mi, fa, sol, mi : seul le rythme change.', [{ label: 'Quatre noires', c: 'n4', sound: () => themeSound([bar(0, '4:2 4:3 4:4 4:2')]) }, { label: 'Pointé', c: 'n7', sound: () => themeSound([bar(0, '6:2 2:3 6:4 2:2')]) }, { label: 'Avec un silence', c: 'n9', sound: () => themeSound([bar(0, '4:r 2:2 2:3 4:4 4:2')]) }],
+        'Le rythme pointé avance, le silence fait respirer.'),
+      facts('Combien durent les notes ?', 'Le point ajoute la moitié de la durée.', [['Blanche pointée', '3 temps'], ['Noire pointée', '1 temps et demi'], ['Croche', 'un demi-temps'], ['Double croche', 'un quart de temps']]),
+      quiz('Régulier ou pointé ?', [C('r', 'Régulier', 'n4'), C('p', 'Pointé', 'n7')], (q) => { const ans = 'prp'[q]; return { ans, sound: () => themeSound([bar([0, 4, 5][q], [['6:4 2:3 8:2'], ['4:1 4:3 8:4'], ['6:5 2:4 6:5 2:7']][q][0])]) }; }, { r: 'Les notes avançaient d’un pas égal.', p: 'Une longue, puis une brève : le rythme boite et avance.' }),
+    ], retenir: 'Changez le rythme avant de changer les notes.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);

@@ -1,7 +1,7 @@
 // Profils et progression, gardés sur l'appareil uniquement.
 const KEY = 'ecole-de-musique:v1';
-const FIELDS = ['nom', 'pic', 'mode', 'names', 'voice', 'range', 'best', 'errors', 'jeu', 'sons', 'orchestre', 'arrangement', 'accords'];
-const blank = () => ({ nom: '', pic: 0, mode: 'enfant', names: 'do', voice: true, range: null, best: {}, errors: {}, jeu: {}, sons: [], orchestre: null, arrangement: null, accords: null });
+const FIELDS = ['nom', 'pic', 'mode', 'names', 'voice', 'range', 'best', 'errors', 'jeu', 'sons', 'orchestre', 'arrangement', 'accords', 'melodies'];
+const blank = () => ({ nom: '', pic: 0, mode: 'enfant', names: 'do', voice: true, range: null, best: {}, errors: {}, jeu: {}, sons: [], orchestre: null, arrangement: null, accords: null, melodies: [] });
 
 const data = load();
 // state = réglages de l'appareil + profil en cours. id vaut null tant que personne n'a été choisi.

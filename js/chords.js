@@ -19,7 +19,7 @@ const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const pitches = (i, key) => QUALITY[CHORDS[i].q].map((x) => (CHORDS[i].r + key + x) % 12);
 // Les accords empruntés vers le bas s'écrivent en bémol, comme la tonalité de fa.
 const spelling = (i, key) => (i === 6 || i === 8 || (key === 5 && i !== 7) ? FLAT : SHARP)[state.names === 'en' ? 'en' : 'do'];
-const chordName = (i, key) => { const n = cap(spelling(i, key)[(CHORDS[i].r + key) % 12]), en = state.names === 'en'; return n + (CHORDS[i].q === 'm' ? (en ? 'm' : ' m') : CHORDS[i].q === '7' ? (en ? '7' : ' 7') : ''); };
+export const chordName = (i, key) => { const n = cap(spelling(i, key)[(CHORDS[i].r + key) % 12]), en = state.names === 'en'; return n + (CHORDS[i].q === 'm' ? (en ? 'm' : ' m') : CHORDS[i].q === '7' ? (en ? '7' : ' 7') : ''); };
 
 // Comment b suit a : [mot, explication, conseillé].
 export function bond(a, b) {
@@ -133,7 +133,7 @@ async function play(at, onpos, { loop = false, bpm = 92, tune = false } = {}) {
 const shuffle = (list) => list.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const saved = (id, max) => { const s = state.accords?.[id]; return Array.isArray(s) && s.length === 4 && s.every((x) => x === null || (Number.isInteger(x) && x >= 0 && x < max)) ? [...s] : [0, null, null, null]; };
 // Redessine sans perdre le bouton choisi au clavier.
-const redraw = (el, ...parts) => { const f = document.activeElement?.dataset?.f; fill(el, ...parts.flat()); if (f) el.querySelector(`[data-f=${f}]`)?.focus({ preventScroll: true }); };
+export const redraw = (el, ...parts) => { const f = document.activeElement?.dataset?.f; fill(el, ...parts.flat()); if (f) el.querySelector(`[data-f=${f}]`)?.focus({ preventScroll: true }); };
 
 // Les quatre cases de la suite.
 const slots = (S, cur, pos, draw, name, choose) => S.map((c, i) => h('button', { type: 'button', class: `slot ${c === null ? 'blank' : `ch${c}`}${i === pos ? ' beats' : ''}`, 'data-f': `p${i}`, 'aria-pressed': String(i === cur), 'aria-label': c === null ? `Pas ${i + 1}, vide` : `Pas ${i + 1}, ${name(c)}`, onclick: () => choose(i) }, c === null ? String(i + 1) : draw(c)));

@@ -66,9 +66,9 @@ export const tabs = (active) =>
 // Exercice -> leçon qui l'explique.
 const LESSON_OF = {
   'oreille/monte': 'grave-aigu', 'oreille/nuances': 'fort-doux', 'oreille/durees': 'long-court', 'oreille/humeur': 'joyeux-triste', 'oreille/couleurs': 'couleurs',
-  'rythme/pas': 'battement', 'rythme/cours': 'marche-cours', 'rythme/chut': 'silence',
+  'rythme/pas': 'battement', 'rythme/cours': 'marche-cours', 'rythme/chut': 'silence', 'rythme/courschut': 'signes-silence', 'rythme/melange': 'marche-cours',
   'lecture/couleurs': 'couleurs', 'lecture/portee': 'portee',
-  'rythme/croches': 'pulsation', 'rythme/silences': 'silences', 'rythme/syncopes': 'syncope',
+  'rythme/noires': 'pulsation', 'rythme/croches': 'figures', 'rythme/contretemps': 'syncope', 'rythme/doubles': 'figures', 'rythme/tout': 'syncope', 'rythme/silences': 'silences', 'rythme/syncopes': 'syncope',
   'lecture/premiere': 'petite-partition', 'lecture/partition': 'partition', 'lecture/intervalles': 'intervalle-portee',
   'oreille/sauts': 'pas-sauts',
   'lecture/cle': 'cle-de-sol', 'lecture/cle2': 'cle-de-sol', 'lecture/alterations': 'alterations',

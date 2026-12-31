@@ -13,7 +13,7 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 - **Piano** : jeu libre et trois morceaux guidés.
 - **Batterie** : pads et métronome.
 - **Oreille** : 7 jeux pour l'enfant, 8 exercices pour l'adulte.
-- **Rythme** : écouter une mesure puis la frapper, avec mesure du retard du son de l'appareil.
+- **Rythme** : des motifs qui tournent en boucle, 5 niveaux pour l'enfant et 7 pour l'adulte. Les notes s'allument au moment de frapper, et chaque frappe prend une couleur selon sa précision. Le retard du son de l'appareil est mesuré.
 - **Chant** : l'application écoute au micro et montre si la voix est trop haute ou trop basse. 3 jeux pour l'enfant, 4 exercices pour l'adulte.
 - **Atelier du son** : l'enfant fabrique des voix de créatures avec trois réglages, l'adulte sculpte un son sur un synthétiseur simplifié. Un jeu pour retrouver un son caché, et une banque de cinq sons par profil.
 

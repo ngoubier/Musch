@@ -32,20 +32,34 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   await p.evaluate(async(LAG)=>{const A=await import('./js/audio.js');window.A=A;window.hit=(el)=>el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));},LAG);
   await p.evaluate((LAG)=>{const el=document.querySelector('.calib .tap');const s=A.audio();window.hit(el);const n0=s.currentTime;/* clics à now+0.7+0.6i */ window.t0=n0+0.7;for(let i=0;i<12;i++){const aim=n0+0.7+i*0.6+LAG/1000;const loop=()=>{if(A.heardAt(performance.now())>=aim)hit(el);else setTimeout(loop,2)};loop()}},LAG);
   await p.waitForSelector('.calib .main',{timeout:15000});const off=await p.evaluate(()=>JSON.parse(localStorage['ecole-de-musique:v1']).offset);ok(Math.abs(off-0.07)<0.03,m+' calibrage '+Math.round(off*1000)+' ms pour 70 simulés');
-  await p.click('.calib .main');await p.waitForSelector('.lane svg');
-  // espionne les coups de caisse claire via l'affichage : on suit la tête de lecture
-  await p.evaluate(async(LAG)=>{
-    const wait=ms=>new Promise(r=>setTimeout(r,ms));const tap=()=>document.querySelector('.tap');let prev=0;
-    const X=b=>28+b*90;window.run=(async()=>{while(tap()){
-      const mine=document.querySelector('.game').classList.contains('mine');const hd=document.querySelector('.head');if(!mine||!hd){prev=-9;await wait(2);continue}
-      const x=Number(/translate\(([-\d.]+)/.exec(hd.getAttribute('transform')||'translate(0')[1]);
-      const xs=[...document.querySelectorAll('.score ellipse')].map(e=>+e.getAttribute('cx')).concat([...document.querySelectorAll('.score rect')].map(e=>+e.getAttribute('x')+10));
-      if(xs.some(v=>v>prev&&v<=x+0.5))setTimeout(()=>{const t=tap();t&&hit(t)},LAG);prev=x+0.5;await new Promise(requestAnimationFrame)}})()},LAG);
-  await p.waitForTimeout(m==='kid'?8500:7000);await p.screenshot({path:S('jeu-'+m)});
-  await p.waitForSelector('.end',{timeout:40000});await p.screenshot({path:S('fin-'+m)});console.log('  ',(await p.innerText('.end')).replace(/\n/g,' | '));
-  ok(await p.$('.end .stars[aria-label^="3"]'),m+' rythme bien joué = 3 étoiles');
-  // sans jouer
-  await p.click('.end .main');await p.waitForSelector('.lane svg');await p.waitForSelector('.end',{timeout:40000});ok(await p.$('.end .stars[aria-label^="0"]'),m+' sans jouer = 0 étoile');
+  await p.click('.calib .main');await p.waitForSelector('.loop .lane svg');
+  // Le robot frappe à l'allumage de la note, avec le même retard que la mesure. D : écart ajouté selon la note, null = ne pas frapper.
+  await p.evaluate((LAG)=>{window.D=[0,0,0,0,0,0,0,0,0,0];window.on=true;let was=null;const f=()=>{const all=[...document.querySelectorAll('.loop ellipse,.loop .long,.loop .short')];const l=all.find(x=>x.classList.contains('lit'))||null;if(window.on&&l&&l!==was){const d=window.D[all.indexOf(l)];if(d!==null)setTimeout(()=>{const t=document.querySelector('.tap');if(t)hit(t)},LAG+d)}was=l;requestAnimationFrame(f)};f()},LAG);
+  const pad=()=>p.innerText('.tap'),K=m==='kid';
+  // Le premier niveau, du début à la fin.
+  await p.goto(U+'#rythme/'+(K?'pas':'noires'));await p.waitForSelector('.tap.ready');await p.screenshot({path:S('rythme-pret-'+m),fullPage:true});
+  await p.click('.tap');await p.waitForSelector('.tap.count');ok(/^[43]$/.test(await pad()),m+' compte à rebours '+await pad());
+  await p.waitForSelector('.pips .ok',{timeout:20000});await p.screenshot({path:S('rythme-jeu-'+m),fullPage:true});
+  await p.waitForSelector('.loop .row >> text=Motif 4 sur 4',{timeout:45000});await p.waitForSelector('.tap.ready',{timeout:20000});ok(await p.$('.loop .stars[aria-label^="3"]'),m+' niveau bien joué = 3 étoiles');console.log('  ',await p.innerText('.loop .lead'));await p.screenshot({path:S('rythme-fin-'+m),fullPage:true});
+  ok(await p.evaluate(()=>{const f=JSON.parse(localStorage['ecole-de-musique:v1']).profils[0];return Object.values(f.jeu)[0].records.rythme<50}),m+' record d’écart gardé');
+  await p.click('.tap',{force:true});await p.waitForTimeout(200);const h1=await p.evaluate(()=>location.hash);await p.waitForTimeout(1400);await p.click('.tap');await p.waitForTimeout(200);ok(h1!==await p.evaluate(()=>location.hash),m+' la suite attend un vrai geste, puis mène au niveau suivant');ok(await p.$('.lv .fini'),m+' niveau marqué réussi');
+  await c.close();
+  }
+ // Les couleurs, l'écoute sans jouer, le départ et l'arrêt.
+ for(const m of ['kid','adult'].filter(x=>run('rythme-'+x))){const K=m==='kid';
+  const {c,p}=await ctx(360,700,m);await p.evaluate(()=>{const k='ecole-de-musique:v1',d=JSON.parse(localStorage[k]);d.calibrated=true;localStorage[k]=JSON.stringify(d)});await p.goto(U+'#rythme/'+(K?'cours':'silences'));await p.reload();await p.waitForSelector('.tap.ready');await over(p,m+' niveau');
+  for(const l of K?['pas','chut','courschut','melange']:['noires','croches','contretemps','syncopes','doubles','tout']){await p.evaluate(l=>{location.hash='rythme/'+l},l);await p.waitForTimeout(60);await over(p,m+' '+l)}
+  await p.evaluate(l=>{location.hash='rythme/'+l},K?'cours':'silences');await p.waitForTimeout(100);
+  const down=()=>p.evaluate(()=>document.querySelector('.tap').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})));
+  await down();await p.waitForSelector('.tap.count');await down();await p.waitForFunction(()=>/Chut|Silence|Tape|Frappez/.test(document.querySelector('.tap').textContent));await p.waitForTimeout(6500);
+  ok(!(await p.$('.lane .m3'))&&!(await p.$('.pips .ok')),m+' écouter sans jouer ne compte pas de faute');
+  await p.click('.aid >> nth=1');await p.waitForTimeout(120);ok(!(await p.$('.loop .lit:not(.cnt)')),m+' lumière coupée');await p.click('.aid >> nth=1');
+  await p.evaluate(K=>{window.D=K?[0,85,150,null]:[0,75,130,null];let was=null;const f=()=>{const all=[...document.querySelectorAll('.loop ellipse,.loop .long,.loop .short')],l=all.find(x=>x.classList.contains('lit'))||null;if(l&&l!==was){const d=window.D[all.indexOf(l)];if(d!==null&&d!==undefined)setTimeout(()=>document.querySelector('.tap')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})),d)}was=l;requestAnimationFrame(f)};f()},K);
+  await p.waitForFunction(()=>['m0','m1','m2','m3'].every(c=>document.querySelector('.lane .'+c)),0,{timeout:20000,polling:20}).then(()=>ok(true,m+' quatre couleurs'),()=>ok(false,m+' quatre couleurs'));await p.screenshot({path:S('rythme-couleurs-'+m),fullPage:true});
+  await p.waitForTimeout(1200);ok(!(await p.$('.pips .ok')),m+' une note loupée : mesure non comptée');
+  await p.click('.stop');ok((await p.innerText('.tap'))==='Commencer',m+' arrêt');
+  await p.setViewportSize({width:740,height:360});await over(p,m+' horizontal');ok(await p.evaluate(()=>{const a=document.querySelector('.tap').getBoundingClientRect(),b=document.querySelector('.loop .lane').getBoundingClientRect();return a.bottom<=innerHeight&&b.top>=0&&a.height>100}),m+' horizontal : portée et bouton visibles ensemble');await p.screenshot({path:S('rythme-h-'+m)});
+  await p.keyboard.press('Space');await p.waitForSelector('.tap.count');ok(true,m+' la barre d’espace démarre');await p.click('.bar a');await p.waitForSelector('.levels');
   await c.close();}
  // hors ligne
  if(run('hors-ligne')){const {c,p}=await ctx(390,844,'kid');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(1200);await c.setOffline(true);srv.close();srv.closeAllConnections();await p.reload();await p.click('.tabs a >> nth=1');await p.click('.t-piano');await p.waitForTimeout(500);ok(await p.$('.key'),'hors ligne : écran piano');ok(await p.evaluate(async()=>(await fetch('samples/p60.mp3')).ok),'hors ligne : sons');await c.close();}

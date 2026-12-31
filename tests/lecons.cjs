@@ -36,7 +36,11 @@ const shots = path.join(__dirname, 'captures');
             const ex = q('.explore .btn:not(.seen)'); if (ex) { ex.click(); return 1; }
             if (q('.step > .play')) { if (!q('.step > .play.lance')) { q('.step > .play').classList.add('lance'); q('.step > .play').click(); } return 0; }
             if (q('.names')) { all('.names .choice').forEach((x) => x.click()); return 1; }
-            if (q('.tap')) { down(q('.tap')); return 0; }
+            if (q('.tap')) {
+              // Un robot frappe chaque note au moment où elle s'allume.
+              if (q('.tap.ready')) down(q('.tap'));
+              if (!window.robot) { window.robot = 1; let was = null; const f = () => { const l = q('.loop ellipse.lit, .loop rect.lit'); if (l && l !== was && q('.tap')) down(q('.tap')); was = l; requestAnimationFrame(f); }; f(); }
+              return 0; }
             const on = q('.step .row .btn:not(.on)'); if (on) { on.click(); return 1; }
             const k = all('.key:not(.mark)'); if (k.length) { window.ki = ((window.ki || 0) + 1) % k.length; down(k[window.ki]); return 0; }
             return 0;

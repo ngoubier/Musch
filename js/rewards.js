@@ -48,7 +48,7 @@ const record = (k) => game().records[k];
 const BADGES = {
   enfant: [
     ['Oreille d’or', '5 parties d’oreille', 'n4', () => (game().joue.oreille || 0) >= 5],
-    ['Cœur régulier', 'Une partie de rythme à 3 étoiles', 'n0', () => ['pas', 'cours', 'chut'].some((x) => best(`rythme/${x}`))],
+    ['Cœur régulier', 'Une partie de rythme à 3 étoiles', 'n0', () => ['pas', 'chut', 'cours', 'courschut', 'melange'].some((x) => best(`rythme/${x}`))],
     ['Pianiste', 'Trois chansons jouées', 'n9', () => Object.keys(state.best).filter((k) => k.startsWith('enfant/piano/')).length >= 3],
     ['Rossignol', 'Attrape la note à 3 étoiles', 'n7', () => best('chant/attrape')],
     ['Lecteur', 'Lire do, ré, mi, fa, sol sans faute', 'n2', () => best('lecture/portee')],

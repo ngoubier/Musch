@@ -2,13 +2,14 @@
 import { h, fill, header, tabs, button, icon, stars, speak, choiceGrid } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
-import { audioReady, playNote, playTone, playDrum, loadPiano, heardAt } from './audio.js';
+import { playNote, playTone, playDrum, loadPiano } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, restSign } from './parts.js';
 import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
 import { playPatch } from './audio.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
-import { parseBar, notation, blocks, matchTap } from './rhythm.js';
+import { parseBar, notation, blocks } from './notation.js';
+import { rhythmLoop } from './loop.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const drum = (name, d, v = 0.9) => [d, (t) => playDrum(name, t, v)];
@@ -179,51 +180,13 @@ const readStaff = (title, text, notes) => ({ box, go }) => {
   speak(`${title} ${text}`);
 };
 
-// Taper avec le clic : une mesure pour rien, puis deux mesures à jouer.
+// Taper sur un motif qui tourne en boucle. On peut continuer après deux mesures réussies, ou quatre essais.
 const tapAlong = (title, text, bar, bpm) => ({ box, go }) => {
-  const beat = 60 / bpm;
-  const info = h('p', { class: 'lead', role: 'status' }, kid() ? 'Quatre clics pour te préparer, puis tape.' : 'Un compte de quatre clics, puis frappez deux mesures.');
-  const pad = h('button', { type: 'button', class: 'tap', 'aria-label': 'Frapper' }, icon('hand'), h('span', {}, 'Commencer'));
-  const label = pad.lastChild;
-  let expected = null;
-  let taken = [];
-  let taps = 0;
-  let ending = 0;
-  const hit = async (e) => {
-    e.preventDefault();
-    if (!expected) {
-      expected = [];
-      label.textContent = kid() ? 'Attends…' : 'Écoutez le compte';
-      await audioReady();
-      if (!box.isConnected) return;
-      const t0 = await run(bars([null, bar, bar], { bpm }));
-      expected = [1, 2].flatMap((k) => parseBar(bar).onsets.map((o) => t0 + (k * 4 + o) * beat));
-      taken = []; taps = 0;
-      setTimeout(() => { if (box.isConnected) label.textContent = kid() ? 'Tape !' : 'Frappez'; }, 3.6 * beat * 1000);
-      clearTimeout(ending);
-      ending = setTimeout(() => {
-        if (!box.isConnected) return;
-        const good = taken.filter((x) => x !== undefined).length;
-        info.textContent = kid() ? (good >= expected.length * 0.6 ? 'Bravo, tu tiens le rythme !' : 'C’est un bon début. Tu peux recommencer.')
-          : `${good} frappes calées sur ${expected.length}.${state.calibrated ? '' : ' Le retard du son n’est pas encore mesuré, cela viendra avec l’exercice.'}`;
-        expected = null;
-        label.textContent = 'Recommencer';
-        go();
-      }, 12.4 * beat * 1000 + 100);
-      return;
-    }
-    playDrum(kid() ? 'floor' : 'wood');
-    pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
-    if (!expected.length) return;
-    const t = heardAt(e.timeStamp || performance.now()) - state.offset;
-    const i = matchTap(expected, taken, t, Math.min(0.22, beat * 0.24));
-    taps++;
-    if (i >= 0) taken[i] = t - expected[i];
-  };
-  pad.addEventListener('pointerdown', hit);
-  pad.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) hit(e); });
-  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text),
-    h('div', { class: 'lane' }, score(bar)), pad, info);
+  const loop = rhythmLoop({ bpm, motifs: [bar], tried: (n) => { if (n >= 4) go(); }, finish(r) {
+    go();
+    return { msg: kid() ? 'Bravo, tu tiens le rythme !' : `Motif acquis. ${state.calibrated ? r.trend : 'Le retard du son n’est pas encore mesuré, cela viendra avec l’exercice.'}`, label: kid() ? 'Encore !' : 'Recommencer' };
+  } });
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), loop.el);
   speak(`${title} ${text}`);
 };
 
@@ -318,7 +281,7 @@ const KID = [
       tapAlong('Ne tape pas pendant « chut ».', 'Compte : un, deux, chut, quatre.', 'q q r q', 72),
       quiz('Où est le silence ?', [{ id: 'a', score: 'q r q q', aria: 'Le silence est en deuxième' }, { id: 'b', score: 'q q q r', aria: 'Le silence est à la fin' }], (q) => { const ans = 'aba'[q]; return { ans, sound: () => bars([ans === 'a' ? 'q r q q' : 'q q q r'], { bpm: 76 }) }; }, { a: 'Le silence était en deuxième.', b: 'Le silence était à la fin.' }),
     ], retenir: 'Un silence se compte comme une note.' },
-    { id: 'signes-silence', titre: 'Les signes du silence', exo: '#rythme/chut', steps: [
+    { id: 'signes-silence', titre: 'Les signes du silence', exo: '#rythme/courschut', steps: [
       listen('Le silence a ses dessins.', 'Touche chaque signe et compte dans ta tête.', [
         { label: 'Le soupir : 1 temps', c: 'n5', art: restSign('q'), sound: () => bars(['q r q q'], { bpm: 80 }) }, { label: 'La demi-pause : 2 temps', c: 'n4', art: restSign('h'), sound: () => bars(['q R q'], { bpm: 80 }) }],
       'La demi-pause est un petit chapeau posé sur la ligne. Elle dure deux fois plus longtemps.'),
@@ -380,7 +343,7 @@ const KID = [
 
 const ADULT = [
   ['Rythme', [
-    { id: 'pulsation', titre: 'Pulsation et mesure', exo: '#rythme/croches', steps: [
+    { id: 'pulsation', titre: 'Pulsation et mesure', exo: '#rythme/noires', steps: [
       listen('Écoutez où tombe l’appui', 'La pulsation est régulière. L’appui revient à intervalles fixes : c’est la mesure.', [
         { label: 'Mesure à 4 temps', c: 'n4', sound: () => bars([null, null], { bpm: 100 }) }, { label: 'Mesure à 3 temps', c: 'n9', sound: () => bars([null, null, null], { bpm: 100, beats: 3 }) }],
       'À 3 temps, on compte comme une valse : un, deux, trois.'),
@@ -388,7 +351,7 @@ const ADULT = [
       tapAlong('Frappez chaque temps', 'Le premier temps est plus aigu dans le clic.', 'q q q q', 90),
       quiz('Combien de temps par mesure ?', [C('4', '4 temps', 'n4'), C('3', '3 temps', 'n9')], (q) => { const ans = '343'[q]; return { ans, sound: () => bars(ans === '3' ? [null, null, null] : [null, null], { bpm: 104, beats: Number(ans) }) }; }, { 4: 'L’appui revient tous les 4 temps.', 3: 'L’appui revient tous les 3 temps.' }),
     ], retenir: 'La pulsation avance, la mesure la groupe.' },
-    { id: 'figures', titre: 'Noires, croches et silences', exo: '#rythme/silences', steps: [
+    { id: 'figures', titre: 'Noires, croches et silences', exo: '#rythme/croches', steps: [
       listen('Trois figures à connaître', 'Touchez chaque mesure pour l’entendre.', [
         { label: 'Noires : 1 temps', score: 'q q q q', sound: () => bars(['q q q q']) }, { label: 'Croches : un demi-temps', score: 'ee ee ee ee', sound: () => bars(['ee ee ee ee']) }, { label: 'Soupirs : 1 temps de silence', score: 'q r q r', sound: () => bars(['q r q r']) }]),
       facts('Chaque figure a son silence', 'Le silence dure exactement comme la note qu’il remplace.', [['Blanche, 2 temps', 'demi-pause'], ['Noire, 1 temps', 'soupir'], ['Croche, un demi-temps', 'demi-soupir']]),

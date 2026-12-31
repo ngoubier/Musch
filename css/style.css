@@ -288,11 +288,7 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 .mine .cue { color: var(--accent); }
 .lane { background: var(--surface); border-radius: var(--r); padding: 6px; }
 .lane svg { display: block; width: 100%; }
-.beats path { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
-.base { stroke: var(--line); stroke-width: 2; }
-.head { stroke: var(--accent); stroke-width: 3; }
 .long { fill: var(--sol); } .short { fill: var(--re); } .shh { fill: var(--soft); font-weight: 700; }
-.marks .good { fill: var(--ok); } .marks .near { fill: #d99a00; } .marks .early { fill: #8fb4ff; } .marks .late { fill: #ff9f57; } .marks .extra { fill: none; stroke: var(--ko); stroke-width: 2.5; }
 .tap { flex: 1; min-height: 170px; max-height: 340px; display: grid; place-content: center; justify-items: center; gap: 8px; border: 0; border-radius: 28px; background: var(--raised); font-weight: 700; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tap .icon { font-size: 3rem; }
 .mine .tap { background: var(--accent); color: var(--on-accent); }
@@ -334,6 +330,24 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
   .ctls { grid-template-columns: repeat(3, 1fr); gap: 28px; } .ctls > div { grid-area: auto; visibility: visible; } .ctls h2 { display: block; font-size: 1.1rem; }
 }
 
+/* Motif en boucle */
+.loop { --m0: #2f9e44; --m1: #f3c62f; --m2: #f0812b; --m3: #e03b3f; --now: #4a7fe0; flex: 1; display: grid; grid-template-rows: auto auto auto minmax(130px, 1fr) auto auto auto; gap: 12px; } .adulte .loop { --m0: #4cc38a; --m2: #ff9440; --m3: #ff6b6b; --now: #9ec1ff; }
+.loop.bare { grid-template-rows: auto auto minmax(130px, 1fr) auto auto auto; }
+.loop .lane { padding: 10px 6px 6px; } .loop .lane svg { overflow: visible; }
+.loop .lit { fill: var(--now); } .enfant .loop .long, .enfant .loop .short { fill: #b9cbd6; } .enfant .loop .lane .lit { fill: var(--now); }
+.loop .lane .m0.m0.m0 { fill: var(--m0); } .loop .lane .m1.m1.m1 { fill: var(--m1); } .loop .lane .m2.m2.m2 { fill: var(--m2); } .loop .lane .m3.m3.m3 { fill: var(--m3); }
+.loop .tick { fill: none; stroke: #17324a; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; } .loop .k0, .loop .k3 { stroke: #fff; }
+.adulte .loop .tick { stroke-width: 3.5; } .adulte .loop .k0 { stroke: var(--m0); } .adulte .loop .k1 { stroke: var(--m1); } .adulte .loop .k2 { stroke: var(--m2); } .adulte .loop .k3 { stroke: var(--m3); }
+.enfant .loop .shh { opacity: .6; } .enfant .loop .lane .shh.lit { opacity: 1; font-size: 26px; fill: var(--ink); }
+.loop .glow { fill: var(--now); opacity: .28; } .loop .ring { fill: none; stroke: var(--now); stroke-width: 2.5; } .loop .dur { fill: var(--now); } .loop .durb { fill: var(--line); } .loop .ball { fill: #e5484d; }
+.loop .cnt { font-size: 15px; font-weight: 700; fill: var(--soft); text-anchor: middle; } .loop .cnt.lit { fill: var(--ink); font-size: 19px; } .loop .rst { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 5; }
+.legend { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: .76rem; font-weight: 650; } .legend span { display: grid; justify-items: center; gap: 3px; padding: 4px 2px; border-radius: 12px; white-space: nowrap; } .legend i { width: 13px; height: 13px; border-radius: 50%; } .legend .last { background: var(--ink); color: var(--bg); }
+.aids { display: flex; gap: 8px; } .aid { flex: 1; min-height: 44px; border: 0; border-radius: 99px; background: var(--surface); color: inherit; font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 8px; } .aid i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--soft); } .aid[aria-pressed=true] i { background: var(--ok); box-shadow: none; } .aid[aria-pressed=false] { color: var(--soft); }
+.loop .tap { min-height: 130px; font-size: 1.9rem; } .loop .tap.ready { background: var(--accent); color: var(--on-accent); } .loop .tap.pause { opacity: .5; } .loop .tap.now { box-shadow: inset 0 0 0 6px var(--now); } .loop .tap.count { font-size: 6rem; font-weight: 800; line-height: 1; }
+.loop .row { justify-content: space-between; flex-wrap: nowrap; } .pips { display: flex; gap: 8px; } .pips i { width: 34px; height: 14px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); } .pips .ok { background: var(--ok); box-shadow: none; }
+.loop .lead { min-height: 2.9em; display: flex; align-items: center; gap: 10px; } .loop .stop { justify-self: center; }
+.seg.lv a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 11px; color: inherit; font-weight: 700; text-decoration: none; } .seg.lv a[aria-current] { background: var(--ink); color: var(--bg); } .seg.lv .icon { font-size: .95em; color: var(--ok); } .seg.lv [aria-current] .icon { color: inherit; }
+
 @media (min-width: 1000px) { .octave { display: none; } }
 @media (min-width: 700px) and (min-height: 481px) { .tiles { grid-template-columns: repeat(6, 1fr); } .tile { grid-column: span 2; } }
 @media (min-width: 700px) {
@@ -360,6 +374,8 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
   .front h1 { padding-top: 10px; font-size: 2rem; } .front h1 br { display: none; } .front .sub { padding-top: 4px; font-size: .85em; } .hall { max-width: 330px; } .desk { padding: 12px 20px; gap: 10px; }
   .tabs { padding: 2px 6px; } .tabs a { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .crea { height: 150px; } .two .crea, .hid { height: 110px; } .scope { height: 120px; } .kb button { height: 60px; } .bank button { max-height: 70px; }
+  .loop { grid-template: 'lane tap' auto 'legend tap' auto 'aids tap' auto 'row info' auto / 1.25fr 1fr; gap: 6px 14px; } .loop.bare { grid-template: 'lane tap' auto 'legend tap' auto 'row info' auto / 1.25fr 1fr; }
+  .loop .lane { grid-area: lane; padding: 4px; } .legend { grid-area: legend; } .aids { grid-area: aids; } .loop .tap { grid-area: tap; min-height: 0; max-height: none; } .loop .row { grid-area: row; } .loop .lead { grid-area: info; min-height: 0; } .loop .stop { min-height: 40px; }
   .singing canvas { height: 180px; } .live { min-height: 1.6em; }
   .pads { grid-template-columns: repeat(4, 1fr); } .enfant .pads { grid-template-columns: repeat(3, 1fr); } .pad { min-height: 60px; }
   .game { gap: 8px; width: min(100%, 760px); } .tap { min-height: 90px; } .lane svg { max-height: 110px; } .cue { font-size: 1.6rem; }

@@ -266,6 +266,15 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 .perform + .keyboard { flex: 1 0 184px; max-height: 300px; margin: auto auto 0; padding: 0 2px; max-width: 1000px; } .key.bad.bad.bad { background: #e03b3f; color: #fff; box-shadow: none; }
 .key .label { display: grid; justify-items: center; gap: 2px; } .key .label b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #17324a; color: #fff; font-size: .82rem; }
 
+/* Studio */
+.tile.t-studio { --c: #f0a0a0; } .restore { display: contents; }
+.rec { position: relative; border: 0; padding: 0; background: none; color: inherit; } .studio .go { margin-top: 0; } .take .row .btn:not(.quiet) { background: var(--raised); } .rec i { width: 18px; height: 18px; border-radius: 50%; background: #e03b3f; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px currentColor; } .rec b { position: absolute; bottom: -7px; font-size: .72rem; font-variant-numeric: tabular-nums; } .rec.on i { border-radius: 4px; }
+.toast a { pointer-events: auto; color: inherit; font-weight: 700; padding: 6px 10px; }
+.takes { display: grid; gap: 10px; } .take { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--surface); } .take .grow { min-width: 0; flex: 1 1 120px; display: grid; } .take .grow input { width: 100%; min-width: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; padding: 4px 0; } .take small { color: var(--soft); } .take .row { flex: 1 1 100%; flex-wrap: nowrap; } .take .row .btn { flex: 1; } .gatebox:empty { display: none; } .gatebox { flex: 1 1 100%; }
+.take .hear { flex: none; width: 48px; height: 48px; padding: 0; border: 0; display: grid; place-items: center; border-radius: 50%; background: var(--raised); color: inherit; }
+.gate { display: grid; gap: 8px; } .gate input { width: 72px; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 2px solid currentColor; background: var(--bg); color: inherit; font: inherit; }
+.studio .live { background: #e03b3f; color: #fff; } .studio .meter[hidden] { display: none; }
+
 /* Batterie */
 .drum-screen { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 0 12px 12px; width: min(100%, 1000px); margin: 0 auto; }
 .pads { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; touch-action: none; user-select: none; -webkit-user-select: none; }

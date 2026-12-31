@@ -44,6 +44,7 @@ const PATHS = {
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  record: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500" fill="currentColor"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
 };
 export const icon = (name, cls = '') =>
@@ -56,11 +57,16 @@ export const stars = (n) =>
 export const button = (label, onclick, { kind = '', ic = null, ...rest } = {}) =>
   h('button', { type: 'button', class: `btn ${kind}`, onclick, ...rest }, ic && icon(ic), h('span', {}, label));
 
+// Bouton ajouté à la barre de certains écrans, choisi par app.js.
+let extra = () => null;
+export const onHeader = (f) => { extra = f; };
+
 // back vaut null sur les quatre écrans des onglets.
 export const header = (title, back = '#jouer') =>
   h('header', { class: `bar${back === null ? ' tabbar' : ''}` },
     back !== null && h('a', { class: 'iconbtn', href: back, 'aria-label': 'Retour' }, icon('back')),
     h('h1', {}, title),
+    back !== null && extra(),
     h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear')));
 
 export const tabs = (active) =>
@@ -91,6 +97,16 @@ const LESSON_OF = {
 // Une seule colonne quand les réponses sont longues ou dessinées.
 export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || c.draw || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 10))) ? ' col' : ''}`;
 export const reminder = (exo) => LESSON_OF[exo] && h('a', { class: 'btn quiet small rappel', href: `#lecons/${LESSON_OF[exo]}` }, kid() ? 'Revoir la leçon' : 'Rappel');
+
+// Petite question qui arrête les plus jeunes avant de sortir de l'application.
+export function gate(box, then) {
+  const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+  const input = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, autocomplete: 'off', 'aria-label': `${a} fois ${b}` });
+  const go = () => { if (Number(input.value) === a * b) { box.replaceChildren(); then(); } else { input.value = ''; input.placeholder = 'Non'; input.focus(); } };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+  fill(box, h('div', { class: 'gate' }, h('strong', {}, `Pour les grands : ${a} × ${b} ?`), h('div', { class: 'row' }, input, button('Valider', go, { kind: 'small' }), button('Annuler', () => box.replaceChildren(), { kind: 'small quiet' }))));
+  input.focus();
+}
 
 /* Consignes parlées, en mode enfant. */
 export function speak(text) {

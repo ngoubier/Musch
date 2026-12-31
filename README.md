@@ -19,10 +19,12 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 - **Accords enrichis** : diminués, augmentés, suspendus, 7e, 9e, 11e et 13e. L'adulte voit les notes de seize accords, les entend seuls puis dans une phrase, enrichit une suite et s'entraîne à l'oreille sur trois niveaux. L'enfant bâtit une tour de notes qu'il agrandit, serre ou étire.
 - **Composer** : l'enfant invente une chanson en choisissant à l'oreille un début, une suite et une fin. L'adulte écrit huit mesures sur une portée, avec les accords au-dessus, toutes les durées de la ronde à la double croche, les notes pointées et les silences. Douze mélodies gardées par profil.
 - **Atelier du son** : l'enfant fabrique des voix de créatures avec trois réglages, l'adulte sculpte un son sur un synthétiseur simplifié. Un jeu pour retrouver un son caché, et une banque de cinq sons par profil.
+- **Studio** : enregistrer un instrument de l'application avec le rond rouge, ou sa voix et un vrai instrument au micro. Écouter, renommer, partager en WAV. Trois minutes par prise, vingt prises par profil.
+- **Sauvegarde** : un fichier avec tous les profils, à reprendre sur un autre appareil. La reprise garde le meilleur des deux côtés.
 - **Orchestre** : l'enfant dirige huit musiciens et devine qui joue, l'adulte distribue mélodie, contre-chant, harmonie et basse selon les tessitures, avec un conseil à chaque choix.
 - **Arrangement** : l'enfant remplit les wagons d'un train de musiciens, l'adulte construit une chanson en six sections et six pistes, avec trois styles et deux harmonies.
 
-La progression reste sur l'appareil. La voix est analysée sur l'appareil, sans être enregistrée ni envoyée.
+La progression reste sur l'appareil. Pendant les exercices de chant, la voix est analysée sans être enregistrée. Les prises du studio restent sur l'appareil tant qu'on ne les partage pas.
 
 ## Méthode
 
@@ -33,7 +35,7 @@ Le projet avance par petites améliorations continues : maquette validée, déve
 HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
-- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs && node tests/composer.cjs && node tests/enrichis.cjs && node tests/piano.cjs`
+- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs && node tests/composer.cjs && node tests/enrichis.cjs && node tests/piano.cjs && node tests/studio.cjs`
 - Publier : augmenter la version sémantique dans `js/version.js`, puis pousser sur `main`. GitHub Actions lance les tests, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police

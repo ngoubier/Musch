@@ -34,6 +34,51 @@ export function reset() {
   save({ best: {}, errors: {}, range: null, jeu: {}, orchestre: null, arrangement: null, accords: null, enrichis: null });
 }
 
+/* ---------- Sauvegarde ---------- */
+const plain = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const numbers = (o, max = Infinity) => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([, v]) => Number.isFinite(v) && v >= 0 && v <= max));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+export const exportProfiles = () => ({ app: 'ecole-de-musique', format: 1, date: new Date().toISOString(), profils: data.profils });
+// On ne garde que ce qui a la forme attendue : le fichier a pu être modifié.
+function cleanProfile(p) {
+  if (!plain(p) || !/^[\w-]{1,40}$/.test(p.id) || typeof p.nom !== 'string' || !['enfant', 'adulte'].includes(p.mode)) return null;
+  const b = blank(), q = { ...b, id: p.id, nom: p.nom.slice(0, 14) || 'Profil', mode: p.mode, pic: Number.isInteger(p.pic) && p.pic >= 0 && p.pic < 10 ? p.pic : 0, names: p.names === 'en' ? 'en' : 'do', voice: p.voice !== false };
+  if (plain(p.range) && Number.isFinite(p.range.lo) && Number.isFinite(p.range.hi)) q.range = { lo: p.range.lo, hi: p.range.hi };
+  q.best = numbers(p.best, 3);
+  q.errors = numbers(p.errors, 4);
+  for (const m of ['enfant', 'adulte']) {
+    const g = p.jeu?.[m];
+    if (plain(g)) q.jeu[m] = { pts: Number.isFinite(g.pts) ? Math.max(0, g.pts) : 0, jours: Object.fromEntries(Object.entries(plain(g.jours) ? g.jours : {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && plain(v))), joue: numbers(g.joue), records: numbers(g.records), vus: (Array.isArray(g.vus) ? g.vus : []).filter((x) => typeof x === 'string'), bonus: typeof g.bonus === 'string' ? g.bonus : '' };
+  }
+  q.sons = (Array.isArray(p.sons) ? p.sons : []).filter((s) => plain(s) && Object.entries(s).every(([k, v]) => (k === 'nom' ? typeof v === 'string' : Number.isFinite(v)))).slice(0, 5);
+  q.melodies = (Array.isArray(p.melodies) ? p.melodies : []).filter(plain);
+  for (const f of ['orchestre', 'arrangement', 'accords', 'enrichis']) if (plain(p[f])) q[f] = p[f];
+  return q;
+}
+// Même profil des deux côtés : on garde le meilleur de chacun, rien ne se perd.
+function mergeProfile(a, b) {
+  for (const [k, v] of Object.entries(b.best)) a.best[k] = Math.max(a.best[k] || 0, v);
+  a.errors = { ...b.errors, ...a.errors };
+  for (const [m, g] of Object.entries(b.jeu)) {
+    const mine = a.jeu[m];
+    if (!mine) { a.jeu[m] = g; continue; }
+    const top = g.pts > mine.pts ? g : mine;
+    a.jeu[m] = { ...top, jours: { ...g.jours, ...mine.jours }, vus: [...new Set([...(mine.vus || []), ...g.vus])], records: { ...mine.records, ...top.records } };
+  }
+  a.sons = [...a.sons, ...b.sons.filter((s) => !a.sons.some((x) => same(x, s)))].slice(0, 5);
+  a.melodies = [...a.melodies, ...b.melodies.filter((s) => !a.melodies.some((x) => x?.id === s.id))];
+  for (const f of ['range', 'orchestre', 'arrangement', 'accords', 'enrichis']) a[f] ??= b[f];
+}
+export function importProfiles(file) {
+  const list = plain(file) && file.app === 'ecole-de-musique' && Array.isArray(file.profils) ? file.profils.map(cleanProfile).filter(Boolean).slice(0, 30) : [];
+  if (!list.length) return null;
+  save();
+  for (const p of list) { const old = data.profils.find((x) => x.id === p.id); if (old) mergeProfile(old, p); else data.profils.push(p); }
+  if (state.id) pick(state.id);
+  save();
+  return { names: list.map((p) => p.nom) };
+}
+
 /* ---------- Profils ---------- */
 export const profiles = () => data.profils;
 export function pick(id) {

@@ -3,6 +3,7 @@ const SAMPLE_NOTES = [47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
 
 let ctx = null;
 let master = null;
+let last = null; // dernier maillon avant les haut-parleurs
 let noiseBuffer = null;
 let pianoLoading = null;
 const piano = new Map(); // note MIDI -> { buffer, start }
@@ -24,6 +25,7 @@ export function audio() {
     half.gain.value = 0.5; // la courbe couvre ainsi de -2 à 2
     round.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2, a = Math.abs(x); return a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); });
     master.connect(limiter).connect(half).connect(round).connect(ctx.destination);
+    last = round;
 
     noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
@@ -32,6 +34,9 @@ export function audio() {
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
+
+// Le son complet de l'application, pour l'enregistrer.
+export const output = () => { audio(); return last; };
 
 export async function audioReady() {
   const c = audio();
@@ -349,7 +354,7 @@ export async function openMic() {
     const analyser = c.createAnalyser();
     analyser.fftSize = 2048;
     source.connect(analyser); // jamais relié à la sortie : la voix n'est pas rejouée
-    return { analyser, rate: c.sampleRate, close() { source.disconnect(); stream.getTracks().forEach((t) => t.stop()); session('playback'); } };
+    return { source, analyser, rate: c.sampleRate, close() { source.disconnect(); stream.getTracks().forEach((t) => t.stop()); session('playback'); } };
   } catch (e) {
     stream?.getTracks().forEach((t) => t.stop());
     session('playback');

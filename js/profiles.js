@@ -1,6 +1,8 @@
 // Page d'entrée : sept arcs à jouer, puis « Qui joue ? ». Et la fiche d'un profil.
 import { h, fill, header, button } from './ui.js';
 import { profiles, pick, addProfile, editProfile, removeProfile } from './store.js';
+import { restoreButton, notice } from './studio.js';
+import { dropTakesOf } from './recorder.js';
 import { animal, ANIMALS } from './band.js';
 import { playNote, loadPiano } from './audio.js';
 import { VERSION } from './version.js';
@@ -48,7 +50,7 @@ export function frontScreen(root, install) {
     if (!list.length) {
       fill(desk, h('h2', {}, 'Apprendre la musique en jouant'),
         h('p', { class: 'lead' }, 'Des leçons de deux minutes, un piano, une batterie et votre voix. Pour les enfants et les adultes, sans compte.'),
-        h('a', { class: 'btn main start', href: '#profil/nouveau' }, 'Commencer'), foot(h('span', {}, 'Rien n’est envoyé')));
+        h('a', { class: 'btn main start', href: '#profil/nouveau' }, 'Commencer'), restoreButton('Reprendre une sauvegarde', (m, ok) => { notice(m); if (ok) paint(false); }, 'quiet'), foot(h('span', {}, 'Rien n’est envoyé')));
       return;
     }
     fill(desk, h('h2', {}, editing ? 'Quel profil modifier ?' : 'Qui joue ?'),
@@ -89,6 +91,7 @@ export function profileScreen(root, id) {
   const erase = old && button('Supprimer ce profil', () => {
     if (!sure) { sure = true; erase.lastChild.textContent = `Effacer ${old.nom} et toute sa progression ?`; return; }
     removeProfile(id);
+    dropTakesOf(id).catch(() => { /* rien d'enregistré */ });
     go('#joueurs');
   }, { kind: 'quiet warn' });
   root.append(header(old ? 'Modifier le profil' : 'Nouveau profil', '#joueurs'), h('div', { class: 'game' },

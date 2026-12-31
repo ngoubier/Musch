@@ -1,7 +1,7 @@
 // Profils et progression, gardés sur l'appareil uniquement.
 const KEY = 'ecole-de-musique:v1';
-const FIELDS = ['nom', 'pic', 'mode', 'names', 'voice', 'range', 'best', 'errors', 'jeu', 'sons', 'orchestre', 'arrangement', 'accords', 'enrichis', 'melodies'];
-const blank = () => ({ nom: '', pic: 0, mode: 'enfant', names: 'do', voice: true, range: null, best: {}, errors: {}, jeu: {}, sons: [], orchestre: null, arrangement: null, accords: null, enrichis: null, melodies: [] });
+const FIELDS = ['nom', 'pic', 'mode', 'names', 'voice', 'range', 'best', 'errors', 'jeu', 'sons', 'orchestre', 'arrangement', 'accords', 'enrichis', 'melodies', 'revoir', 'niveau', 'pause'];
+const blank = () => ({ nom: '', pic: 0, mode: 'enfant', names: 'do', voice: true, range: null, best: {}, errors: {}, jeu: {}, sons: [], orchestre: null, arrangement: null, accords: null, enrichis: null, melodies: [], revoir: {}, niveau: null, pause: 0 });
 
 const data = load();
 // state = réglages de l'appareil + profil en cours. id vaut null tant que personne n'a été choisi.
@@ -31,7 +31,7 @@ export function save(patch = {}) {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* stockage refusé */ }
 }
 export function reset() {
-  save({ best: {}, errors: {}, range: null, jeu: {}, orchestre: null, arrangement: null, accords: null, enrichis: null });
+  save({ best: {}, errors: {}, range: null, jeu: {}, orchestre: null, arrangement: null, accords: null, enrichis: null, revoir: {}, niveau: null });
 }
 
 /* ---------- Sauvegarde ---------- */
@@ -48,8 +48,11 @@ function cleanProfile(p) {
   q.errors = numbers(p.errors, 4);
   for (const m of ['enfant', 'adulte']) {
     const g = p.jeu?.[m];
-    if (plain(g)) q.jeu[m] = { pts: Number.isFinite(g.pts) ? Math.max(0, g.pts) : 0, jours: Object.fromEntries(Object.entries(plain(g.jours) ? g.jours : {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && plain(v))), joue: numbers(g.joue), records: numbers(g.records), vus: (Array.isArray(g.vus) ? g.vus : []).filter((x) => typeof x === 'string'), bonus: typeof g.bonus === 'string' ? g.bonus : '' };
+    if (plain(g)) q.jeu[m] = { pts: Number.isFinite(g.pts) ? Math.max(0, g.pts) : 0, jours: Object.fromEntries(Object.entries(plain(g.jours) ? g.jours : {}).filter(([k, v]) => /^\d{4}-\d\d-\d\d$/.test(k) && plain(v))), joue: numbers(g.joue), records: numbers(g.records), vus: (Array.isArray(g.vus) ? g.vus : []).filter((x) => typeof x === 'string'), bonus: typeof g.bonus === 'string' ? g.bonus : '', temps: numbers(g.temps) };
   }
+  for (const m of ['enfant', 'adulte']) q.revoir[m] = Object.fromEntries(Object.entries(plain(p.revoir?.[m]) ? p.revoir[m] : {}).filter(([, v]) => plain(v) && Number.isInteger(v.n) && (v.d === null || /^\d{4}-\d\d-\d\d$/.test(v.d))));
+  if (Array.isArray(p.niveau)) q.niveau = p.niveau.filter((x) => typeof x === 'string');
+  if ([15, 20, 30].includes(p.pause)) q.pause = p.pause;
   q.sons = (Array.isArray(p.sons) ? p.sons : []).filter((s) => plain(s) && Object.entries(s).every(([k, v]) => (k === 'nom' ? typeof v === 'string' : Number.isFinite(v)))).slice(0, 5);
   q.melodies = (Array.isArray(p.melodies) ? p.melodies : []).filter(plain);
   for (const f of ['orchestre', 'arrangement', 'accords', 'enrichis']) if (plain(p[f])) q[f] = p[f];
@@ -67,7 +70,8 @@ function mergeProfile(a, b) {
   }
   a.sons = [...a.sons, ...b.sons.filter((s) => !a.sons.some((x) => same(x, s)))].slice(0, 5);
   a.melodies = [...a.melodies, ...b.melodies.filter((s) => !a.melodies.some((x) => x?.id === s.id))];
-  for (const f of ['range', 'orchestre', 'arrangement', 'accords', 'enrichis']) a[f] ??= b[f];
+  for (const m of ['enfant', 'adulte']) a.revoir[m] = { ...b.revoir[m], ...a.revoir?.[m] };
+  for (const f of ['niveau', 'range', 'orchestre', 'arrangement', 'accords', 'enrichis']) a[f] ??= b[f];
 }
 export function importProfiles(file) {
   const list = plain(file) && file.app === 'ecole-de-musique' && Array.isArray(file.profils) ? file.profils.map(cleanProfile).filter(Boolean).slice(0, 30) : [];

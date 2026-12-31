@@ -44,7 +44,7 @@ function hall() {
 export function frontScreen(root, install) {
   loadPiano();
   const desk = h('div', { class: 'desk' });
-  const foot = (action) => h('div', { class: 'links' }, h('span', {}, `v${VERSION}`), install && h('button', { type: 'button', onclick: install }, 'Installer l’application'), action);
+  const foot = (action) => h('div', { class: 'links' }, h('span', {}, `v${VERSION}`), install && h('button', { type: 'button', onclick: install }, 'Installer l’application'), ...[action].flat());
   const paint = (editing) => {
     const list = profiles();
     if (!list.length) {
@@ -57,7 +57,7 @@ export function frontScreen(root, install) {
       h('div', { class: `faces${editing ? ' edit' : ''}` }, list.map((p) => h('button', { type: 'button', onclick: () => { if (editing) go(`#profil/${p.id}`); else { pick(p.id); go(''); } } },
         face(p), h('span', {}, p.nom, h('small', {}, p.mode === 'enfant' ? 'Enfant' : 'Adulte')))),
       !editing && h('a', { href: '#profil/nouveau' }, h('span', { class: 'face new', 'aria-hidden': 'true' }, '+'), h('span', {}, 'Ajouter'))),
-      foot(h('button', { type: 'button', onclick: () => paint(!editing) }, editing ? 'Terminé' : 'Modifier les profils')));
+      foot([list.some((p) => p.mode === 'enfant') && h('a', { href: '#parents' }, 'Espace parents'), h('button', { type: 'button', onclick: () => paint(!editing) }, editing ? 'Terminé' : 'Modifier les profils')]));
   };
   paint(false);
   root.append(h('div', { class: 'front' }, h('div', { class: 'left' }, h('h1', { html: 'École <br>de musique' }), h('p', { class: 'sub' }, 'Touchez les couleurs, ça joue.'), hall()), desk));

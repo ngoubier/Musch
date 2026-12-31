@@ -266,6 +266,11 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 .perform + .keyboard { flex: 1 0 184px; max-height: 300px; margin: auto auto 0; padding: 0 2px; max-width: 1000px; } .key.bad.bad.bad { background: #e03b3f; color: #fff; box-shadow: none; }
 .key .label { display: grid; justify-items: center; gap: 2px; } .key .label b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #17324a; color: #fff; font-size: .82rem; }
 
+/* Séance guidée, test de niveau, espace parents */
+.etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .etapes a { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r); background: var(--surface); text-decoration: none; color: inherit; } .etapes a > span { display: grid; min-width: 0; line-height: 1.3; } .etapes small { color: var(--soft); } .etapes i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--line); } .etapes .cur a { box-shadow: 0 0 0 3px var(--accent); } .etapes .ok i { background: var(--ok); border-color: var(--ok); color: #fff; } .etapes .ok strong { font-weight: 500; }
+.suite { flex: none; text-decoration: none; } .jauge { display: flex; gap: 5px; } .jauge i { flex: none; width: 34px; height: 12px; border-radius: 9px; background: var(--line); } .jauge i.on { background: var(--ok); }
+.enfantcard { display: grid; gap: 12px; padding: 16px; border-radius: var(--r); background: var(--surface); } .enfantcard p, .enfantcard ul { margin: 0; } .enfantcard .switch { width: 100%; background: var(--bg); } .enfantcard .switch button { flex: 1; padding: 4px 2px; } .links a { color: inherit; min-height: 44px; display: inline-flex; align-items: center; } .parents .gate { margin-top: 20px; }
+
 /* Studio */
 .tile.t-studio { --c: #f0a0a0; } .restore { display: contents; }
 .rec { position: relative; border: 0; padding: 0; background: none; color: inherit; } .studio .go { margin-top: 0; } .take .row .btn:not(.quiet) { background: var(--raised); } .rec i { width: 18px; height: 18px; border-radius: 50%; background: #e03b3f; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px currentColor; } .rec b { position: absolute; bottom: -7px; font-size: .72rem; font-variant-numeric: tabular-nums; } .rec.on i { border-radius: 4px; }

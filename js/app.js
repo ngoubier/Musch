@@ -14,9 +14,11 @@ import { colorsScreen } from './colors.js';
 import { composeScreen } from './compose.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
 import { studioScreen, recButton, leaveTake, saveProfiles, restoreButton } from './studio.js';
+import { sessionScreen, reviewScreen, placementScreen, sessionLine, nextButton } from './session.js';
+import { parentsScreen, startClock } from './parents.js';
 import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
-import { awardsScreen, game, missions, members, MEMBERS } from './rewards.js';
+import { awardsScreen, game, missions } from './rewards.js';
 import { frontScreen, profileScreen, face } from './profiles.js';
 import { calibrationPanel } from './calibration.js';
 import { VERSION } from './version.js';
@@ -54,19 +56,16 @@ function practice(root) {
 
 // L'accueil d'un profil : le morceau, la prochaine leçon, les missions.
 function home(root) {
-  const { next, done, total } = lessonProgress();
+  const { next } = lessonProgress(), line = sessionLine();
   const { pts } = game();
   const list = missions(!!next);
-  const more = members() < MEMBERS[state.mode];
-  const gain = kid() ? (more ? 'un musicien à gagner' : 'des étoiles à gagner') : more ? 'une piste à gagner' : '60 points à gagner';
   root.append(h('div', { class: 'home first' },
     h('header', { class: 'hometop' },
       h('a', { class: 'me', href: '#joueurs', 'aria-label': `${state.nom}, changer de joueur` }, face(state, 's'), h('span', {}, state.nom, h('small', {}, 'Changer de joueur'))),
       h('strong', { class: 'score' }, `${pts} ${kid() ? `étoile${pts > 1 ? 's' : ''}` : 'points'}`),
       h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
     h('div', { class: 'today' }, stage(), h('div', {},
-      h('a', { class: 'next1', href: next ? `#lecons/${next.id}` : '#lecons' }, h('strong', {}, next ? next.titre : 'Toutes les leçons sont terminées'),
-        h('span', {}, next ? `${kid() ? 'Ta prochaine leçon' : `Leçon ${done + 1} sur ${total}, 2 minutes`} : ${gain}` : 'Choisir une leçon à revoir'), icon('next')),
+      h('a', { class: 'next1', href: line.done ? '#jouer' : '#seance' }, h('strong', {}, line.title), h('span', {}, line.text), icon('next')),
       h('section', { class: 'missions' }, h('div', { class: 'head3' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'), h('span', { class: 'note' }, `${list.filter((m) => m.done).length} sur 3`)),
         h('div', { class: 'tri' }, list.map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons'), 'aria-label': `${m.text}${m.done ? ', fait' : ''}` }, h('i', {}, m.done && icon('check')), m.text)))))),
     h('p', { class: 'version' }, `v${VERSION}`)), tabs(''));
@@ -106,6 +105,7 @@ function settings(root) {
     h('section', {}, h('h2', {}, 'Profil'),
       h('p', {}, `${state.nom}, mode ${state.mode}.`),
       h('a', { class: 'btn small', href: `#profil/${state.id}`, style: 'text-decoration:none' }, 'Modifier le profil')),
+    kid() && h('section', {}, h('h2', {}, 'Pour les parents'), h('a', { class: 'btn small', href: '#parents', style: 'text-decoration:none' }, 'Espace parents')),
     h('section', {}, h('h2', {}, 'Installation'),
       h('p', {}, standalone ? 'L’application est installée.' : ios
         ? 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'
@@ -127,14 +127,14 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, seance: sessionScreen, revoir: reviewScreen, niveau: placementScreen, parents: parentsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
 
 // Le rond rouge apparaît là où l'on joue, pas dans les menus ni les devinettes.
 const NO_REC = /^(orchestre\/(qui|porte)|accords\/(humeur|reconnaitre)|enrichis\/(devine|oreille)|son\/(voix|modele)|arrangement\/(air|change))/;
 onHeader(() => {
   const at = location.hash.slice(1), id = at.split('/')[0];
   const plays = id === 'batterie' || (['piano', 'son', 'orchestre', 'arrangement', 'accords', 'enrichis', 'composer'].includes(id) && at.includes('/') && !NO_REC.test(at));
-  return plays && recButton(id);
+  return [nextButton(), plays && recButton(id)];
 });
 
 function route() {
@@ -143,9 +143,9 @@ function route() {
   leave = null;
   hush();
   let [id, arg] = location.hash.slice(1).split('/');
-  if (!state.id && id !== 'profil') id = 'joueurs';
+  if (!state.id && !['profil', 'parents'].includes(id)) id = 'joueurs';
   if (id === 'joueurs') document.querySelector('.toast')?.remove();
-  document.body.className = `${id === 'joueurs' ? 'none' : state.mode || 'none'} s-${id || 'accueil'}`;
+  document.body.className = `${id === 'joueurs' ? 'none' : id === 'parents' ? 'adulte' : state.mode || 'none'} s-${id || 'accueil'}`;
   app.replaceChildren();
   window.scrollTo(0, 0);
   leave = (SCREENS[id] || home)(app, arg) || null;
@@ -162,6 +162,7 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboar
 // Au lancement, on demande qui joue. Un rechargement ou un lien direct ne repose pas la question.
 if (!pick(lastPick()) && profiles().length === 1 && location.hash.length > 1) pick(profiles()[0].id);
 route();
+startClock();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch((e) => console.warn('Mode hors ligne indisponible', e));

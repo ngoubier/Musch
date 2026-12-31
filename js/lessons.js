@@ -196,7 +196,9 @@ const tapAlong = (title, text, bar, bpm) => ({ box, go }) => {
 };
 
 // Trois questions. draw(q) renvoie { ans, sound?, view? } ; why explique chaque réponse.
-const quiz = (question, choices, draw, why, total = 3) => ({ box, go, result }) => {
+// q.quiz marque les étapes réutilisées par les révisions et le test de niveau.
+const quiz = (...a) => Object.assign(ask(...a), { quiz: true });
+const ask = (question, choices, draw, why, total = 3) => ({ box, go, result }) => {
   let q = 0;
   let good = 0;
   const next = () => {
@@ -706,7 +708,7 @@ const all = () => program().flatMap(([, ls]) => ls);
 export function lessonProgress() {
   const ls = all();
   const done = ls.filter((l) => starsFor(`lecons/${l.id}`)).length;
-  return { done, total: ls.length, next: ls.find((l) => !starsFor(`lecons/${l.id}`)) };
+  return { done, total: ls.length, next: ls.find((l) => !starsFor(`lecons/${l.id}`) && !state.niveau?.includes(l.id)) };
 }
 
 export function lessonsScreen(root, arg) {
@@ -718,21 +720,32 @@ export function lessonsScreen(root, arg) {
 }
 
 function list(root) {
-  const { next } = lessonProgress();
+  const { next, done } = lessonProgress();
   root.append(header('Leçons', null), h('div', { class: 'game' },
     h('p', { class: 'lead' }, kid() ? 'Une petite leçon, puis on joue !' : 'Deux minutes de théorie, puis un exercice.'),
+    !kid() && !state.niveau && done < 6 && h('a', { class: 'btn quiet', href: '#niveau', style: 'text-decoration:none' }, 'Passer le test de niveau'),
     h('div', { class: 'levels' }, program().flatMap(([m, ls]) => [h('div', { class: 'mod' }, m), ...ls.map((l) => {
       const n = starsFor(`lecons/${l.id}`);
-      return h('a', { class: 'level', href: `#lecons/${l.id}`, style: 'text-decoration:none' }, h('strong', {}, l.titre), h('span', {}, n ? 'Terminée' : 'Leçon et exercice'), l === next ? h('em', {}, 'À suivre') : stars(n));
+      return h('a', { class: 'level', href: `#lecons/${l.id}`, style: 'text-decoration:none' }, h('strong', {}, l.titre), h('span', {}, n ? 'Terminée' : state.niveau?.includes(l.id) ? 'Déjà acquise' : 'Leçon et exercice'), l === next ? h('em', {}, 'À suivre') : stars(n));
     })]))), tabs('lecons'));
 }
 
-function open(root, lesson) {
+// Une révision : les questions de la leçon, sans les explications. fini(étoiles) renvoie la phrase de fin.
+export function reviewLesson(root, lesson, fini) {
+  loadPiano();
+  if (lesson.orc) loadOrchestra();
+  const steps = lesson.steps.filter((s) => s.quiz);
+  open(root, { ...lesson, steps: steps.length ? steps : lesson.steps }, fini);
+  return () => { silence(); stopBand(); };
+}
+export const quizOf = (id) => all().find((l) => l.id === id).steps.find((s) => s.quiz);
+
+function open(root, lesson, review = null) {
   let i = 0;
   const count = lesson.steps.length + 1;
   const dots = h('div', { class: 'dots' }, Array.from({ length: count }, () => h('i')));
   const body = h('div', { class: 'game lesson' }, dots);
-  root.append(header(lesson.titre, '#lecons'), body);
+  root.append(header(lesson.titre, review ? '#seance' : '#lecons'), body);
   let score = null;
   const show = () => {
     silence();
@@ -746,6 +759,13 @@ function open(root, lesson) {
     lesson.steps[i]({ box, go, result: (good, total) => { score = good === total ? 3 : good >= total - 1 ? 2 : 1; } });
   };
   const last = (box) => {
+    if (review) {
+      const end = review(score || 1);
+      fill(box, h('h2', {}, lesson.titre), h('p', { class: 'big' }, lesson.retenir), h('p', { class: 'lead' }, end));
+      speak(`${lesson.retenir} ${end}`);
+      body.append(h('a', { class: 'btn main go', href: '#seance', style: 'text-decoration:none' }, 'Suite de la séance'), h('a', { class: 'btn quiet', href: `#lecons/${lesson.id}`, style: 'text-decoration:none' }, 'Relire la leçon'));
+      return;
+    }
     const before = members();
     recordStars(`lecons/${lesson.id}`, score || 1);
     if (members() === before) { recap(box); return; }

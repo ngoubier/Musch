@@ -12,8 +12,11 @@ export function game() {
   state.jeu ||= {};
   return (state.jeu[state.mode] ||= blank());
 }
-const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const today = () => key(new Date());
+export const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => dayKey(new Date());
+// La séance guidée suit chaque résultat.
+let follow = () => {};
+export const onGain = (f) => { follow = f; };
 
 export const lessonsDone = () => Object.entries(state.best).filter(([k, v]) => v && k.startsWith(`${state.mode}/lecons/`)).length;
 export const members = () => Math.min(MEMBERS[state.mode], lessonsDone());
@@ -38,7 +41,7 @@ export function missions(next = true) {
 function week() {
   const d = new Date();
   const now = (d.getDay() + 6) % 7;
-  const days = Array.from({ length: 7 }, (_, i) => key(new Date(d.getFullYear(), d.getMonth(), d.getDate() - now + i)));
+  const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - now + i)));
   return { days: days.map((k) => !!game().jours[k]), now, goal: WEEK_GOAL };
 }
 
@@ -59,6 +62,7 @@ const BADGES = {
     ['Magicien des accords', 'Quatre humeurs reconnues sans faute', 'n7', () => best('accords/humeur')],
     ['Architecte', 'Quatre tours reconnues sans faute', 'n5', () => best('enrichis/devine')],
     ['Compositeur', 'Trois chansons inventées', 'n2', () => best('composer/chanson')],
+    ['Régulier', 'Cinq séances terminées', 'n4', () => (game().joue.seance || 0) >= 5],
     ['Grand orchestre', 'Inviter les 10 musiciens', 'n11', () => members() === MEMBERS.enfant],
   ],
   adulte: [
@@ -75,6 +79,7 @@ const BADGES = {
     ['Oreille harmonique', 'Quatre suites reconnues sans faute', 'n9', () => best('accords/reconnaitre')],
     ['Coloriste', 'Les septièmes reconnues sans faute', 'n2', () => best('enrichis/oreille7')],
     ['Mélodiste', 'Un thème de huit mesures qui se tient', 'n5', () => best('composer/theme')],
+    ['Assidu', 'Cinq séances guidées terminées', 'n9', () => (game().joue.seance || 0) >= 5],
     ['Morceau complet', 'Les 11 pistes réunies', 'n2', () => members() === MEMBERS.adulte],
   ],
 };
@@ -116,6 +121,7 @@ onResult(({ id, n, mesure, pts }) => {
   for (const [nom, , , won] of BADGES[state.mode]) if (won() && !g.vus.includes(nom)) { g.vus.push(nom); lines.push(`${kid() ? 'Médaille' : 'Badge'} : ${nom}`); }
   save();
   toast(lines);
+  follow(id);
 });
 
 let timer = 0;

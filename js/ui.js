@@ -9,7 +9,7 @@ export function h(tag, props = {}, ...children) {
     else if (k === 'html') el.innerHTML = v; // uniquement des SVG écrits dans l'application
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c);
+  for (const c of children.flat(2)) if (c !== null && c !== undefined && c !== false) el.append(c);
   return el;
 }
 
@@ -75,7 +75,7 @@ export const tabs = (active) =>
       h('a', { href: `#${id}`, 'aria-current': id === active ? 'page' : null }, icon(ic), nom)));
 
 // Exercice -> leçon qui l'explique.
-const LESSON_OF = {
+export const LESSON_OF = {
   'oreille/monte': 'grave-aigu', 'oreille/nuances': 'fort-doux', 'oreille/durees': 'long-court', 'oreille/humeur': 'joyeux-triste', 'oreille/couleurs': 'couleurs',
   'rythme/pas': 'battement', 'rythme/cours': 'marche-cours', 'rythme/chut': 'silence', 'rythme/courschut': 'signes-silence', 'rythme/melange': 'marche-cours',
   'lecture/couleurs': 'couleurs', 'lecture/portee': 'portee',

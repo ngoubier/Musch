@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette des accords enrichis</title>
+<meta name="claude:search" content="Maquette cliquable du module sur les accords diminués, augmentés, de septième, neuvième, onzième et treizième, en mode enfant et adulte.">
+<style>
+/*APPCSS*/
+[hidden] { visibility: hidden; }
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.phone .game { padding-bottom: 22px; }
+
+
+
+
+.phone { color: var(--ink); min-height: 640px; } .bar button { border: 0; background: none; } .bar h2 { flex: 1; } .bar > [hidden] { display: none; } .bar > [hidden] + h2 { padding: 8px 6px; } .phone .game { gap: 12px; padding-top: 4px; }
+.r1 { --r: #f3c62f; } .r3 { --r: #6fcf97; } .r5 { --r: #82b1ff; } .r7 { --r: #ff9f6e; } .r9 { --r: #cfa3ff; } .r11 { --r: #6fdbe0; } .r13 { --r: #ff9bbd; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); } .seg button { min-height: 44px; min-width: 0; padding: 2px; border: 0; border-radius: 11px; background: none; color: inherit; font-weight: 650; font-size: .88rem; } .seg [aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 6px; } .kinds button { min-width: 0; min-height: 58px; padding: 4px 2px; border: 0; border-radius: 14px; background: var(--raised, var(--surface)); color: inherit; font-weight: 750; font-size: .98rem; } .kinds small { display: block; font-weight: 600; font-size: .68rem; opacity: .85; } .kinds [aria-pressed=true] { box-shadow: 0 0 0 3px var(--ink); }
+.name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; } .name b { font-size: 2rem; line-height: 1.1; } .name span { color: var(--soft); font-weight: 650; }
+.kbd { position: relative; height: 104px; border-radius: 14px; overflow: hidden; background: #0c1526; display: flex; gap: 2px; padding: 4px 4px 0; } .kbd i { flex: 1; min-width: 0; border-radius: 0 0 6px 6px; background: #f5f1e6; } .kbd u { position: absolute; top: 0; height: 62px; border-radius: 0 0 5px 5px; background: #17202e; text-decoration: none; } .kbd .on { background: var(--r); } .kbd .lit { filter: brightness(1.25); box-shadow: inset 0 0 0 3px #17202e; } .kbd u.on { box-shadow: 0 0 0 2px #0c1526; }
+.tones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .tones button { min-width: 0; min-height: 52px; padding: 4px; border: 0; border-radius: 12px; background: var(--r); color: #17202e; font-weight: 800; font-size: 1.02rem; } .tones small { display: block; font-weight: 650; font-size: .7rem; line-height: 1.15; } .tones .lit { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ink); }
+.txt { margin: 0; font-size: .95rem; line-height: 1.4; min-height: 4.2em; } .txt strong { color: var(--accent); }
+.phr { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; } .phr button { min-width: 0; min-height: 54px; padding: 4px 0; border: 0; border-radius: 14px; background: var(--surface); color: inherit; font-weight: 750; font-size: .88rem; } .phr small { display: block; font-size: .72rem; font-weight: 600; color: var(--soft); } .phr .cible { box-shadow: inset 0 0 0 2px var(--accent); } .phr .lit { background: var(--ink); color: var(--bg); } .phr .lit small { color: inherit; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .two .btn { padding: 10px 4px; } .note { margin: 0; }
+.tower { position: relative; height: 250px; display: flex; flex-direction: column-reverse; align-items: center; gap: 4px; padding-bottom: 8px; border-bottom: 5px solid var(--ink); } .tower button { width: 170px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: var(--r); color: #17202e; font-weight: 800; transition: width .2s; } .tower .lit { box-shadow: 0 0 0 3px var(--ink); } .tower.serre button { width: 110px; } .tower.etire button { width: 250px; } .tower svg { width: 58px; height: 62px; flex: none; }
+.say { min-height: 3.1em; margin: 0; } .again { align-self: center; } .ans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ans button { min-width: 0; min-height: 84px; border: 0; border-radius: 18px; background: var(--c); color: #17202e; font-weight: 750; font-size: 1.02rem; padding: 6px; } .ans small { display: block; font-weight: 600; font-size: .78rem; } .ans svg { width: 60px; height: 64px; } .ans .right { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ok); } .ans .wrong { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ko); } .ans button:disabled:not(.right, .wrong) { opacity: .4; }
+.ctl { width: min(100%, 420px); margin: 0 auto; } .ctl .switch button { padding: 4px 14px; font-size: 15px; } .ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; grid-template-rows: auto 1fr; } .phone { grid-row: 1 / 3; } }
+</style></head>
+<body class="adulte"><div class="shell">
+  <div class="phone" id="phone"></div><div class="ctl"><div class="switch" id="mode"></div></div>
+  <section class="ask"><h2>À valider</h2><ol>
+    <li>Adulte, « Découvrir » : seize accords, du diminué au treizième. On voit les notes au clavier, on entend l’accord seul, puis dans une phrase.</li>
+    <li>Adulte, « Enrichir une suite » : on part de quatre accords simples et on ajoute une 7e, une 9e ou plus.</li>
+    <li>Adulte, « Reconnaître à l’oreille » : trois niveaux.</li>
+    <li>Enfant : une tour de notes. On ajoute des étages, on la serre ou on l’étire, et son humeur change.</li></ol></section>
+</div>
+<script>
+{
+const DATA = /*SAMPLES*/;
+const $ = (s, r = document) => r.querySelector(s), el = (t) => { const x = document.createElement('template'); x.innerHTML = t.trim(); return x.content.firstChild; };
+const phone = $('#phone'), rnd = (n) => Math.floor(Math.random() * n), shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
+let kid = true;
+const NAME = { 0: 'do', 2: 'ré', 4: 'mi', 5: 'fa', 7: 'sol', 9: 'la', 11: 'si' }, nm = (m) => NAME[m % 12];
+
+/* ---------- Sons ---------- */
+let ac = null, out = null, hiss = null, buf = {}, live = [], timer = 0, raf = 0, token = 0;
+async function unlock() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.connect(ac.destination); out = ac.createGain(); out.gain.value = .6; out.connect(lim);
+    const n = ac.sampleRate * 1.3 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; } hiss = ir;
+    const cv = ac.createConvolver(), w = ac.createGain(); cv.buffer = ir; w.gain.value = .18; out.connect(cv).connect(w).connect(lim);
+    buf.ready = Promise.all(Object.entries(DATA).flatMap(([k, list]) => list.map(async ([m, c, b]) => { const x = await ac.decodeAudioData(Uint8Array.from(atob(b), (q) => q.charCodeAt(0)).buffer), d = x.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; (buf[k] ||= []).push({ m, c, x, at: Math.max(0, i / x.sampleRate - .004) }); })));
+  }
+  if (ac.state !== 'running') await ac.resume(); await buf.ready;
+}
+function note(k, m, t, dur, v) {
+  const g = ac.createGain(), s = buf[k].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)), o = ac.createBufferSource(), end = t + dur, hit = k === 'piano'; g.connect(out); o.buffer = s.x; o.playbackRate.value = 2 ** ((m - s.m) / 12 - s.c / 1200);
+  g.gain.setValueAtTime(hit ? v : .0001, t); if (!hit) { g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v, end - .02); } g.gain.setTargetAtTime(0, end, .07); o.connect(g); o.start(t, s.at); o.stop(end + .5); live.push(o);
+}
+function tick(t, v) { const g = ac.createGain(), o = ac.createBufferSource(), f = ac.createBiquadFilter(); o.buffer = hiss; f.type = 'highpass'; f.frequency.value = 7000; o.connect(f).connect(g).connect(out); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + .06); o.start(t); o.stop(t + .08); live.push(o); }
+const quiet = () => { token++; clearInterval(timer); cancelAnimationFrame(raf); timer = 0; live.forEach((o) => { try { o.stop(); } catch { /* fini */ } }); live = []; };
+// Durée d'une note : jusqu'à la suivante, 4 cases au plus, sans dépasser la phrase.
+const span = (p, i, max = 4) => { let d = 1; while (d < max && i + d < p.length && p[i + d] === null) d++; return d; };
+// song : { steps, len (secondes par case), play(i, t) }, relu à chaque case.
+async function play(song, onstep, loop = false) {
+  quiet(); const my = token; await unlock(); if (my !== token) return; let i = 0, t = ac.currentTime + .1, over = false; const marks = [];
+  const pump = () => { while (!over && t < ac.currentTime + .2) { const n = i % song.steps; marks.push([t, n]); song.play(n, t); i++; t += song.len; if (i >= song.steps && !loop) { over = true; marks.push([t + .3, -1]); clearInterval(timer); } } };
+  timer = setInterval(pump, 40); pump(); const frame = () => { while (marks.length && marks[0][0] <= ac.currentTime) { const m = marks.shift()[1]; if (m < 0) timer = 0; onstep?.(m); if (m < 0) return; } raf = requestAnimationFrame(frame); }; frame();
+}
+const beep = async (k, m) => { if (timer) return; await unlock(); note(k, m, ac.currentTime + .01, .4, .7); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && timer) menu(); });
+
+const bar = (t, back) => { const h = el(`<header class="bar"><button type="button" class="iconbtn" aria-label="Retour" ${back ? '' : 'hidden'}><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><h2>${t}</h2></header>`); if (back) $('button', h).onclick = back; return h; };
+const show = (...x) => { quiet(); phone.replaceChildren(...x); if (phone.getBoundingClientRect().top < 0) scrollTo(0, 0); };
+/* ---------- Accords : [degré, demi-tons depuis la fondamentale] ---------- */
+const T = { 1: [1, 0], 2: [2, 2], m3: [3, 3], M3: [3, 4], 4: [4, 5], d5: [5, 6], 5: [5, 7], a5: [5, 8], d7: [7, 9], m7: [7, 10], M7: [7, 11], 9: [9, 14], 11: [11, 17], s11: [11, 18], 13: [13, 21] };
+const ROLE = { m3: 'Tierce mineure', M3: 'Tierce majeure', 4: 'Quarte', d5: 'Quinte diminuée', 5: 'Quinte juste', a5: 'Quinte augmentée', d7: '7e diminuée', m7: '7e mineure', M7: '7e majeure', 9: 'Neuvième', 11: 'Onzième', 13: 'Treizième', 1: 'Fondamentale' };
+// signe, nom, notes, caractère, explication, phrase [demi-tons depuis la fondamentale, accord]
+const K = {
+  maj: ['', 'majeur', '1 M3 5', 'Stable', 'Le point de départ : tierce majeure et quinte juste.', [[0, 'maj'], [5, 'maj'], [7, 'maj'], [0, 'maj']]],
+  m: ['m', 'mineur', '1 m3 5', 'Sombre', 'Seule la tierce baisse d’un demi-ton, et tout s’assombrit.', [[0, 'm'], [5, 'm'], [7, '7'], [0, 'm']]],
+  dim: ['°', 'diminué', '1 m3 d5', 'Inquiet', 'La quinte se resserre. Très tendu, il pousse vers l’accord situé un demi-ton plus haut.', [[1, 'maj'], [0, 'dim'], [1, 'maj']]],
+  aug: ['+', 'augmenté', '1 M3 a5', 'Suspendu', 'La quinte s’élargit et monte encore : elle glisse vers la note suivante, dans l’accord d’après.', [[0, 'maj'], [0, 'aug'], [5, 'maj'], [0, 'maj']]],
+  sus4: ['sus4', 'suspendu', '1 4 5', 'En attente', 'La quarte prend la place de la tierce, puis y redescend. Ni majeur ni mineur.', [[0, 'sus4'], [0, 'maj']]],
+  7: ['7', 'septième', '1 M3 5 m7', 'Tendu, blues', 'La 7e de dominante. Elle demande à se résoudre une quarte plus haut. Dans le blues, elle reste telle quelle.', [[5, 'maj'], [0, '7'], [5, 'maj']]],
+  maj7: ['maj7', 'septième majeure', '1 M3 5 M7', 'Rêveur', 'La 7e frôle la fondamentale, à un demi-ton : une douceur un peu nostalgique.', [[0, 'maj7'], [5, 'maj7'], [0, 'maj7']]],
+  m7: ['m7', 'mineur septième', '1 m3 5 m7', 'Feutré', 'Un mineur adouci. C’est souvent le premier accord de la formule deux, cinq, un.', [[0, 'm7'], [5, '7'], [10, 'maj7']]],
+  m7b5: ['m7♭5', 'demi-diminué', '1 m3 d5 m7', 'Amer', 'Le deux du deux, cinq, un en mineur. Moins dur que le diminué.', [[0, 'm7b5'], [5, '7'], [10, 'm']]],
+  dim7: ['°7', 'septième diminuée', '1 m3 d5 d7', 'Suspense', 'Quatre notes à égale distance : l’accord du suspense au cinéma muet.', [[1, 'm'], [0, 'dim7'], [1, 'm']]],
+  9: ['9', 'neuvième', '1 M3 5 m7 9', 'Funk, soul', 'Une 7e de dominante avec une note de plus au-dessus : même tension, plus de couleur.', [[5, 'maj'], [0, '9'], [5, 'maj']]],
+  maj9: ['maj9', 'neuvième majeure', '1 M3 5 M7 9', 'Lumineux', 'Encore plus large et aérien que la 7e majeure.', [[0, 'maj9'], [5, 'maj9'], [0, 'maj9']]],
+  m9: ['m9', 'mineur neuvième', '1 m3 5 m7 9', 'Velouté', 'La couleur de la soul et du jazz lent.', [[0, 'm9'], [5, '9'], [10, 'maj9']]],
+  11: ['11', 'onzième', '1 5 m7 9 11', 'Ouvert', 'On retire presque toujours la tierce, qui frotterait avec la onzième. Il flotte avant de se poser.', [[5, 'maj'], [0, '11'], [0, '7'], [5, 'maj']]],
+  m11: ['m11', 'mineur onzième', '1 m3 5 m7 9 11', 'Profond', 'Avec une tierce mineure, la onzième ne frotte plus : on garde tout.', [[0, 'm11'], [5, '13'], [10, 'maj9']]],
+  13: ['13', 'treizième', '1 M3 5 m7 9 13', 'Riche', 'On retire la onzième. C’est la dominante la plus colorée du jazz.', [[5, 'maj9'], [0, '13'], [5, 'maj9']]],
+};
+const FAMILY = { '3 notes': ['maj', 'm', 'dim', 'aug', 'sus4'], '7e': ['7', 'maj7', 'm7', 'm7b5', 'dim7'], '9e': ['9', 'maj9', 'm9'], '11e, 13e': ['11', 'm11', '13'] };
+const tones = (k) => K[k][2].split(' ').map((id) => ({ id, deg: T[id][0], semi: T[id][1] }));
+// Une tierce s'écrit toujours sur la troisième lettre : on compte les lettres, puis on corrige avec dièses et bémols.
+const LET = ['do', 'ré', 'mi', 'fa', 'sol', 'la', 'si'], VAL = [0, 2, 4, 5, 7, 9, 11];
+const FLATS = { 1: [1, -1], 3: [2, -1], 6: [4, -1], 8: [5, -1], 10: [6, -1] }, base = (pc) => FLATS[pc] || [VAL.indexOf(pc), 0], SIGN = { '-2': '♭♭', '-1': '♭', 0: '', 1: '♯', 2: '♯♯' };
+const spell = (pc, deg, semi) => { const [l, a] = base(pc), i = (l + deg - 1) % 7, d = ((pc + semi - VAL[i]) % 12 + 18) % 12 - 6; return LET[i] + SIGN[d]; };
+const cap = (s) => s[0].toUpperCase() + s.slice(1), called = (pc, k) => { const [l, a] = base(pc); return cap(LET[l]) + SIGN[a] + (K[k][0] && !/^[°+]/.test(K[k][0]) ? ' ' : '') + K[k][0]; };
+const rootMidi = (pc) => (pc > 6 ? 48 : 60) + pc;
+// Dans une phrase : basse, puis notes serrées autour du do central pour que les voix bougent peu.
+const close = (pc, k) => { const t = tones(k), up = t.length > 4 ? t.filter((x) => x.semi) : t; return [...new Set(up.map((x) => 57 + ((pc + x.semi - 57) % 12 + 12) % 12))].sort((a, b) => a - b); };
+const low = (pc) => 36 + pc;
+const chordNow = (pc, k, t, d) => { note('cello', low(pc), t, d, .5); close(pc, k).forEach((m) => note('piano', m, t, d, .42)); };
+const E1 = { pc: 0, fam: '7e', k: '7' };
+
+function discover() {
+  let lit = -1, at = -1; const g = el('<div class="game"></div>'), fam = el('<div class="seg" role="group" aria-label="Famille"></div>'), kinds = el('<div class="kinds" role="group" aria-label="Accord"></div>'), name = el('<div class="name"></div>'), kb = el('<div class="kbd" aria-hidden="true"></div>'), list = el('<div class="tones"></div>'), txt = el('<p class="txt" role="status"></p>'), phr = el('<div class="phr"></div>'), roots = el('<div class="seg" role="group" aria-label="Fondamentale"></div>');
+  const seg = (s, items, now, set) => s.replaceChildren(...items.map(([v, t]) => { const b = el(`<button type="button" aria-pressed="${v === now}">${t}</button>`); b.onclick = () => set(v); return b; }));
+  const mark = () => { kb.querySelectorAll('[data-i]').forEach((x) => x.classList.toggle('lit', lit === 99 || +x.dataset.i === lit)); [...list.children].forEach((x, i) => x.classList.toggle('lit', lit === i)); [...phr.children].forEach((x, i) => x.classList.toggle('lit', at === i)); };
+  // L'accord égrené de bas en haut, puis plaqué.
+  const alone = () => { const t = tones(E1.k), r = rootMidi(E1.pc), n = t.length; at = -1; play({ steps: n + 5, len: .3, play(i, w) { if (i < n) note('piano', r + t[i].semi, w, (n - i) * .3 + .1, .6); else if (i === n + 1) { note('cello', low(E1.pc), w, 1.3, .4); t.forEach((x) => note('piano', r + x.semi, w, 1.4, .42)); } } }, (i) => { lit = i < 0 ? -1 : i < n ? i : i > n ? 99 : -1; mark(); }); };
+  const phrase = () => { const p = K[E1.k][5]; lit = -1; play({ steps: p.length * 2 + 1, len: .75, play(i, w) { if (i % 2 === 0 && p[i / 2]) { const [d, k] = p[i / 2], end = i / 2 === p.length - 1; chordNow((E1.pc + d) % 12, k, w, end ? 2 : 1.42); } } }, (i) => { at = i < 0 ? -1 : Math.min(p.length - 1, i >> 1); mark(); }); };
+  const paint = () => {
+    const [sign, full, , mood, why, p] = K[E1.k], t = tones(E1.k), r = rootMidi(E1.pc), top = r + t.at(-1).semi;
+    seg(fam, Object.keys(FAMILY).map((x) => [x, x]), E1.fam, (v) => { E1.fam = v; E1.k = FAMILY[v][0]; paint(); alone(); });
+    kinds.replaceChildren(...FAMILY[E1.fam].map((k) => { const b = el(`<button type="button" aria-pressed="${k === E1.k}">${called(E1.pc, k)}<small>${K[k][3]}</small></button>`); b.onclick = () => { E1.k = k; paint(); alone(); }; return b; }));
+    name.innerHTML = `<b>${called(E1.pc, E1.k)}</b><span>${cap(spell(E1.pc, 1, 0))} ${full}</span>`;
+    const lo = r - ((r % 12) >= 5 ? r % 12 - 5 : r % 12), isW = (m) => VAL.includes(m % 12); let hi = Math.max(top, lo + 16); while (!isW(hi)) hi++; const W = []; for (let m = lo; m <= hi; m++) if (isW(m)) W.push(m);
+    const cls = (m) => { const i = t.findIndex((x) => r + x.semi === m); return i < 0 ? '' : `class="on r${t[i].deg === 4 ? 3 : t[i].deg}" data-i="${i}"`; };
+    kb.innerHTML = W.map((m) => `<i ${cls(m)}></i>`).join('') + W.slice(0, -1).map((m, i) => (isW(m + 1) ? '' : `<u ${cls(m + 1)} style="left:calc(4px + (100% - 8px) * ${(i + 1) / W.length} - ${32 / W.length}%);width:${64 / W.length}%"></u>`)).join('');
+    list.replaceChildren(...t.map((x) => { const n = spell(E1.pc, x.deg, x.semi), b = el(`<button type="button" class="r${x.deg === 4 ? 3 : x.deg}">${n}${/♭♭|♯♯/.test(n) ? ` <span style="font-weight:600;font-size:.72rem">(${NAME[(E1.pc + x.semi) % 12] || LET[base((E1.pc + x.semi) % 12)[0]] + '♭'})</span>` : ''}<small>${ROLE[x.id]}</small></button>`); b.onclick = () => beep('piano', r + x.semi); return b; }));
+    txt.innerHTML = `<strong>${mood}.</strong> ${why}`;
+    phr.replaceChildren(...p.map(([d, k]) => { const pc = (E1.pc + d) % 12, b = el(`<button type="button" class="${d === 0 && k === E1.k ? 'cible' : ''}">${called(pc, k)}</button>`); b.onclick = async () => { quiet(); await unlock(); chordNow(pc, k, ac.currentTime + .01, 1.4); }; return b; }));
+    seg(roots, [0, 2, 5, 7, 9, 10].map((x) => [x, cap(spell(x, 1, 0))]), E1.pc, (v) => { E1.pc = v; paint(); alone(); });
+    lit = at = -1; mark();
+  };
+  const two = el('<div class="two"><button type="button" class="btn">L’accord seul</button><button type="button" class="btn main">Dans une phrase</button></div>'); two.children[0].onclick = alone; two.children[1].onclick = phrase;
+  g.append(fam, kinds, name, kb, list, txt, phr, two, el('<p class="note">Fondamentale</p>'), roots); show(bar('Découvrir les accords', menu), g); paint();
+}
+
+/* ---------- Enrichir une suite ---------- */
+const LADDER = { 0: ['maj', 'maj7', 'maj9'], 9: ['m', 'm7', 'm9', 'm11'], 5: ['maj', 'maj7', 'maj9'], 7: ['maj', '7', '9', '13'] }, S = { list: [[0, 0], [9, 0], [5, 0], [7, 0]], cur: 0 };
+function enrich() {
+  let at = -1, busy = false; const g = el('<div class="game"></div>'), phr = el('<div class="phr"></div>'), lab = el('<p class="note"></p>'), kinds = el('<div class="kinds"></div>'), list = el('<div class="tones"></div>'), txt = el('<p class="txt" role="status"></p>'), all = el('<div class="seg" role="group" aria-label="Toute la suite"></div>'), go = el('<button type="button" class="btn main go"></button>');
+  const kOf = ([pc, l]) => LADDER[pc][l];
+  const stop = () => { quiet(); busy = false; at = -1; };
+  const paint = () => {
+    phr.replaceChildren(...S.list.map((c, i) => { const b = el(`<button type="button" class="${i === S.cur ? 'cible' : ''} ${i === at ? 'lit' : ''}" aria-pressed="${i === S.cur}">${called(c[0], kOf(c))}<small>${tones(kOf(c)).length} notes</small></button>`); b.onclick = () => { S.cur = i; paint(); if (!busy) one(); }; return b; }));
+    const c = S.list[S.cur], k = kOf(c); lab.textContent = `Accord ${S.cur + 1} : choisissez sa couleur`;
+    kinds.replaceChildren(...LADDER[c[0]].map((x, l) => { const b = el(`<button type="button" aria-pressed="${l === c[1]}">${called(c[0], x)}<small>${K[x][3]}</small></button>`); b.onclick = () => { c[1] = l; paint(); if (!busy) one(); }; return b; }));
+    list.replaceChildren(...tones(k).map((x) => el(`<button type="button" tabindex="-1" class="r${x.deg}">${spell(c[0], x.deg, x.semi)}<small>${ROLE[x.id]}</small></button>`)));
+    txt.innerHTML = `<strong>${K[k][3]}.</strong> ${K[k][4]}`;
+    all.replaceChildren(...['Tout simple', 'Tout en 7e', 'Tout en 9e'].map((n, l) => { const b = el(`<button type="button" aria-pressed="${S.list.every((x) => x[1] === l)}">${n}</button>`); b.onclick = () => { S.list.forEach((x) => { x[1] = l; }); paint(); if (!busy) start(); }; return b; }));
+    go.textContent = busy ? 'Arrêter' : 'Écouter en boucle';
+  };
+  const one = async () => { quiet(); await unlock(); const c = S.list[S.cur]; chordNow(c[0], kOf(c), ac.currentTime + .01, 1.6); };
+  const start = () => { busy = true; play({ steps: 16, len: .5, play(i, t) { const c = S.list[i >> 2]; if (i % 4 === 0) chordNow(c[0], kOf(c), t, 1.4); if (i % 4 === 3) close(c[0], kOf(c)).forEach((m) => note('piano', m, t, .4, .3)); tick(t, i % 2 ? .16 : .07); } }, (i) => { if (i >> 2 !== at) { at = i >> 2; [...phr.children].forEach((x, j) => x.classList.toggle('lit', j === at)); } }, true); paint(); };
+  go.onclick = () => { if (busy) { stop(); paint(); } else start(); };
+  g.append(all, phr, lab, kinds, list, txt, go); show(bar('Enrichir une suite', menu), g); paint();
+}
+
+/* ---------- Jeux ---------- */
+const LEVELS = { 'Trois notes': ['maj', 'm', 'dim', 'aug'], Septièmes: ['7', 'maj7', 'm7', 'dim7'], '9e et plus': ['maj9', 'm9', '9', '11'] }, COL = ['#f5d04a', '#8fb4ff', '#f58f8f', '#7fcf8a'];
+const sung = (k, pc) => { const t = tones(k), r = rootMidi(pc), n = t.length; return { steps: n + 5, len: .28, play(i, w) { if (i === 0) { note('cello', low(pc), w, 1.1, .4); t.forEach((x) => note('piano', r + x.semi, w, 1.15, .42)); } if (i >= 5 && t[i - 5]) note('piano', r + t[i - 5].semi, w, .6, .55); } }; };
+function quiz(title, ask, order, choices, why, end, again) {
+  let q = 0, good = 0; const next = () => {
+    const [ans, pc] = order[q], g = el(`<div class="game"><h2>${ask}</h2><p class="note">Question ${q + 1} sur ${order.length}</p><button type="button" class="btn again">Réécouter</button><div class="ans"></div><p class="lead say" role="status"></p><button type="button" class="btn main go" style="visibility:hidden">Suivant</button></div>`), box = $('.ans', g), go = $('.go', g);
+    choices.forEach(([id, t], i) => { const b = el(`<button type="button" style="--c:${COL[i]}" data-k="${id}">${t}</button>`); b.onclick = () => { const ok = id === ans; if (ok) good++; [...box.children].forEach((x) => { x.disabled = true; if (x.dataset.k === ans) x.classList.add('right'); }); if (!ok) b.classList.add('wrong'); $('.say', g).textContent = `${ok ? (kid ? 'Oui !' : 'Juste.') : 'Pas tout à fait.'} ${why(ans)}`; go.style.visibility = ''; go.textContent = q < order.length - 1 ? 'Suivant' : 'Terminer'; }; box.append(b); });
+    $('.again', g).onclick = () => play(sung(ans, pc)); go.onclick = () => { if (++q < order.length) next(); else { const e = el(`<div class="game"><div class="end"><h2>${good} sur ${order.length}</h2><p class="lead">${end}</p><button type="button" class="btn main">Recommencer</button></div></div>`); $('.btn', e).onclick = again; show(bar(title, menu), e); } }; show(bar(title, menu), g); g.dataset.ans = ans; play(sung(ans, pc));
+  }; next();
+}
+function ear(level) { const L = LEVELS[level]; quiz('Reconnaître à l’oreille', 'Quel accord entendez-vous ?', shuffle(L).map((k) => [k, [0, 2, 5, 7][rnd(4)]]), L.map((k) => [k, `${cap(K[k][1])}<small>${K[k][3]}</small>`]), (k) => K[k][4], 'Écoutez d’abord le caractère, puis la note qui dérange.', () => ear(level)); }
+
+/* ---------- Enfant : la tour ---------- */
+const FACE = { joie: ['M30 58q20 24 40 0z', 1], triste: ['M34 72q16-16 32 0'], peur: ['M40 66a10 9 0 1020 0 10 9 0 10-20 0', 1], bizarre: ['M32 64q9-10 18 0t18 0'], reve: ['M42 66q8 6 16 0'], magie: ['M34 62q16 14 32 0'] };
+const face = (f) => { const eyes = f === 'reve' ? '<path d="M27 44q6-7 12 0M61 44q6-7 12 0" fill="none"/>' : f === 'magie' ? '<path d="M34 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3zM66 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>' : f === 'peur' ? '<circle cx="35" cy="42" r="8" fill="#fff"/><circle cx="65" cy="42" r="8" fill="#fff"/><circle cx="35" cy="42" r="2.500"/><circle cx="65" cy="42" r="2.500"/>' : f === 'bizarre' ? '<circle cx="34" cy="40" r="8" fill="#fff"/><circle cx="36" cy="40" r="3"/><circle cx="66" cy="46" r="4"/>' : '<circle cx="34" cy="44" r="5"/><circle cx="66" cy="44" r="5"/>'; return `<svg viewBox="0 0 100 104" aria-hidden="true"><g stroke="#17202e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="#17202e"><circle cx="50" cy="52" r="42" fill="#fffdf6"/>${eyes}<path d="${FACE[f][0]}" fill="${FACE[f][1] ? '#17202e' : 'none'}"/></g></svg>`; };
+const SHAPES = {
+  joyeux: ['Joyeux', ['1', 'M3', '5', 'M7', '9', 's11'], { 3: ['joie', 'Trois étages, tout va bien !'], 4: ['reve', 'Un étage de plus : la tour rêve.'], 5: ['reve', 'Cinq étages : elle flotte dans les nuages.'], 6: ['magie', 'Six étages : la tour est magique !'] }],
+  triste: ['Triste', ['1', 'm3', '5', 'm7', '9', '11'], { 3: ['triste', 'Le deuxième étage est un peu plus bas : la tour est triste.'], 4: ['reve', 'Un étage de plus : elle est moins triste, elle pense.'], 5: ['reve', 'Cinq étages : c’est doux comme du velours.'], 6: ['magie', 'Six étages : elle regarde les étoiles.'] }],
+  serre: ['Serré', ['1', 'm3', 'd5', 'd7'], { 3: ['peur', 'On la serre : elle a peur !'], 4: ['peur', 'Quatre étages serrés : quel suspense !'] }],
+  etire: ['Étiré', ['1', 'M3', 'a5'], { 3: ['bizarre', 'On l’étire : tout devient bizarre.'] }],
+};
+const Tw = { shape: 'joyeux', n: 3 };
+function tower() {
+  let lit = -1; const g = el('<div class="game"></div>'), tw = el('<div class="tower"></div>'), info = el('<p class="lead say" role="status"></p>'), two = el('<div class="two"></div>'), shapes = el('<div class="seg" role="group" aria-label="Forme de la tour"></div>'), go = el('<button type="button" class="btn main go">Écouter ma tour</button>');
+  const ids = () => SHAPES[Tw.shape][1].slice(0, Tw.n);
+  const sing = () => { const t = ids().map((x) => 60 + T[x][1]), n = t.length; play({ steps: n + 5, len: .3, play(i, w) { if (i < n) note('piano', t[i], w, .5, .6); if (i === n) { note('cello', 36, w, 1.6, .45); t.forEach((m) => note('piano', m, w, 1.7, .42)); } } }, (i) => { lit = i < 0 ? -1 : i < n ? i : 99; [...tw.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('lit', lit === 99 || lit === j)); }); };
+  const paint = () => {
+    const [f, t] = SHAPES[Tw.shape][2][Tw.n], max = SHAPES[Tw.shape][1].length; tw.className = `tower ${Tw.shape}`;
+    tw.replaceChildren(...ids().map((x) => { const b = el(`<button type="button" class="r${T[x][0]}">${x === 'd7' ? 'la' : spell(0, ...T[x])}</button>`); b.onclick = () => beep('piano', 60 + T[x][1]); return b; }), el(face(f)));
+    info.textContent = t; const minus = el(`<button type="button" class="btn" ${Tw.n > 3 ? '' : 'disabled'}>Enlever un étage</button>`), plus = el(`<button type="button" class="btn" ${Tw.n < max ? '' : 'disabled'}>Ajouter un étage</button>`); minus.onclick = () => { Tw.n--; paint(); sing(); }; plus.onclick = () => { Tw.n++; paint(); sing(); }; two.replaceChildren(minus, plus);
+    shapes.replaceChildren(...Object.keys(SHAPES).map((k) => { const b = el(`<button type="button" aria-pressed="${k === Tw.shape}">${SHAPES[k][0]}</button>`); b.onclick = () => { Tw.shape = k; Tw.n = Math.min(Tw.n, SHAPES[k][1].length); paint(); sing(); }; return b; }));
+  };
+  go.onclick = sing; g.append(tw, info, two, shapes, go); show(bar('La tour des notes', menu), g); paint();
+}
+function guess() { const C = { maj: ['joie', 'Joyeux', 'C’était une tour bien droite.'], m: ['triste', 'Triste', 'Le deuxième étage était plus bas.'], dim7: ['peur', 'Peur', 'C’était une tour toute serrée.'], aug: ['bizarre', 'Bizarre', 'C’était une tour étirée.'] }; quiz('Devine la tour', 'Quelle tour entends-tu ?', shuffle(Object.keys(C)).map((k) => [k, [0, 2, 5][rnd(3)]]), Object.entries(C).map(([k, [f, t]]) => [k, `${face(f)}<br>${t}`]), (k) => C[k][2], 'Tu reconnais les tours à l’oreille !', guess); }
+
+function menu() {
+  const row = (n, t, f) => { const b = el(`<button type="button" class="level"><strong>${n}</strong><span>${t}</span></button>`); b.onclick = f; return b; }, L = el('<div class="levels"></div>'), g = el(`<div class="game"><p class="lead">${kid ? 'Un accord, c’est une tour de notes. Change-la et écoute son humeur !' : 'Après les accords majeurs et mineurs : diminués, augmentés, 7e, 9e, 11e et 13e.'}</p></div>`);
+  if (kid) L.append(row('La tour des notes', 'Ajoute des étages, serre, étire', tower), row('Devine la tour', 'Écoute et trouve son humeur', guess)); else L.append(row('Découvrir', 'Voir les notes, entendre l’effet', discover), row('Enrichir une suite', 'Do, la m, fa, sol, en plus coloré', enrich), ...Object.keys(LEVELS).map((k) => row(`À l’oreille : ${k.toLowerCase()}`, LEVELS[k].map((x) => K[x][1]).join(', '), () => ear(k))));
+  g.append(L); show(bar(kid ? 'Les tours d’accords' : 'Accords enrichis', null), g);
+}
+const mode = () => $('#mode').replaceChildren(...[['Enfant', true], ['Adulte', false]].map(([t, v]) => { const b = el(`<button type="button" aria-pressed="${kid === v}">${t}</button>`); b.onclick = () => { kid = v; document.body.className = v ? 'enfant' : 'adulte'; mode(); menu(); }; return b; }));
+kid = false; mode(); menu();
+}
+</script></body></html>

@@ -18,7 +18,7 @@ const shots = path.join(__dirname, 'captures');
       for (const id of ids.filter((_, i) => i % 4 === k)) {
         const p = await open(`#lecons/${id}`);
         let step = 0, guard = 0, n = -1;
-        while (!(await p.$('a.go')) && guard++ < 400) {
+        while (!(await p.$('a.go')) && guard++ < 500) {
           const cur = await p.$$eval('.dots .past', (x) => x.length);
           if (cur !== n) { n = cur; await p.waitForTimeout(120); await p.screenshot({ path: `${shots}/lecon-${id}-${step++}.png`, fullPage: true }); ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !/\b(undefined|null|NaN|false)\b/.test(document.body.innerText)), `${id} étape ${step}`); if (await p.$('.key.mark')) ok(await p.$$eval('.key.mark', (k) => { const a = document.createElement('i'); a.style.color = 'var(--accent)'; document.body.append(a); const c = getComputedStyle(a).color; a.remove(); return k.every((x) => getComputedStyle(x).backgroundColor === c); }), `${id} touches marquées visibles`);
             ok(await p.$$eval('.choice, .card, .btn', (e) => e.every((x) => x.scrollWidth <= x.clientWidth + 1)), `${id} textes dans leurs boutons`); }
@@ -29,6 +29,7 @@ const shots = path.join(__dirname, 'captures');
             const c = q('.card:not(.heard)'); if (c) { c.click(); return 1; }
             if (q('.feedback .btn')) { q('.feedback .btn').click(); return 1; }
             const ch = q('.choices .choice:not(:disabled)'); if (ch) { ch.click(); return 1; }
+            if (q('.breath:not(:disabled)')) { q('.breath').click(); return 0; }
             if (q('.stair')) { all('.stair').forEach(down); return 1; }
             if (q('.names')) { all('.names .choice').forEach((x) => x.click()); return 1; }
             if (q('.tap')) { down(q('.tap')); return 0; }

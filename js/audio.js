@@ -132,6 +132,50 @@ export function playNote(midi, { when = 0, velocity = 0.8, duration = null } = {
   return stop;
 }
 
+// Son tenu, pour le chant. Il peut glisser vers une autre note.
+export function playTone(midi, { when = 0, duration = 1, to = midi, volume = 0.3 } = {}) {
+  const c = audio();
+  const t = Math.max(when, c.currentTime);
+  const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+  const g = c.createGain();
+  const o = c.createOscillator();
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(hz(midi), t);
+  if (to !== midi) o.frequency.exponentialRampToValueAtTime(hz(to), t + duration);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(volume, t + 0.04);
+  g.gain.setTargetAtTime(0, t + Math.max(0.05, duration - 0.06), 0.03);
+  o.connect(g).connect(master);
+  o.start(t);
+  o.stop(t + duration + 0.2);
+  return () => { try { o.stop(); } catch { /* déjà arrêté */ } };
+}
+
+/* ---------- Micro ---------- */
+
+const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* non pris en charge */ } };
+
+// Ouvre le micro sans les traitements prévus pour la parole : ils déforment la voix chantée.
+export async function openMic() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('Micro non pris en charge', 'NotSupportedError');
+  audio();
+  session('play-and-record');
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+    const c = await audioReady();
+    const source = c.createMediaStreamSource(stream);
+    const analyser = c.createAnalyser();
+    analyser.fftSize = 2048;
+    source.connect(analyser); // jamais relié à la sortie : la voix n'est pas rejouée
+    return { analyser, rate: c.sampleRate, close() { source.disconnect(); stream.getTracks().forEach((t) => t.stop()); session('playback'); } };
+  } catch (e) {
+    stream?.getTracks().forEach((t) => t.stop());
+    session('playback');
+    throw e;
+  }
+}
+
 /* ---------- Batterie ---------- */
 
 function env(t, peak, decay) {

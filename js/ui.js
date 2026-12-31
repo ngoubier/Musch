@@ -33,6 +33,7 @@ const PATHS = {
   staff: '<path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><ellipse cx="14" cy="14" rx="3" ry="2.300" fill="currentColor"/><path d="M16.800 13.500V4"/>',
   star: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',
   voice: '<path d="M4 10v4h3.500L13 18.500v-13L7.500 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3M8.500 21h7"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
 };
 export const icon = (name, cls = '') =>
@@ -60,6 +61,8 @@ const LESSON_OF = {
   'lecture/cle': 'cle-de-sol', 'lecture/cle2': 'cle-de-sol', 'lecture/alterations': 'alterations',
   'oreille/int1': 'intervalle', 'oreille/int2': 'intervalle', 'oreille/gammes': 'gamme-majeure',
   'oreille/acc1': 'majeur-mineur', 'oreille/renv': 'renversements', 'oreille/cadences': 'cadence',
+  'chant/sirene': 'respire-chante', 'chant/attrape': 'respire-chante', 'chant/perroquet': 'respire-chante',
+  'chant/voix': 'attaquer-juste', 'chant/tenue': 'attaquer-juste', 'chant/phrase': 'attaquer-juste', 'chant/interv': 'intervalle',
 };
 // Une seule colonne quand les réponses sont longues ou dessinées.
 export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 11))) ? ' col' : ''}`;

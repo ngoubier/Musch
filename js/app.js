@@ -5,6 +5,7 @@ import { pianoScreen, drumScreen } from './piano.js';
 import { earScreen } from './ear.js';
 import { rhythmScreen } from './rhythm.js';
 import { readingScreen } from './reading.js';
+import { singingScreen } from './singing.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
 import { calibrationPanel } from './calibration.js';
 import { VERSION } from './version.js';
@@ -28,13 +29,14 @@ function welcome(root) {
 }
 
 const TILES = [
-  ['piano', 'Piano', 'piano', 'Jouer librement ou suivre un morceau'],
+  ['piano', 'Piano', 'piano', 'Jeu libre ou guidé'],
   ['batterie', 'Batterie', 'drum', 'Pads et métronome'],
-  ['oreille', 'Oreille', 'ear', 'Reconnaître notes, intervalles et accords'],
-  ['rythme', 'Rythme', 'rhythm', 'Écouter une mesure, puis la frapper'],
-  ['lecture', 'Lecture', 'staff', 'Lire les notes sur la portée'],
+  ['oreille', 'Oreille', 'ear', 'Reconnaître les sons'],
+  ['rythme', 'Rythme', 'rhythm', 'Écouter, puis frapper'],
+  ['lecture', 'Lecture', 'staff', 'Lire la portée'],
+  ['chant', 'Chant', 'mic', 'Chanter juste, au micro'],
 ];
-const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes' };
+const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro' };
 
 function home(root) {
   const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
@@ -96,7 +98,7 @@ function settings(root) {
         : installPrompt ? 'L’application peut être ajoutée à cet appareil.' : 'Dans le menu du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».'),
       !standalone && installPrompt && button('Installer l’application', install, { kind: 'main small' })),
     h('section', {}, h('h2', {}, 'Progression'),
-      h('p', {}, 'Vos étoiles restent sur cet appareil. Rien n’est envoyé.'),
+      h('p', {}, 'Vos étoiles restent sur cet appareil. Rien n’est envoyé, pas même votre voix.'),
       eraseButton())));
 }
 function eraseButton() {
@@ -108,7 +110,7 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, lecons: lessonsScreen, reglages: settings };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, lecons: lessonsScreen, reglages: settings };
 
 function route() {
   leave?.();

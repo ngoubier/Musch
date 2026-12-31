@@ -1,6 +1,6 @@
 // Progression gardée sur l'appareil uniquement.
 const KEY = 'ecole-de-musique:v1';
-const defaults = { mode: null, names: 'do', offset: 0, calibrated: false, voice: true, best: {}, errors: {} };
+const defaults = { mode: null, names: 'do', offset: 0, calibrated: false, voice: true, range: null, best: {}, errors: {} };
 
 export const state = load();
 
@@ -12,7 +12,7 @@ export function save(patch = {}) {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* stockage refusé */ }
 }
 export function reset() {
-  save({ best: {}, errors: {}, offset: 0, calibrated: false });
+  save({ best: {}, errors: {}, offset: 0, calibrated: false, range: null });
 }
 export const kid = () => state.mode === 'enfant';
 

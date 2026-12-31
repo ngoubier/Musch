@@ -2,7 +2,7 @@
 import { h, fill, header, button, icon, stars, speak, choiceGrid } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
-import { audioReady, playNote, playDrum, loadPiano, heardAt } from './audio.js';
+import { audioReady, playNote, playTone, playDrum, loadPiano, heardAt } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf } from './parts.js';
 import { parseBar, notation, blocks, matchTap } from './rhythm.js';
 
@@ -80,6 +80,29 @@ const findKeys = (lo, hi, asks, wrong) => ({ box, go }) => {
   fill(box, title, text, board, info);
   show();
 };
+
+// Respirer avec le cercle : inspirer, puis souffler longtemps.
+const breathe = (title, text, inn = 3, out = 5) => ({ box, go }) => {
+  const word = h('span', { role: 'status' }, kid() ? 'Touche pour commencer' : 'Toucher pour commencer');
+  const b = h('button', { type: 'button', class: 'breath', style: `--in:${inn}s;--out:${out}s`, onclick: async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    for (let i = 0; i < 3; i++) {
+      for (const [cls, w, d] of [['in', kid() ? 'Inspire' : 'Inspirez', inn], ['out', kid() ? 'Souffle « sss »' : 'Soufflez « sss »', out]]) {
+        if (!box.isConnected) return;
+        b.className = `breath ${cls}`; word.textContent = w;
+        await new Promise((r) => setTimeout(r, d * 1000));
+      }
+      if (box.isConnected) go();
+    }
+    b.className = 'breath'; b.disabled = false; word.textContent = 'Encore';
+  } }, word);
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), b);
+  speak(`${title} ${text}`);
+};
+// Une note de repère au piano, puis une « voix » : off en demi-tons, from pour une attaque par-dessous.
+const T = (m, t, d, to) => [t, (at) => playTone(m, { when: at, duration: d, to })];
+const sung = (m, off = 0) => [T(m, 0, 1), T(m + off, 1.3, 1.4)];
 
 const chordShapes = (title, text, shapes) => ({ box, go }) => {
   const board = miniKeyboard(60, 77);
@@ -257,6 +280,14 @@ const KID = [
       readStaff('Les notes habitent sur les lignes et entre les lignes.', 'Plus la note est haute, plus le son est aigu.', [{ d: 0, dit: 'Le do a sa petite ligne à lui, sous la maison.' }, { d: 1, dit: 'Le ré est juste sous la première ligne.' }, { d: 2, dit: 'Le mi est sur la première ligne.' }, { d: 3, dit: 'Le fa est entre deux lignes.' }, { d: 4, dit: 'Le sol est sur la deuxième ligne.' }]),
       quiz('Quelle est cette note ?', [C('do', 'do'), C('mi', 'mi'), C('sol', 'sol')], (q) => { const n = [{ d: 4 }, { d: 0 }, { d: 2 }][q]; return { ans: ['sol', 'do', 'mi'][q], view: staff([n], { width: 220 }) }; }, { do: 'Il a sa petite ligne.', mi: 'Il est sur la première ligne.', sol: 'Il est sur la deuxième ligne.' }),
     ], retenir: 'En bas : grave. En haut : aigu.' }]],
+  ['Chant', [
+    { id: 'respire-chante', titre: 'Je respire, je chante', exo: '#chant/sirene', steps: [
+      breathe('On gonfle le ventre comme un ballon.', 'Pose une main sur ton ventre. Il gonfle quand tu inspires, sans lever les épaules.'),
+      listen('Ta voix peut glisser, ou se poser.', 'Touche, puis essaie de faire pareil avec ta voix.', [
+        { label: 'La sirène glisse', c: 'n7', sound: () => [T(60, 0, 1.4, 72), T(72, 1.4, 1.4, 60)] }, { label: 'La note se pose', c: 'n4', sound: () => [T(64, 0, 2.4)] }],
+      'Pour chanter une note, on la garde bien droite, comme un fil tendu.'),
+      quiz('La deuxième voix chante la même note ?', [C('o', 'Oui, pareil', 'n7'), C('n', 'Non, autre note', 'n0')], (q) => { const ans = 'non'[q]; return { ans, sound: () => sung(62 + q, [4, 0, -5][q]) }; }, { o: 'Les deux notes sont pareilles.', n: 'La deuxième note est différente.' }),
+    ], retenir: 'J’inspire, j’écoute la note, puis je chante.' }]],
   ['Accords', [
     { id: 'joyeux-triste', titre: 'Joyeux ou triste', exo: '#oreille/humeur', steps: [
       listen('Trois notes ensemble, c’est un accord.', '', [{ label: 'Plutôt joyeux', c: 'n4', art: visage(true), sound: () => chordAt(on(60, MAJ)) }, { label: 'Plutôt triste', c: 'n9', art: visage(false), sound: () => chordAt(on(60, MIN)) }],
@@ -303,6 +334,15 @@ const ADULT = [
         { title: 'Jouez sol♭', text: 'Partez de sol, descendez d’un demi-ton.', marks: [67], target: 66, ok: 'C’est la même touche que fa♯ : deux noms, un seul son au piano.' }]),
       quiz('Combien de demi-tons ?', [C('1', '1'), C('2', '2')], (q) => ({ ans: ['1', '2', '1'][q], view: h('p', { class: 'big' }, ['de mi à fa', 'de fa à sol', 'de si à do'][q]), sound: () => melody([[64, 65], [65, 67], [71, 72]][q], 0.7) }), (a, q) => ['Aucune touche noire entre mi et fa.', 'fa♯ se trouve entre les deux.', 'Aucune touche noire entre si et do.'][q]),
     ], retenir: 'mi-fa et si-do sont les deux demi-tons naturels.' }]],
+  ['Chant', [
+    { id: 'attaquer-juste', titre: 'Respirer et attaquer juste', exo: '#chant/tenue', steps: [
+      breathe('Le souffle porte la note', 'Une main sur le ventre : il se gonfle à l’inspiration, les épaules restent basses. Puis soufflez lentement, d’un débit égal.', 3, 6),
+      listen('Trois façons d’attaquer', 'Chaque exemple donne la note, puis une voix qui la reprend.', [
+        { label: 'Attaque juste', c: 'n7', sound: () => sung(57) }, { label: 'Attaque par-dessous', c: 'n2', sound: () => [T(57, 0, 1), T(54, 1.3, 0.5, 57), T(57, 1.8, 0.9)] }, { label: 'Note qui baisse', c: 'n0', sound: () => [T(57, 0, 1), T(57, 1.3, 0.5), T(57, 1.8, 1.6, 56)] }],
+      'La voix qui baisse à la fin manque souvent de souffle.'),
+      facts('Entendre avant de chanter', 'Avant de chanter, rejouez la note dans votre tête. La voix suit ce que l’oreille a préparé.', [['1', 'écouter la note'], ['2', 'l’imaginer en inspirant'], ['3', 'attaquer directement dessus'], ['Justesse', 'se mesure en cents, 100 par demi-ton']]),
+      quiz('La voix est-elle juste ?', [C('b', 'Trop basse'), C('j', 'Juste'), C('h', 'Trop haute')], (q) => { const ans = 'bjh'[q]; return { ans, sound: () => sung([55, 58, 53][q], { b: -0.7, j: 0, h: 0.7 }[ans]) }; }, { b: 'Elle est 70 cents sous la note.', j: 'Les deux hauteurs coïncident.', h: 'Elle est 70 cents au-dessus.' }),
+    ], retenir: 'Écouter, imaginer, inspirer, chanter.' }]],
   ['Gammes et intervalles', [
     { id: 'gamme-majeure', titre: 'Construire une gamme majeure', exo: '#oreille/gammes', steps: [
       facts('Une suite d’écarts, toujours la même', 'ton, ton, demi-ton, ton, ton, ton, demi-ton. C’est ce patron qui fait la gamme majeure, quelle que soit la note de départ.', null, { label: 'Écouter do majeur', sound: () => melody([60, 62, 64, 65, 67, 69, 71, 72], 0.32) }),

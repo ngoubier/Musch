@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette du jeu</title>
+<meta name="claude:search" content="Maquette cliquable de la partie jeu d'une application de musique. Chaque leçon terminée ajoute un musicien ou une piste à un morceau que l'on écoute grandir. Missions, défi avec série de bonnes réponses, niveaux et badges, en mode enfant bleu clair et en mode adulte bleu nuit.">
+<style>
+/*APPCSS*/
+[hidden] { visibility: hidden; }
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.phone .game { padding-bottom: 22px; }
+
+.bar button, .chip { border: 0; background: none; } .bar h2 { flex: 1; padding-left: 4px; }
+.stage { position: relative; border-radius: var(--r); overflow: hidden; background: #17324a; color: #fff; padding: 14px 12px 12px; display: grid; gap: 10px; }
+.stage h2 { color: #fff; } .stage .row { justify-content: space-between; flex-wrap: nowrap; }
+.band { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px 4px; }
+.mus { border: 0; background: none; color: #fff; padding: 0; display: grid; justify-items: center; gap: 2px; font-size: 12.5px; font-weight: 650; line-height: 1.1; }
+.mus svg { width: 100%; max-width: 62px; }
+.mus.off svg { opacity: .35; } .mus.wait { color: #9db6c8; } .mus.wait svg { opacity: .28; filter: grayscale(1) brightness(2); }
+.mus.beat svg { animation: bob .28s ease-out; } @keyframes bob { 40% { transform: translateY(-9px) rotate(-4deg); } }
+.lanes { display: grid; gap: 4px; }
+.laneb { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; border: 0; background: none; padding: 0; color: #fff; text-align: left; font-size: 13px; font-weight: 650; min-height: 24px; }
+.laneb b { height: 18px; border-radius: 5px; background: repeating-linear-gradient(90deg, var(--k) 0 calc(25% - 3px), transparent calc(25% - 3px) 25%); }
+.laneb.off b { opacity: .25; } .laneb.wait { color: #8ea3bf; } .laneb.wait b { background: none; box-shadow: inset 0 0 0 1.5px #42597f; }
+.adulte .stage { background: #0e1a2e; }
+.head2 { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+.wrap { position: relative; } .wrap .ph { position: absolute; left: 100px; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.play { min-height: 44px; border-radius: 99px; background: var(--accent); color: var(--on-accent); border: 0; font-weight: 700; padding: 6px 18px; }
+.miss { display: grid; gap: 8px; }
+.miss button { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; min-height: 58px; padding: 8px 14px; border: 0; border-radius: var(--r); background: var(--surface); text-align: left; font-weight: 650; }
+.miss i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--line); display: grid; place-items: center; } .miss .ok i { background: var(--ok); box-shadow: none; color: var(--bg); }
+.miss em, .pts { font-style: normal; font-weight: 750; color: var(--soft); font-size: .88em; }
+.lvl { display: grid; gap: 6px; } .lvl .row { justify-content: space-between; } .meter { height: 14px; border-radius: 9px; background: var(--surface); overflow: hidden; } .meter b { display: block; height: 100%; border-radius: 9px; background: var(--accent); transition: width .7s; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; font-size: 13px; color: var(--soft); } .week b { display: block; height: 26px; border-radius: 8px; background: var(--surface); margin-bottom: 2px; } .week .on b { background: var(--sol); } .week .now b { box-shadow: 0 0 0 2px var(--accent); }
+.combo { font-size: 3.2rem; font-weight: 800; letter-spacing: -.05em; line-height: 1; text-align: center; min-height: 1.1em; } .combo.up { animation: pop .3s; } @keyframes pop { 40% { transform: scale(1.35); } }
+.badges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .badge { padding: 14px; border-radius: var(--r); background: var(--surface); display: grid; gap: 4px; align-content: start; } .badge.got { background: var(--k); color: var(--kt); } .badge span { font-size: .84em; }
+.new { display: grid; justify-items: center; gap: 12px; margin: auto 0; text-align: center; } .new svg { width: 190px; } .rays { border-radius: 50%; padding: 14px; background: radial-gradient(var(--mi) 0 60%, transparent 61%); }
+.go { margin-top: auto; width: 100%; }
+.ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; grid-template-rows: auto 1fr; } .phone { grid-row: 1 / 3; } }
+</style>
+</head>
+<body class="enfant">
+<div class="shell">
+  <div class="phone" id="phone"></div>
+  <div class="ctl"><div class="switch" id="mode"></div></div>
+  <section class="ask"><h2>À valider</h2><ol>
+    <li>La récompense : chaque leçon ajoute un musicien, ou une piste, et le morceau grandit.</li>
+    <li>Les missions du jour et le défi, avec sa série de bonnes réponses.</li>
+    <li>Le principe : on ne perd jamais rien. Pas de vies, pas de série de jours à sauver.</li></ol></section>
+</div>
+<script>
+const SAMPLES = {/*SAMPLES*/};
+{
+const $ = (s, r = document) => r.querySelector(s);
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const phone = $('#phone');
+let mode = 'enfant', ac = null, out = null, loop = 0, raf = 0, tick = 0, t0 = 0, noise = null, stopGame = () => {};
+const bufs = {};
+const S = { enfant: { got: 4, pts: 34, done: new Set([0]), off: new Set() }, adulte: { got: 5, pts: 640, done: new Set([0]), off: new Set() } };
+const st = () => S[mode];
+
+/* Animaux : une tête, des oreilles, un museau. */
+const A = [['ours', '#a8693b', 'r'], ['grenouille', '#7fbf3f', 'y'], ['souris', '#b9c5da', 'R'], ['éléphant', '#8fa3c4', 'E'], ['renard', '#f0862b', 'p'], ['oiseau', '#e5484d', 'b'], ['lapin', '#f5e6d3', 'l'], ['chat', '#f3c62f', 'p'], ['hibou', '#b765d3', 'h']];
+function animal(i) {
+  const [, c, e] = A[i], d = '#17324a';
+  const ears = { r: `<circle cx="26" cy="28" r="13"/><circle cx="74" cy="28" r="13"/>`, R: `<circle cx="22" cy="28" r="19"/><circle cx="78" cy="28" r="19"/>`, y: `<circle cx="32" cy="26" r="14"/><circle cx="68" cy="26" r="14"/>`, E: `<ellipse cx="12" cy="52" rx="16" ry="25"/><ellipse cx="88" cy="52" rx="16" ry="25"/>`, p: `<path d="M18 48L20 8l26 20zM82 48L80 8 54 28z"/>`, l: `<ellipse cx="36" cy="18" rx="9" ry="25"/><ellipse cx="64" cy="18" rx="9" ry="25"/>`, b: `<path d="M50 24q-12-18 2-20 0 8 10 6-2 10-6 14z"/>`, h: `<path d="M20 40L16 12l24 14zM80 40l4-28-24 14z"/>` }[e];
+  const nose = e === 'E' ? `<path d="M50 60q-4 20 8 28" stroke="${c}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M43 66h12M44 74h12" stroke="${d}" stroke-width="2" opacity=".4"/>` : 'bh'.includes(e) ? `<path d="M42 60h16l-8 13z" fill="#f3c62f" stroke="${d}" stroke-width="2"/>` : e === 'y' ? `<path d="M30 66q20 16 40 0" stroke="${d}" stroke-width="4" fill="none" stroke-linecap="round"/>` : `<ellipse cx="50" cy="70" rx="17" ry="13" fill="#fffdf6"/><ellipse cx="50" cy="64" rx="6" ry="4.500" fill="${d}"/><path d="M42 73q8 7 16 0" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const ey = e === 'y' ? 26 : 50, ex = e === 'y' ? 18 : 15;
+  return `<svg viewBox="-6 -8 112 108" aria-hidden="true"><g fill="${c}">${ears}<circle cx="50" cy="57" r="36"/></g>${e === 'h' ? '<circle cx="35" cy="50" r="13" fill="#fff"/><circle cx="65" cy="50" r="13" fill="#fff"/>' : ''}${nose}<circle cx="${50 - ex}" cy="${ey}" r="6" fill="${d}"/><circle cx="${50 + ex}" cy="${ey}" r="6" fill="${d}"/><circle cx="${52 - ex}" cy="${ey - 2}" r="2" fill="#fff"/><circle cx="${52 + ex}" cy="${ey - 2}" r="2" fill="#fff"/></svg>`;
+}
+/* Neuf parties d'une même boucle de 4 mesures : 32 croches. */
+const R = [48, 43, 45, 41], CH = [[60, 64, 67], [59, 62, 67], [60, 64, 69], [60, 65, 69]];
+const MEL = [76, 0, 79, 0, 76, 74, 72, 0, 74, 0, 74, 76, 74, 0, 71, 0, 72, 0, 76, 0, 79, 0, 76, 0, 77, 76, 74, 72, 74, 0, 0, 0];
+const PART = [
+  ['Grosse caisse', 'Tambour', 'n0', (s, t) => s % 4 === 0 && kick(t)],
+  ['Caisse claire', 'Tac-tac', 'n2', (s, t) => s % 4 === 2 && hiss(t, .16, 1600, .28)],
+  ['Charleston', 'Maracas', 'n4', (s, t) => hiss(t, .04, 8000, s % 2 ? .09 : .15)],
+  ['Basse', 'Tuba', 'n9', (s, t) => [0, 3, 4, 6].includes(s % 8) && osc(t, R[s >> 3] - 12 + (s % 8 === 6 ? 7 : 0), .26, 'sawtooth', .22, 420)],
+  ['Piano', 'Piano', 'n11', (s, t) => s % 4 === 0 && CH[s >> 3].forEach((m) => piano(t, m, .5, .24))],
+  ['Mélodie', 'Flûte', 'n7', (s, t) => MEL[s] && osc(t, MEL[s], .3, 'triangle', .2, 5000)],
+  ['Arpège', 'Guitare', 'n5', (s, t) => piano(t, CH[s >> 3][[0, 1, 2, 1][s % 4]] + 12, .2, .13)],
+  ['Cordes', 'Violon', 'n0', (s, t) => s % 8 === 0 && CH[s >> 3].forEach((m) => osc(t, m, 1.9, 'sawtooth', .035, 1400, .25))],
+  ['Clochettes', 'Clochettes', 'n4', (s, t) => s % 8 === 4 && [0, 1, 2].forEach((k) => osc(t + k * .1, CH[s >> 3][k] + 24, .5, 'sine', .09, 9000))],
+  ['Chœur', '', 'n11', (s, t) => s % 8 === 0 && osc(t, CH[s >> 3][1] + 12, 1.9, 'triangle', .07, 900, .35)],
+];
+function env(t, v, d, a = .004) { const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.setTargetAtTime(0, t + Math.max(a, d * .5), d * .28); g.connect(out); return g; }
+function osc(t, m, d, type, v, cut, a) { const o = ac.createOscillator(), f = ac.createBiquadFilter(); o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f).connect(env(t, v, d, a)); o.start(t); o.stop(t + d * 2 + .2); }
+function kick(t) { const o = ac.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(46, t + .09); o.connect(env(t, .85, .22)); o.start(t); o.stop(t + .6); }
+function hiss(t, d, hz, v) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = hz; s.connect(f).connect(env(t, v, d)); s.start(t, Math.random() * .4, d * 3); }
+function piano(t, m, d, v) { const near = Object.keys(bufs).map(Number).sort((a, b) => Math.abs(a - m) - Math.abs(b - m))[0]; if (!near) { osc(t, m, d, 'triangle', v, 4000); return; } const s = ac.createBufferSource(); s.buffer = bufs[near][0]; s.playbackRate.value = 2 ** ((m - near) / 12); s.connect(env(t, v, d * 1.6)); s.start(t, bufs[near][1]); s.stop(t + d * 3 + .3); }
+async function unlock() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    await Promise.all(Object.entries(SAMPLES).map(async ([m, b]) => { try { const buf = await new Promise((ok, ko) => ac.decodeAudioData(Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer, ok, ko)); const x = buf.getChannelData(0); let i = 0; while (i < x.length && Math.abs(x[i]) < .012) i++; bufs[m] = [buf, i / buf.sampleRate]; } catch { /* secours */ } }));
+  }
+  if (ac.state !== 'running') await ac.resume();
+}
+const EIGHT = .3;
+function stopBand() { clearInterval(loop); cancelAnimationFrame(raf); loop = 0; }
+async function startBand(onbeat) {
+  await unlock(); stopBand(); tick = 0; t0 = ac.currentTime + .1;
+  loop = setInterval(() => { while (t0 + tick * EIGHT < ac.currentTime + .15) { const s = tick % 32, t = t0 + tick * EIGHT; for (let i = 0; i < st().got; i++) if (!st().off.has(i)) PART[i][3](s, t); tick++; } }, 40);
+  const draw = () => { onbeat(Math.max(0, (ac.currentTime - t0) / EIGHT)); raf = requestAnimationFrame(draw); }; draw();
+}
+
+const head = (t, back) => { const h = el(`<header class="bar"><button type="button" class="iconbtn" aria-label="Retour" ${back ? '' : 'hidden'}><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><h2>${t}</h2></header>`); if (back) $('button', h).onclick = back; return h; };
+const screen = (...x) => { stopBand(); stopGame(); phone.replaceChildren(...x); if (phone.getBoundingClientRect().top < 0) scrollTo(0, 0); };
+function modes() { $('#mode').replaceChildren(...[['enfant', 'Enfant'], ['adulte', 'Adulte']].map(([k, v]) => { const b = el(`<button type="button" aria-pressed="${k === mode}">${v}</button>`); b.onclick = () => { stopBand(); mode = k; document.body.className = k; modes(); home(); }; return b; })); }
+
+function stage() {
+  const kid = mode === 'enfant', s = st(), total = kid ? 9 : 10;
+  const g = el(`<section class="stage"><div class="row"><h2>${kid ? 'Ton orchestre' : 'Votre morceau'}</h2><button type="button" class="play">Écouter</button></div>${kid ? '<div class="band"></div>' : '<div class="wrap"><div class="lanes"></div><div class="ph"><div class="head2" hidden></div></div></div>'}<p style="font-size:.86em">${s.got < total ? (kid ? `Encore ${total - s.got} musiciens à inviter. Une leçon, un musicien !` : `${s.got} pistes sur ${total}. Chaque leçon terminée en ajoute une.`) : 'Complet !'}</p></section>`);
+  const box = $(kid ? '.band' : '.lanes', g), items = [];
+  for (let i = 0; i < total; i++) {
+    const has = i < s.got, b = kid ? el(`<button type="button" class="mus ${has ? '' : 'wait'}" aria-pressed="${has}">${animal(i)}<span>${has ? PART[i][1] : '?'}</span></button>`) : el(`<button type="button" class="laneb ${PART[i][2]} ${has ? '' : 'wait'}"><span>${has ? PART[i][0] : 'À gagner'}</span><b></b></button>`);
+    b.classList.toggle('off', s.off.has(i)); b.disabled = !has;
+    b.onclick = () => { s.off.has(i) ? s.off.delete(i) : s.off.add(i); b.classList.toggle('off', s.off.has(i)); };
+    items.push(b); box.append(b);
+  }
+  const p = $('.play', g); let last = -1;
+  p.onclick = async () => {
+    if (loop) { stopBand(); p.textContent = 'Écouter'; const h = $('.head2', g); if (h) h.hidden = true; return; }
+    p.textContent = 'Arrêter';
+    await startBand((x) => {
+      const h = $('.head2', g); if (h) { h.hidden = false; h.style.left = `${(x % 32) / 32 * 100}%`; }
+      const n = Math.floor(x / 2); if (kid && n !== last) { last = n; items.forEach((b, i) => { if (i < s.got && !s.off.has(i) && (i + n) % 2 === 0) { b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat'); } }); }
+    });
+  };
+  return g;
+}
+const RANG = ['Débutant', 'Apprenti', 'Choriste', 'Accompagnateur', 'Soliste', 'Arrangeur', 'Chef d’orchestre'];
+function home() {
+  const kid = mode === 'enfant', s = st(), g = el('<div class="game"></div>'), step = kid ? 50 : 200, lv = Math.floor(s.pts / step);
+  g.append(stage());
+  if (kid) g.append(el(`<div class="lvl"><div class="row"><strong>${s.pts % step} étoiles</strong><span class="pts">${step - s.pts % step} pour un nouveau costume</span></div><div class="meter"><b style="width:${s.pts % step / step * 100}%"></b></div></div>`));
+  else g.append(el(`<div class="lvl"><div class="row"><strong>Niveau ${lv + 1}, ${RANG[Math.min(6, lv)]}</strong><span class="pts">${step - s.pts % step} points avant ${RANG[Math.min(6, lv + 1)]}</span></div><div class="meter"><b style="width:${s.pts % step / step * 100}%"></b></div></div>`));
+  const M = kid ? ['Écoute l’ours et l’oiseau', 'Termine une leçon', 'Joue au défi des notes'] : ['Un exercice d’oreille', 'Terminer une leçon', 'Défi du jour : 45 secondes'];
+  const m = el(`<section class="miss"><h2>${kid ? 'Tes missions' : 'Aujourd’hui'}</h2></section>`);
+  M.forEach((t, i) => { const ok = s.done.has(i), b = el(`<button type="button" class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : ''}</i><span>${t}</span><em>${ok ? 'Fait' : i === 1 ? (kid ? '+ 1 musicien' : '+ 1 piste') : kid ? '+ étoiles' : '+ points'}</em></button>`); b.onclick = () => { if (i === 1) reward(); else if (i === 2) duel(); }; m.append(b); });
+  g.append(m);
+  if (!kid) g.append(el(`<section><div class="row" style="justify-content:space-between;margin-bottom:8px"><strong>Cette semaine</strong><span class="pts">3 jours sur 4 visés</span></div><div class="week">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => `<div class="${[0, 1, 3].includes(i) ? 'on' : ''} ${i === 3 ? 'now' : ''}"><b></b>${d}</div>`).join('')}</div></section>`));
+  const bb = el(`<button type="button" class="btn quiet">${kid ? 'Mes médailles' : 'Mes badges et records'}</button>`); bb.onclick = badges; g.append(bb);
+  screen(head(kid ? 'Bonjour !' : 'École de musique'), g);
+}
+function reward() {
+  const kid = mode === 'enfant', s = st(), total = kid ? 9 : 10;
+  if (s.got >= total) { home(); return; }
+  const i = s.got++; s.done.add(1); s.pts += kid ? 6 : 60;
+  const g = el(`<div class="game"><div class="new">${kid ? `<div class="rays">${animal(i)}</div><h2>${{ 4: 'Le renard', 5: 'L’oiseau', 6: 'Le lapin', 7: 'Le chat', 8: 'Le hibou' }[i]} rejoint ton orchestre !</h2><p class="lead">Avec : ${PART[i][1].toLowerCase()}. Écoute la différence.</p>` : `<div style="width:260px;height:74px;border-radius:14px;background:var(--k)" class="${PART[i][2]}"></div><h2>Nouvelle piste : ${PART[i][0].toLowerCase()}</h2><p class="lead">Leçon terminée, 60 points. Le morceau gagne une voix.</p>`}<div class="row center"><button type="button" class="btn a">Sans</button><button type="button" class="btn on b">Avec</button></div></div><button type="button" class="btn main go">Continuer</button></div>`);
+  screen(head(kid ? 'Leçon terminée' : 'Leçon terminée'), g);
+  const set = (on) => { on ? s.off.delete(i) : s.off.add(i); $('.a', g).classList.toggle('on', !on); $('.b', g).classList.toggle('on', on); };
+  $('.a', g).onclick = () => set(false); $('.b', g).onclick = () => set(true);
+  $('.go', g).onclick = () => { s.off.delete(i); home(); };
+  startBand(() => {});
+}
+async function duel() {
+  const kid = mode === 'enfant'; await unlock();
+  let combo = 0, best = 0, pts = 0, n = 0, ans = '', lock = false, alive = true, timer = 0; const end = Date.now() + 45000, N = 10;
+  const g = el(`<div class="game"><div class="meter"><b style="width:${kid ? 0 : 100}%"></b></div><div class="combo" role="status"></div><h2 style="text-align:center">${kid ? 'Ça monte ou ça descend ?' : 'Montant ou descendant ?'}</h2><div class="choices k2"><button type="button" class="choice n7" data-a="u" style="min-height:130px">${kid ? 'Ça monte' : 'Montant'}</button><button type="button" class="choice n0" data-a="d" style="min-height:130px">${kid ? 'Ça descend' : 'Descendant'}</button></div><p class="pts" style="text-align:center">0</p></div>`);
+  screen(head(kid ? 'Défi des notes' : 'Défi du jour', home), g);
+  const sound = () => { const r = 62 + Math.floor(Math.random() * 8), d = kid ? 5 + Math.floor(Math.random() * 5) : 1 + Math.floor(Math.random() * 4); ans = Math.random() < .5 ? 'u' : 'd'; const t = ac.currentTime + .05; piano(t, r, .3, .6); piano(t + .38, ans === 'u' ? r + d : r - d, .5, .6); };
+  const next = () => { if (!alive) return; lock = false; sound(); };
+  g.querySelectorAll('.choice').forEach((b) => { b.onclick = () => {
+    if (lock) return; lock = true; n++; const ok = b.dataset.a === ans, c = $('.combo', g), t = ac.currentTime;
+    if (ok) { combo++; best = Math.max(best, combo); pts += (kid ? 1 : 10) * Math.min(5, combo); osc(t, 72 + Math.min(12, combo * 2), .12, 'triangle', .25, 6000); c.textContent = combo > 1 ? `× ${Math.min(5, combo)}` : kid ? 'Oui !' : 'Juste'; } else { combo = 0; c.textContent = kid ? 'Presque !' : 'Série à zéro'; }
+    c.classList.remove('up'); void c.offsetWidth; if (ok) c.classList.add('up');
+    $('p', g).textContent = kid ? `${pts} étoiles gagnées` : `${pts} points, meilleure série ${best}`; if (kid) $('.meter b', g).style.width = `${n / N * 100}%`;
+    if (kid && n >= N) setTimeout(fin, 700); else setTimeout(next, ok ? 480 : 900);
+  }; });
+  const fin = () => { if (!alive) return; const s = st(); s.pts += pts; s.done.add(2); const e = el(`<div class="game"><div class="new"><h2 style="font-size:2.6rem">+ ${pts}</h2><p class="lead">${kid ? 'Des étoiles pour ton orchestre !' : `points. ${n} réponses, meilleure série : ${best}.`}</p></div><button type="button" class="btn main go">Continuer</button></div>`); $('.go', e).onclick = home; screen(head('Défi terminé'), e); };
+  if (!kid) timer = setInterval(() => { const l = Math.max(0, end - Date.now()); $('.meter b', g).style.width = `${l / 450}%`; if (!l) fin(); }, 200);
+  stopGame = () => { alive = false; clearInterval(timer); stopGame = () => {}; };
+  setTimeout(next, 400);
+}
+function badges() {
+  const kid = mode === 'enfant';
+  const B = kid ? [['Oreille d’or', '5 parties d’oreille', 'n4', 1], ['Cœur régulier', 'Une partie de rythme à 3 étoiles', 'n0', 1], ['Pianiste', 'Trois chansons jouées', 'n9', 0], ['Rossignol', 'Tenir une note 3 secondes', 'n7', 0], ['Lecteur', 'Lire do, ré, mi, fa, sol', 'n2', 0], ['Grand orchestre', 'Inviter les 9 musiciens', 'n11', 0]]
+    : [['Métronome humain', 'Moins de 20 ms d’écart moyen', 'n7', 1], ['Oreille fine', 'Sept intervalles sans faute', 'n9', 0], ['Lecture à vue', 'Moins de 2 secondes par note', 'n4', 1], ['Voix posée', 'Moins de 20 cents d’écart', 'n0', 0], ['Harmoniste', 'Trois cadences reconnues sans faute', 'n11', 0], ['Morceau complet', 'Les 10 pistes réunies', 'n2', 0]];
+  const g = el(`<div class="game"><p class="lead">${kid ? 'Une médaille pour chaque chose que tu sais faire.' : 'Chaque badge correspond à une compétence mesurée, pas à du temps passé.'}</p><div class="badges">${B.map(([t, d, c, ok]) => `<div class="badge ${ok ? `got ${c}` : ''}"><strong>${t}</strong><span>${ok ? 'Gagné. ' : ''}${d}</span></div>`).join('')}</div></div>`);
+  if (!kid) g.append(el('<div class="res"><h2 style="margin-bottom:8px">Vos records</h2><div class="miss"><button type="button" disabled style="grid-template-columns:1fr auto;color:inherit"><span>Défi du jour</span><em>420 points</em></button><button type="button" disabled style="grid-template-columns:1fr auto;color:inherit"><span>Écart moyen au rythme</span><em>17 ms</em></button></div></div>'));
+  screen(head(kid ? 'Mes médailles' : 'Badges et records', home), g);
+}
+modes(); home();
+}
+</script>
+</body>
+</html>

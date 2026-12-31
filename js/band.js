@@ -20,8 +20,8 @@ export function animal(i, dressed) {
   const ey = e === 'y' ? 26 : 50, ex = e === 'y' ? 18 : 15;
   return `<svg viewBox="-6 -18 112 124" aria-hidden="true"><g fill="${c}">${ears}<circle cx="50" cy="57" r="36"/></g>${e === 'h' ? '<circle cx="35" cy="50" r="13" fill="#fff"/><circle cx="65" cy="50" r="13" fill="#fff"/>' : ''}${nose}<circle cx="${50 - ex}" cy="${ey}" r="6" fill="${d}"/><circle cx="${50 + ex}" cy="${ey}" r="6" fill="${d}"/><circle cx="${52 - ex}" cy="${ey - 2}" r="2" fill="#fff"/><circle cx="${52 + ex}" cy="${ey - 2}" r="2" fill="#fff"/>${dressed ? DRESS[i % 5] : ''}</svg>`;
 }
+export const ANIMALS = A.map(([nom]) => nom);
 const ARRIVAL = ['L’ours', 'La grenouille', 'La souris', 'L’éléphant', 'Le renard', 'L’oiseau', 'Le lapin', 'Le chat', 'Le hibou', 'Le cochon'];
-const OWNER = ['de l’ours', 'de la grenouille', 'de la souris', 'de l’éléphant', 'du renard', 'de l’oiseau', 'du lapin', 'du chat', 'du hibou', 'du cochon'];
 
 /* Une boucle de 4 mesures : 32 croches. */
 const R = [48, 43, 45, 41], CH = [[60, 64, 67], [59, 62, 67], [60, 64, 69], [60, 65, 69]];
@@ -65,11 +65,11 @@ async function startBand(count, onframe, alive) {
 document.addEventListener('visibilitychange', () => { if (document.hidden && loop) { stopBand(); document.dispatchEvent(new Event('groupe-arrete')); } });
 
 const dressed = (i) => i < Math.floor(game().pts / STEP.enfant);
-export const costumeOwner = () => OWNER[Math.floor(game().pts / STEP.enfant)];
 
 export function stage() {
   const child = kid(), got = members(), total = MEMBERS[child ? 'enfant' : 'adulte'];
-  const items = Array.from({ length: total }, (_, i) => {
+  // Adulte : seulement les pistes gagnées et les suivantes, pour que l'accueil tienne sur un écran.
+  const items = Array.from({ length: child ? total : Math.min(total, Math.max(4, got + 1)) }, (_, i) => {
     const has = i < got;
     const nom = has ? PART[i][child ? 1 : 0] : child ? '?' : 'À gagner';
     const b = h('button', { type: 'button', class: `${child ? 'mus' : `laneb ${PART[i][2]}`}${has ? '' : ' wait'}`, disabled: !has, 'aria-pressed': has ? String(!off.has(i)) : null,

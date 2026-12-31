@@ -1,5 +1,5 @@
-import { h, header, button, icon, hush } from './ui.js';
-import { state, save, reset, kid } from './store.js';
+import { h, header, tabs, button, icon, hush } from './ui.js';
+import { state, save, reset, kid, pick, lastPick, profiles } from './store.js';
 import { audio, latencyMs, loadPiano } from './audio.js';
 import { pianoScreen, drumScreen } from './piano.js';
 import { earScreen } from './ear.js';
@@ -7,29 +7,16 @@ import { rhythmScreen } from './rhythm.js';
 import { readingScreen } from './reading.js';
 import { singingScreen } from './singing.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
-import { stage, stopBand, costumeOwner } from './band.js';
+import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
-import { awardsScreen, game, missions, week, STEP, RANKS } from './rewards.js';
+import { awardsScreen, game, missions, members, MEMBERS } from './rewards.js';
+import { frontScreen, profileScreen, face } from './profiles.js';
 import { calibrationPanel } from './calibration.js';
 import { VERSION } from './version.js';
 
 const app = document.getElementById('app');
 let leave = null;
 let installPrompt = null;
-
-function setMode(mode) {
-  save({ mode });
-  if (location.hash && location.hash !== '#') location.hash = ''; else route();
-}
-
-function welcome(root) {
-  root.append(h('div', { class: 'welcome' },
-    h('h1', {}, 'École de musique'),
-    h('p', { class: 'lead' }, 'Qui joue aujourd’hui ?'),
-    h('div', { class: 'modes' },
-      h('button', { type: 'button', class: 'mode kid', onclick: () => setMode('enfant') }, h('strong', {}, 'Enfant'), h('span', {}, 'De 6 à 11 ans. Couleurs, voix et mini-jeux.')),
-      h('button', { type: 'button', class: 'mode adult', onclick: () => setMode('adulte') }, h('strong', {}, 'Adulte'), h('span', {}, 'Notation, intervalles, accords et mesure précise.')))));
-}
 
 const TILES = [
   ['piano', 'Piano', 'piano', 'Jeu libre ou guidé'],
@@ -41,59 +28,35 @@ const TILES = [
 ];
 const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro' };
 
-function home(root) {
+function practice(root) {
   const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
-  root.append(h('div', { class: 'home' },
-    h('header', { class: 'top' },
-      h('h1', {}, 'École de musique'),
-      h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
-    h('div', { class: 'switch', role: 'group', 'aria-label': 'Mode' }, ['enfant', 'adulte'].map((m) =>
-      h('button', { type: 'button', 'aria-pressed': String(state.mode === m), onclick: () => setMode(m) }, m === 'enfant' ? 'Enfant' : 'Adulte'))),
-    h('div', { class: 'today' }, h('div', {}, stage(), level()), h('div', {}, missionList(), !kid() && weekRow())),
-    h('h2', {}, kid() ? 'Je m’entraîne' : 'S’entraîner'),
-    h('nav', { class: 'tiles' }, lessonTile(), TILES.map(([id, nom, ic, txt]) => {
+  root.append(header(kid() ? 'Je m’entraîne' : 'S’entraîner', null),
+    h('div', { class: 'home' }, h('nav', { class: 'tiles' }, TILES.map(([id, nom, ic, txt]) => {
       const n = count(id);
       return h('a', { class: `tile t-${id}`, href: `#${id}` }, icon(ic), h('strong', {}, nom), h('span', {}, kid() ? KID_TEXT[id] : txt),
         n > 0 && h('em', { 'aria-label': `${n} étoiles gagnées` }, icon('star', 'on'), n));
-    })),
-    h('a', { class: 'btn quiet', href: '#badges', style: 'text-decoration:none' }, icon('medal'), kid() ? 'Mes médailles' : 'Badges et records'),
-    installPrompt && button('Installer l’application', install, { kind: 'main install' }),
-    h('p', { class: 'version' }, `v${VERSION}`)));
-  return stopBand;
+    }))), tabs('jouer'));
 }
 
-function level() {
+// L'accueil d'un profil : le morceau, la prochaine leçon, les missions.
+function home(root) {
+  const { next, done, total } = lessonProgress();
   const { pts } = game();
-  const step = STEP[state.mode];
-  const n = Math.floor(pts / step);
-  const left = step - (pts % step);
-  const top = kid() ? !costumeOwner() : n >= RANKS.length - 1;
-  return h('div', { class: 'lvl' },
-    h('strong', {}, kid() ? `${pts} étoile${pts > 1 ? 's' : ''}` : `Niveau ${Math.min(n + 1, RANKS.length)}, ${RANKS[Math.min(n, RANKS.length - 1)]}`),
-    h('span', { class: 'note' }, top ? (kid() ? 'Tous les costumes sont gagnés !' : `${pts} points`) : kid() ? `Encore ${left} pour le costume ${costumeOwner()}` : `${left} points avant ${RANKS[n + 1]}`),
-    h('div', { class: 'meter' }, h('b', { style: `width:${top ? 100 : ((pts % step) / step) * 100}%` })));
-}
-
-function missionList() {
-  const { next } = lessonProgress();
-  return h('section', { class: 'missions' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'),
-    missions(!!next).map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons') },
-      h('i', {}, m.done && icon('check')), h('span', {}, m.text), h('em', {}, m.done ? 'Fait' : m.gain))));
-}
-
-function weekRow() {
-  const { days, now, goal } = week();
-  const n = days.filter(Boolean).length;
-  return h('section', {}, h('div', { class: 'row' }, h('strong', { class: 'grow' }, 'Cette semaine'), h('span', { class: 'note' }, `${n} jour${n > 1 ? 's' : ''} sur ${goal} visés`)),
-    h('div', { class: 'week', role: 'img', 'aria-label': `${n} jours d’entraînement cette semaine` }, days.map((d, i) => h('div', { class: `${d ? 'on' : ''}${i === now ? ' now' : ''}` }, h('b'), 'LMMJVSD'[i]))));
-}
-
-// La prochaine leçon est toujours à un geste de l'accueil.
-function lessonTile() {
-  const { done, total, next } = lessonProgress();
-  return h('a', { class: 'tile t-lecons', href: next ? `#lecons/${next.id}` : '#lecons' }, icon('book'),
-    h('span', { class: 'txt' }, h('strong', {}, next ? next.titre : 'Leçons'), h('span', {}, next ? (kid() ? 'Ta prochaine leçon' : 'Prochaine leçon, 2 minutes') : 'Toutes les leçons sont terminées')),
-    h('em', { 'aria-label': `${done} leçons terminées sur ${total}` }, `${done}/${total}`));
+  const list = missions(!!next);
+  const more = members() < MEMBERS[state.mode];
+  const gain = kid() ? (more ? 'un musicien à gagner' : 'des étoiles à gagner') : more ? 'une piste à gagner' : '60 points à gagner';
+  root.append(h('div', { class: 'home first' },
+    h('header', { class: 'hometop' },
+      h('a', { class: 'me', href: '#joueurs', 'aria-label': `${state.nom}, changer de joueur` }, face(state, 's'), h('span', {}, state.nom, h('small', {}, 'Changer de joueur'))),
+      h('strong', { class: 'score' }, `${pts} ${kid() ? `étoile${pts > 1 ? 's' : ''}` : 'points'}`),
+      h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
+    h('div', { class: 'today' }, stage(), h('div', {},
+      h('a', { class: 'next1', href: next ? `#lecons/${next.id}` : '#lecons' }, h('strong', {}, next ? next.titre : 'Toutes les leçons sont terminées'),
+        h('span', {}, next ? `${kid() ? 'Ta prochaine leçon' : `Leçon ${done + 1} sur ${total}, 2 minutes`} : ${gain}` : 'Choisir une leçon à revoir'), icon('next')),
+      h('section', { class: 'missions' }, h('div', { class: 'head3' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'), h('span', { class: 'note' }, `${list.filter((m) => m.done).length} sur 3`)),
+        h('div', { class: 'tri' }, list.map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons'), 'aria-label': `${m.text}${m.done ? ', fait' : ''}` }, h('i', {}, m.done && icon('check')), m.text)))))),
+    h('p', { class: 'version' }, `v${VERSION}`)), tabs(''));
+  return stopBand;
 }
 
 async function install() {
@@ -110,7 +73,7 @@ function settings(root) {
   const calib = h('span', {}, calibText());
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  root.append(header('Réglages'), h('div', { class: 'settings' },
+  root.append(header('Réglages', '#'), h('div', { class: 'settings' },
     h('section', {}, h('h2', {}, 'Nom des notes'),
       h('div', { class: 'switch' }, [['do', 'do ré mi'], ['en', 'C D E']].map(([v, l]) =>
         h('button', { type: 'button', 'aria-pressed': String(state.names === v), onclick: () => { save({ names: v }); route(); } }, l)))),
@@ -123,8 +86,11 @@ function settings(root) {
           setTimeout(() => { lat.textContent = `${latencyMs()} ms`; }, 600);
           zone.replaceChildren(calibrationPanel(() => { zone.replaceChildren(); calib.textContent = calibText(); lat.textContent = `${latencyMs()} ms`; }));
         }, { kind: 'main small' })), zone),
-    h('section', {}, h('h2', {}, 'Mode enfant'),
+    kid() && h('section', {}, h('h2', {}, 'Consignes'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: state.voice, onchange: (e) => save({ voice: e.target.checked }) }), 'Lire les consignes à voix haute')),
+    h('section', {}, h('h2', {}, 'Profil'),
+      h('p', {}, `${state.nom}, mode ${state.mode}.`),
+      h('a', { class: 'btn small', href: `#profil/${state.id}`, style: 'text-decoration:none' }, 'Modifier le profil')),
     h('section', {}, h('h2', {}, 'Installation'),
       h('p', {}, standalone ? 'L’application est installée.' : ios
         ? 'Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».'
@@ -136,25 +102,26 @@ function settings(root) {
 }
 function eraseButton() {
   let armed = false;
-  const b = button('Effacer la progression', () => {
+  const b = button(`Effacer la progression de ${state.nom}`, () => {
     if (!armed) { armed = true; b.lastChild.textContent = 'Confirmer l’effacement'; return; }
     reset(); route();
   }, { kind: 'quiet small' });
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
 
 function route() {
   leave?.();
   leave = null;
   hush();
-  const [id, arg] = location.hash.slice(1).split('/');
-  document.body.className = `${state.mode || 'none'} s-${id || 'accueil'}`;
+  let [id, arg] = location.hash.slice(1).split('/');
+  if (!state.id && id !== 'profil') id = 'joueurs';
+  if (id === 'joueurs') document.querySelector('.toast')?.remove();
+  document.body.className = `${id === 'joueurs' ? 'none' : state.mode || 'none'} s-${id || 'accueil'}`;
   app.replaceChildren();
   window.scrollTo(0, 0);
-  const screen = !state.mode ? welcome : SCREENS[id] || home;
-  leave = screen(app, arg) || null;
+  leave = (SCREENS[id] || home)(app, arg) || null;
 }
 
 window.addEventListener('hashchange', route);
@@ -165,6 +132,8 @@ window.addEventListener('pointerdown', () => { audio(); loadPiano(); }, { once: 
 window.addEventListener('pointerup', () => audio(), { capture: true });
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboard, .pads, .tap, .stairs')) e.preventDefault(); });
 
+// Au lancement, on demande qui joue. Un rechargement ou un lien direct ne repose pas la question.
+if (!pick(lastPick()) && profiles().length === 1 && location.hash.length > 1) pick(profiles()[0].id);
 route();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

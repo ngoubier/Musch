@@ -1,10 +1,10 @@
 // Règles du jeu : points, missions du jour, badges, records. Rien ne se perd jamais.
-import { h, header } from './ui.js';
+import { h, header, tabs } from './ui.js';
 import { state, save, kid, starsFor, onResult } from './store.js';
 
 export const STEP = { enfant: 50, adulte: 200 };
 export const MEMBERS = { enfant: 10, adulte: 11 }; // un par leçon, jusqu'au complet
-export const RANKS = ['Débutant', 'Apprenti', 'Choriste', 'Accompagnateur', 'Soliste', 'Arrangeur', 'Chef d’orchestre'];
+const RANKS = ['Débutant', 'Apprenti', 'Choriste', 'Accompagnateur', 'Soliste', 'Arrangeur', 'Chef d’orchestre'];
 const WEEK_GOAL = 4;
 
 const blank = () => ({ pts: 0, jours: {}, joue: {}, records: {}, vus: [], bonus: '' });
@@ -20,23 +20,22 @@ export const members = () => Math.min(MEMBERS[state.mode], lessonsDone());
 
 /* ---------- Missions ---------- */
 const PRACTICE = {
-  enfant: [['oreille', 'Joue à un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson au piano'], ['lecture', 'Lis des notes']],
-  adulte: [['oreille', 'Un exercice d’oreille'], ['rythme', 'Un exercice de rythme'], ['lecture', 'Un exercice de lecture'], ['piano', 'Un morceau au piano']],
+  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes']],
+  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau']],
 };
 export function missions(next = true) {
   const list = PRACTICE[state.mode];
   const now = new Date();
   const [id, text] = list[Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5) % list.length];
   const done = game().jours[today()] || {};
-  const more = lessonsDone() < MEMBERS[state.mode];
   return [
-    { id, text, href: `#${id}`, gain: kid() ? '+ étoiles' : '+ points' },
-    { id: 'lecons', text: next ? (kid() ? 'Termine une leçon' : 'Terminer une leçon') : kid() ? 'Refais une leçon' : 'Revoir une leçon', gain: more ? (kid() ? '+ 1 musicien' : '+ 1 piste') : kid() ? '+ étoiles' : '+ points' },
-    { id: 'defi', text: kid() ? 'Joue au défi des notes' : 'Défi du jour : 45 secondes', href: '#defi', gain: kid() ? '+ étoiles' : '+ points' },
+    { id, text, href: `#${id}` },
+    { id: 'lecons', text: next ? 'Une leçon' : 'Revoir une leçon' },
+    { id: 'defi', text: kid() ? 'Le défi' : 'Défi, 45 s', href: '#defi' },
   ].map((m) => ({ ...m, done: !!done[m.id] }));
 }
 
-export function week() {
+function week() {
   const d = new Date();
   const now = (d.getDay() + 6) % 7;
   const days = Array.from({ length: 7 }, (_, i) => key(new Date(d.getFullYear(), d.getMonth(), d.getDate() - now + i)));
@@ -113,13 +112,32 @@ function toast(lines) {
   timer = setTimeout(() => t.remove(), 2200 + lines.length * 900);
 }
 
+function level() {
+  const { pts } = game();
+  const step = STEP[state.mode];
+  const n = Math.floor(pts / step);
+  const left = step - (pts % step);
+  const top = n >= (kid() ? MEMBERS.enfant : RANKS.length - 1);
+  return h('div', { class: 'lvl' },
+    h('strong', {}, kid() ? `${pts} étoile${pts > 1 ? 's' : ''}` : `Niveau ${Math.min(n + 1, RANKS.length)}, ${RANKS[Math.min(n, RANKS.length - 1)]}`),
+    h('span', { class: 'note' }, top ? (kid() ? 'Tous les costumes sont gagnés !' : `${pts} points`) : kid() ? `Encore ${left} pour le prochain costume` : `${left} points avant ${RANKS[n + 1]}`),
+    h('div', { class: 'meter' }, h('b', { style: `width:${top ? 100 : ((pts % step) / step) * 100}%` })));
+}
+function weekRow() {
+  const { days, now, goal } = week();
+  const n = days.filter(Boolean).length;
+  return h('section', {}, h('div', { class: 'row' }, h('strong', { class: 'grow' }, 'Cette semaine'), h('span', { class: 'note' }, `${n} jour${n > 1 ? 's' : ''} sur ${goal} visés`)),
+    h('div', { class: 'week', role: 'img', 'aria-label': `${n} jours d’entraînement cette semaine` }, days.map((d, i) => h('div', { class: `${d ? 'on' : ''}${i === now ? ' now' : ''}` }, h('b'), 'LMMJVSD'[i]))));
+}
+
 export function awardsScreen(root) {
   const g = game();
   const kept = Object.entries(RECORDS).filter(([k]) => g.records[k] !== undefined);
-  root.append(header(kid() ? 'Mes médailles' : 'Badges et records'), h('div', { class: 'game' },
+  root.append(header(kid() ? 'Mes médailles' : 'Badges et records', null), h('div', { class: 'game' },
+    level(), !kid() && weekRow(),
     h('p', { class: 'lead' }, kid() ? 'Une médaille pour chaque chose que tu sais faire.' : 'Chaque badge correspond à une compétence mesurée, pas à du temps passé.'),
     h('div', { class: 'badges' }, BADGES[state.mode].map(([nom, desc, c, won]) => { const ok = won(); return h('div', { class: `badge ${ok ? `got ${c}` : ''}` }, h('strong', {}, nom), h('span', {}, `${ok ? 'Gagné. ' : ''}${desc}`)); })),
     !kid() && h('h2', {}, 'Vos records'),
     !kid() && (kept.length ? h('div', { class: 'facts' }, kept.map(([k, [nom, unit]]) => h('p', {}, h('strong', {}, nom), h('span', {}, unit(g.records[k])))))
-      : h('p', { class: 'note' }, 'Ils apparaîtront après vos premiers exercices.'))));
+      : h('p', { class: 'note' }, 'Ils apparaîtront après vos premiers exercices.'))), tabs('badges'));
 }

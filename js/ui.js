@@ -36,6 +36,8 @@ const PATHS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3M8.500 21h7"/>',
   medal: '<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3h4l2 4 2-4h4l-3 7"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
 };
 export const icon = (name, cls = '') =>
@@ -48,11 +50,17 @@ export const stars = (n) =>
 export const button = (label, onclick, { kind = '', ic = null, ...rest } = {}) =>
   h('button', { type: 'button', class: `btn ${kind}`, onclick, ...rest }, ic && icon(ic), h('span', {}, label));
 
-export const header = (title, back = '#') =>
-  h('header', { class: 'bar' },
-    h('a', { class: 'iconbtn', href: back, 'aria-label': 'Retour' }, icon('back')),
+// back vaut null sur les quatre écrans des onglets.
+export const header = (title, back = '#jouer') =>
+  h('header', { class: `bar${back === null ? ' tabbar' : ''}` },
+    back !== null && h('a', { class: 'iconbtn', href: back, 'aria-label': 'Retour' }, icon('back')),
     h('h1', {}, title),
     h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear')));
+
+export const tabs = (active) =>
+  h('nav', { class: 'tabs', 'aria-label': 'Parties de l’application' },
+    [['', 'Accueil', 'home'], ['jouer', kid() ? 'Jouer' : 'S’entraîner', 'rhythm'], ['lecons', 'Leçons', 'book'], ['badges', kid() ? 'Médailles' : 'Badges', 'medal']].map(([id, nom, ic]) =>
+      h('a', { href: `#${id}`, 'aria-current': id === active ? 'page' : null }, icon(ic), nom)));
 
 // Exercice -> leçon qui l'explique.
 const LESSON_OF = {

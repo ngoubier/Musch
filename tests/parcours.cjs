@@ -9,12 +9,12 @@ const U=`http://localhost:${srv.address().port}/Musch/`;const S=n=>path.join(__d
 let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
- async function ctx(w,h,mode){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:w<1000,deviceScaleFactor:1.5});const p=await c.newPage();p.on('pageerror',e=>ok(false,'erreur page '+e.message));p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log('  console',m.text())});await p.goto(U);if(mode){await p.click(`.mode.${mode}`)}return{c,p}}
+ async function ctx(w,h,mode){const c=await b.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:w<1000,deviceScaleFactor:1.5});const p=await c.newPage();p.on('pageerror',e=>ok(false,'erreur page '+e.message));p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log('  console',m.text())});await p.goto(U);if(mode){await p.click('.start');await p.fill('input','Camille');await p.click(`.field .switch button >> nth=${mode==='kid'?0:1}`);await p.click('.go');await p.waitForSelector('.stage')}return{c,p}}
  const over=async(p,n)=>{ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement '+n);ok(!/\b(false|undefined|null|NaN)\b/.test(await p.innerText('#app')),'textes propres '+n)};
  for(const [w,h,tag] of [[360,740,'tel'],[740,360,'tel-h'],[1280,800,'ordi']].filter(x=>run(x[2]))) for(const m of ['kid','adult']){
   const {c,p}=await ctx(w,h,m);const n=`${tag}-${m}`;
   await p.waitForTimeout(150);await p.screenshot({path:S(n+'-accueil')});await over(p,n+' accueil');
-  for(const s of ['piano','batterie','oreille','rythme','reglages']){await p.goto(U+'#'+s);await p.waitForTimeout(150);await over(p,n+' '+s);await p.screenshot({path:S(`${n}-${s}`)});}
+  for(const s of ['jouer','lecons','badges','joueurs','piano','batterie','oreille','rythme','reglages']){await p.goto(U+'#'+s);await p.waitForTimeout(150);await over(p,n+' '+s);await p.screenshot({path:S(`${n}-${s}`)});}
   // morceau
   await p.goto(U+'#piano');await p.waitForTimeout(600);await p.click('.song >> nth=1');await p.waitForTimeout(100);await p.screenshot({path:S(n+'-morceau')});
   let k=0;while(await p.$('.key.next')&&k++<60){await p.evaluate(()=>{const e=document.querySelector('.key.next');const r=e.getBoundingClientRect();const x=r.x+r.width/2,y=r.bottom-20;const o={bubbles:true,pointerId:1,clientX:x,clientY:y};document.elementFromPoint(x,y).dispatchEvent(new PointerEvent('pointerdown',o));document.dispatchEvent(new PointerEvent('pointerup',{...o}))})}
@@ -48,5 +48,5 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   await p.click('.end .main');await p.waitForSelector('.lane svg');await p.waitForSelector('.end',{timeout:40000});ok(await p.$('.end .stars[aria-label^="0"]'),m+' sans jouer = 0 étoile');
   await c.close();}
  // hors ligne
- if(run('hors-ligne')){const {c,p}=await ctx(390,844,'kid');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(1200);await c.setOffline(true);srv.close();srv.closeAllConnections();await p.reload();await p.click('.t-piano');await p.waitForTimeout(500);ok(await p.$('.key'),'hors ligne : écran piano');ok(await p.evaluate(async()=>(await fetch('samples/p60.mp3')).ok),'hors ligne : sons');await c.close();}
+ if(run('hors-ligne')){const {c,p}=await ctx(390,844,'kid');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(1200);await c.setOffline(true);srv.close();srv.closeAllConnections();await p.reload();await p.click('.tabs a >> nth=1');await p.click('.t-piano');await p.waitForTimeout(500);ok(await p.$('.key'),'hors ligne : écran piano');ok(await p.evaluate(async()=>(await fetch('samples/p60.mp3')).ok),'hors ligne : sons');await c.close();}
  await b.close();console.log('échecs',bad);process.exit(bad ? 1 : 0)})();

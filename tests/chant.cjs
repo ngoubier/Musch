@@ -59,7 +59,7 @@ const shot = (p, n) => p.screenshot({ path: path.join(__dirname, 'captures', `ch
     await shot(p, 'adulte-voix'); await p.click('.go');
     for (const m of [55, 60, 64]) { await p.evaluate((x) => sing(x), m); await p.waitForTimeout(650); }
     await p.click('.go'); await p.waitForSelector('.end'); await shot(p, 'adulte-voix-fin');
-    const r = await p.evaluate(() => JSON.parse(localStorage['ecole-de-musique:v1']).range); ok(r.lo === 45 && r.hi === 64, `voix mesurée ${JSON.stringify(r)}`);
+    const r = await p.evaluate(() => JSON.parse(localStorage['ecole-de-musique:v1']).profils[0].range); ok(r.lo === 45 && r.hi === 64, `voix mesurée ${JSON.stringify(r)}`);
   };
   for (const m of ['kid', 'adult'].filter((x) => !process.argv[2] || x === process.argv[2])) await Promise.all(jobs[m]());
   await b.close(); console.log('échecs', bad); process.exit(bad ? 1 : 0);

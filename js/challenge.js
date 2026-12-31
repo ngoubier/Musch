@@ -22,7 +22,7 @@ export function challengeScreen(root) {
   const d = new Date();
   const quiz = child ? KID : ADULT[Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % ADULT.length];
   const body = h('div', { class: 'game defi' });
-  root.append(header(child ? 'Défi des notes' : 'Défi du jour'), body);
+  root.append(header(child ? 'Défi des notes' : 'Défi du jour', '#'), body);
   loadPiano();
   let alive = true;
   let timers = [];

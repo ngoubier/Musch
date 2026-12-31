@@ -4,7 +4,7 @@ const PREFIX = 'ecole-de-musique-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/bricolage.woff2',
-  ...['app', 'audio', 'band', 'calibration', 'challenge', 'ear', 'lessons', 'notes', 'parts', 'piano', 'pitch', 'reading', 'rewards', 'rhythm', 'singing', 'store', 'ui', 'version'].map((f) => `js/${f}.js`),
+  ...['app', 'audio', 'band', 'calibration', 'challenge', 'ear', 'lessons', 'notes', 'parts', 'piano', 'pitch', 'profiles', 'reading', 'rewards', 'rhythm', 'singing', 'store', 'ui', 'version'].map((f) => `js/${f}.js`),
   ...[47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84].map((n) => `samples/p${n}.mp3`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];

@@ -1,5 +1,5 @@
 // Petites leçons : écouter, comprendre, essayer, trois questions, pratiquer.
-import { h, fill, header, button, icon, stars, speak, choiceGrid } from './ui.js';
+import { h, fill, header, tabs, button, icon, stars, speak, choiceGrid } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
 import { audioReady, playNote, playTone, playDrum, loadPiano, heardAt } from './audio.js';
@@ -488,12 +488,12 @@ export function lessonsScreen(root, arg) {
 
 function list(root) {
   const { next } = lessonProgress();
-  root.append(header('Leçons'), h('div', { class: 'game' },
+  root.append(header('Leçons', null), h('div', { class: 'game' },
     h('p', { class: 'lead' }, kid() ? 'Une petite leçon, puis on joue !' : 'Deux minutes de théorie, puis un exercice.'),
     h('div', { class: 'levels' }, program().flatMap(([m, ls]) => [h('div', { class: 'mod' }, m), ...ls.map((l) => {
       const n = starsFor(`lecons/${l.id}`);
       return h('a', { class: 'level', href: `#lecons/${l.id}`, style: 'text-decoration:none' }, h('strong', {}, l.titre), h('span', {}, n ? 'Terminée' : 'Leçon et exercice'), l === next ? h('em', {}, 'À suivre') : stars(n));
-    })]))));
+    })]))), tabs('lecons'));
 }
 
 function open(root, lesson) {

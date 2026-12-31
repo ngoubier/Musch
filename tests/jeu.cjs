@@ -15,9 +15,9 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
     await p.goto(U);
     const ids = await p.evaluate(async (m) => (await import('./js/lessons.js')).LESSONS[m].flatMap(([, l]) => l.map((x) => x.id)), mode);
     // Une progression d'avant la version 0.5.0 : pas de champ « jeu ».
-    await p.evaluate(({ KEY, mode, ids, pts }) => { const s = { mode, voice: false, calibrated: true, best: Object.fromEntries(ids.map((i) => [`${mode}/lecons/${i}`, 3])) }; if (pts) s.jeu = { [mode]: { pts, jours: {}, joue: {}, records: {}, vus: [], bonus: '' } }; localStorage[KEY] = JSON.stringify(s); }, { KEY, mode, ids: ids.slice(0, lessons), pts });
+    await p.evaluate(({ KEY, mode, ids, pts }) => { const s = { mode, voice: false, calibrated: true, best: Object.fromEntries(ids.map((i) => [`${mode}/lecons/${i}`, 3])) }; if (pts) s.jeu = { [mode]: { pts, jours: {}, joue: {}, records: {}, vus: [], bonus: '' } }; localStorage[KEY] = JSON.stringify(s); sessionStorage.joueur = mode; }, { KEY, mode, ids: ids.slice(0, lessons), pts });
     await p.reload(); await p.waitForSelector('.stage');
-    const st = () => p.evaluate((K) => JSON.parse(localStorage[K]).jeu, KEY).then((j) => j[mode]);
+    const st = () => p.evaluate((K) => JSON.parse(localStorage[K]).profils[0].jeu, KEY).then((j) => j[mode]);
     const total = kid ? 10 : 11, item = kid ? '.mus' : '.laneb';
     const clean = async (w) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !/\b(undefined|null|NaN|false)\b|=>/.test(document.body.innerText)), `${n} écran propre ${w}`);
     const shot = (w) => p.screenshot({ path: path.join(__dirname, 'captures', `jeu-${mode}-${tag}-${w}.png`), fullPage: true });

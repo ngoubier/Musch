@@ -14,7 +14,7 @@ export const SONGS = [
 // Touches de l'ordinateur, par position physique (AZERTY comme QWERTY).
 const CODES = ['KeyA', 'KeyW', 'KeyS', 'KeyE', 'KeyD', 'KeyF', 'KeyT', 'KeyG', 'KeyY', 'KeyH', 'KeyU', 'KeyJ', 'KeyK', 'KeyO', 'KeyL', 'KeyP', 'Semicolon'];
 
-export function pianoScreen(root) {
+export function pianoScreen(root, arg) {
   let octave = 0;
   let sustain = false;
   let song = null;
@@ -208,7 +208,8 @@ export function pianoScreen(root) {
   loadPiano();
   menu();
   build();
-  if (kid()) speak('Joue ce que tu veux, ou choisis une chanson.');
+  const wanted = SONGS.find((s) => s.id === arg);
+  if (wanted) open(wanted); else if (kid()) speak('Joue ce que tu veux, ou choisis une chanson.');
 
   return () => {
     stopDemo?.();

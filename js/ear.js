@@ -1,4 +1,4 @@
-import { h, header, button, icon, stars, speak } from './ui.js';
+import { h, header, button, icon, stars, speak, reminder, choiceGrid } from './ui.js';
 import { kid, starsFor, recordStars, recordAnswer, errorWeight } from './store.js';
 import { noteName, noteClass } from './notes.js';
 import { audioReady, loadPiano, playNote, playDrum, now, wait } from './audio.js';
@@ -34,9 +34,24 @@ const melody = (id, childVersion) => ({
   gen: (c) => { const r = rnd(60, 70); const d = childVersion ? rnd(5, 10) : rnd(1, 3); return seq(r, c === 'up' ? r + d : r - d); },
 });
 
+// Deux sons à distinguer, mode enfant.
+const pair = (id, nom, desc, question, choices, gen) => ({ id, nom, desc, question, choices, gen });
+const INVERSIONS = { fond: [0, 4, 7], r1: [4, 7, 12], r2: [7, 12, 16] };
+const CADENCES = { parfaite: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [0, 4, 7, 12]], demi: [[0, 4, 7], [5, 9, 12], [2, 5, 9], [7, 11, 14]], rompue: [[0, 4, 7], [5, 9, 12], [7, 11, 14], [9, 12, 16]] };
+const SCALES = { maj: [0, 2, 4, 5, 7, 9, 11, 12], min: [0, 2, 3, 5, 7, 8, 10, 12] };
+
 const LEVELS = {
   enfant: [
     melody('monte', true),
+    pair('nuances', 'Fort ou doux ?', 'La même note, deux façons', 'Est-ce fort, ou est-ce doux ?',
+      [{ id: 'fort', label: 'Fort', c: 'n0' }, { id: 'doux', label: 'Doux', c: 'n9' }],
+      (c) => { const r = rnd(60, 69); return (t) => [0, 4, 7].forEach((s, i) => playNote(r + s, { when: t + i * 0.4, duration: 0.5, velocity: c === 'fort' ? 1 : 0.16 })); }),
+    pair('durees', 'Long ou court ?', 'Écoute quand le son s’arrête', 'Est-ce que le son est long, ou court ?',
+      [{ id: 'long', label: 'Long', c: 'n7' }, { id: 'court', label: 'Court', c: 'n2' }],
+      (c) => { const r = rnd(58, 67); return (t) => playNote(r, { when: t, duration: c === 'long' ? 2.2 : 0.18 }); }),
+    pair('humeur', 'Joyeux ou triste ?', 'Deux couleurs d’accord', 'Cet accord est plutôt joyeux, ou plutôt triste ?',
+      [{ id: 'joyeux', label: 'Joyeux', c: 'n4' }, { id: 'triste', label: 'Triste', c: 'n9' }],
+      (c) => chord(rnd(57, 64), c === 'joyeux' ? [0, 4, 7] : [0, 3, 7])),
     {
       id: 'timbres', nom: 'Qui joue ?', desc: 'Quatre sons à reconnaître', question: 'Quel instrument entends-tu ?',
       choices: [
@@ -59,11 +74,20 @@ const LEVELS = {
     interval('int1', [4, 7, 12], 'Tierce majeure (4 demi-tons), quinte (7), octave (12).'),
     interval('int2', [2, 3, 4, 5, 7, 9, 12], 'Sept intervalles, de la seconde à l’octave.'),
     chords('acc1', ['maj', 'min'], 'Seule la tierce change : 4 demi-tons en majeur, 3 en mineur.'),
+    pair('gammes', 'Gammes', 'Gamme majeure ou gamme mineure naturelle.', 'Quelle gamme entendez-vous ?',
+      [{ id: 'maj', label: 'Majeure' }, { id: 'min', label: 'Mineure' }],
+      (c) => { const r = rnd(55, 62); return (t) => SCALES[c].forEach((s, i) => playNote(r + s, { when: t + i * 0.3, duration: 0.4 })); }),
+    pair('renv', 'Renversements', 'Le même accord majeur, avec une basse différente.', 'Quelle position entendez-vous ?',
+      [{ id: 'fond', label: 'Position fondamentale' }, { id: 'r1', label: 'Premier renversement' }, { id: 'r2', label: 'Deuxième renversement' }],
+      (c) => { const r = rnd(52, 57); return (t) => { INVERSIONS[c].forEach((s) => playNote(r + s, { when: t, duration: 1.7, velocity: 0.6 })); INVERSIONS[c].forEach((s, i) => playNote(r + s, { when: t + 1.9 + i * 0.35, duration: 0.6, velocity: 0.6 })); }; }),
+    pair('cadences', 'Cadences', 'Comment la phrase se termine-t-elle ?', 'Quelle cadence entendez-vous ?',
+      [{ id: 'parfaite', label: 'Parfaite' }, { id: 'demi', label: 'Demi-cadence' }, { id: 'rompue', label: 'Rompue' }],
+      (c) => { const r = rnd(55, 59); return (t) => CADENCES[c].forEach((ch, i) => { const d = i === 3 ? 1.8 : 0.75; playNote(r + ch[0] - 12, { when: t + i * 0.8, duration: d, velocity: 0.6 }); ch.forEach((s) => playNote(r + s, { when: t + i * 0.8, duration: d, velocity: 0.45 })); }); }),
     chords('acc2', ['maj', 'min', 'dim', 'dom'], 'Avec l’accord diminué et la septième de dominante.'),
   ],
 };
 
-export function earScreen(root) {
+export function earScreen(root, arg) {
   let alive = true;
   let token = 0;
   const body = h('div', { class: 'game' });
@@ -139,12 +163,13 @@ export function earScreen(root) {
       body.replaceChildren(
         h('div', { class: 'dots', 'aria-label': `Question ${q + 1} sur ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < q ? 'past' : i === q ? 'cur' : '' }))),
         h('h2', {}, level.question), wave,
-        h('div', { class: `choices k${level.choices.length}` }, btns), info);
+        h('div', { class: choiceGrid(level.choices) }, btns), info, reminder(`oreille/${level.id}`) || '');
       const first = q === 0 ? speak(level.question) : Promise.resolve();
       first.then(() => { if (alive && my === token && !done) replay(); });
     });
   }
 
-  menu();
+  const wanted = LEVELS[kid() ? 'enfant' : 'adulte'].find((l) => l.id === arg);
+  if (wanted) start(wanted); else menu();
   return () => { alive = false; token++; };
 }

@@ -29,6 +29,8 @@ const PATHS = {
   cymbal: '<ellipse cx="12" cy="9" rx="9.500" ry="2.600"/><path d="M12 3v18M8 21h8"/>',
   clap: '<path d="M8 20c-3-2-4.500-5-3-8l3.500-6.500M12 21c4 0 7-2.500 7-6.500V7M8.500 11L12 5M12 12l2.500-5M16 12V7"/>',
   rhythm: '<ellipse cx="6.500" cy="17.500" rx="3" ry="2.300" fill="currentColor"/><ellipse cx="17" cy="16" rx="3" ry="2.300" fill="currentColor"/><path d="M9.300 17V5.500L19.800 4v12"/>',
+  book: '<path d="M12 6.500C10 4.800 7 4 3.500 4v14c3.500 0 6.500.800 8.500 2.500 2-1.700 5-2.500 8.500-2.500V4C17 4 14 4.800 12 6.500zM12 6.500v14"/>',
+  staff: '<path d="M3 6h18M3 10h18M3 14h18M3 18h18"/><ellipse cx="14" cy="14" rx="3" ry="2.300" fill="currentColor"/><path d="M16.800 13.500V4"/>',
   star: '<path d="M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/>',
   voice: '<path d="M4 10v4h3.500L13 18.500v-13L7.500 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
@@ -48,6 +50,20 @@ export const header = (title, back = '#') =>
     h('a', { class: 'iconbtn', href: back, 'aria-label': 'Retour' }, icon('back')),
     h('h1', {}, title),
     h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear')));
+
+// Exercice -> leçon qui l'explique.
+const LESSON_OF = {
+  'oreille/monte': 'grave-aigu', 'oreille/nuances': 'fort-doux', 'oreille/durees': 'long-court', 'oreille/humeur': 'joyeux-triste', 'oreille/couleurs': 'couleurs',
+  'rythme/pas': 'battement', 'rythme/cours': 'marche-cours', 'rythme/chut': 'silence',
+  'lecture/couleurs': 'couleurs', 'lecture/portee': 'portee',
+  'rythme/croches': 'pulsation', 'rythme/silences': 'figures', 'rythme/syncopes': 'syncope',
+  'lecture/cle': 'cle-de-sol', 'lecture/cle2': 'cle-de-sol', 'lecture/alterations': 'alterations',
+  'oreille/int1': 'intervalle', 'oreille/int2': 'intervalle', 'oreille/gammes': 'gamme-majeure',
+  'oreille/acc1': 'majeur-mineur', 'oreille/renv': 'renversements', 'oreille/cadences': 'cadence',
+};
+// Une seule colonne quand les réponses sont longues ou dessinées.
+export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 11))) ? ' col' : ''}`;
+export const reminder = (exo) => LESSON_OF[exo] && h('a', { class: 'btn quiet small rappel', href: `#lecons/${LESSON_OF[exo]}` }, kid() ? 'Revoir la leçon' : 'Rappel');
 
 /* Consignes parlées, en mode enfant. */
 export function speak(text) {

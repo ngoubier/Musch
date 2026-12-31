@@ -1,4 +1,4 @@
-import { h, fill, header, button, icon, stars, speak } from './ui.js';
+import { h, fill, header, button, icon, stars, speak, reminder } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
 import { audioReady, playDrum, schedule, now, heardAt } from './audio.js';
 import { calibrationPanel } from './calibration.js';
@@ -33,7 +33,7 @@ export function parseBar(text) {
 /* Notation sur une ligne ; X(0..4) donne l'abscisse d'un temps. */
 const W = 400;
 const X = (b) => 28 + b * 90;
-function notation(bar) {
+export function notation(bar) {
   let s = '';
   const y = 62;
   const head = (x, open) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="5.200" transform="rotate(-20 ${x} ${y})" ${open ? 'fill="none" stroke="currentColor" stroke-width="2.200"' : 'fill="currentColor"'}/>`;
@@ -56,9 +56,9 @@ function notation(bar) {
   }
   return s;
 }
-function blocks(bar) {
+export function blocks(bar) {
   return bar.cells.map((c) => (c.k === 'r'
-    ? `<text x="${X(c.at)}" y="52" text-anchor="middle" font-size="19" class="shh">chut</text>`
+    ? `<text x="${X(c.at) + 31}" y="52" text-anchor="middle" font-size="19" class="shh">chut</text>`
     : c.on.map((o, i) => {
       const w = ((c.on[i + 1] ?? c.len) - o) * 90 - 8;
       return `<rect x="${X(c.at + o) - 10}" y="24" width="${w}" height="42" rx="12" class="${w > 60 ? 'long' : 'short'}"/>`;
@@ -80,7 +80,7 @@ export function toleranceFor(onsets, beat, child) {
   return Math.min(child ? 0.2 : 0.13, 0.48 * Math.min(beat, ...gaps));
 }
 
-export function rhythmScreen(root) {
+export function rhythmScreen(root, arg) {
   let stopGame = null;
   const body = h('div', { class: 'game rhythm' });
   root.append(header(kid() ? 'Jeu de rythme' : 'Rythme'), body);
@@ -121,7 +121,7 @@ export function rhythmScreen(root) {
     const lane = h('div', { class: 'lane' });
     const pad = h('button', { type: 'button', class: 'tap', 'aria-label': 'Frapper' }, icon('hand'), h('span', {}, child ? 'Tape ici' : 'Frappez ici, ou barre d’espace'));
     const dots = h('div', { class: 'dots' }, pool.map(() => h('i')));
-    body.replaceChildren(dots, word, lane, pad, button('Arrêter', menu, { kind: 'quiet small' }));
+    body.replaceChildren(dots, word, lane, pad, h('div', { class: 'row center' }, button('Arrêter', menu, { kind: 'quiet small' }), reminder(`rythme/${level.id}`)));
     const kd = (e) => { if (e.code === 'Space' && !e.repeat) { e.preventDefault(); tap(e); } };
     window.addEventListener('keydown', kd);
     pad.addEventListener('pointerdown', (e) => { e.preventDefault(); tap(e); });
@@ -216,7 +216,8 @@ export function rhythmScreen(root) {
     }
   }
 
-  menu();
+  const wanted = LEVELS[kid() ? 'enfant' : 'adulte'].find((l) => l.id === arg);
+  if (wanted) begin(wanted, null); else menu();
   return () => stopGame?.();
 }
 

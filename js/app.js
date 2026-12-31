@@ -4,6 +4,8 @@ import { audio, latencyMs, loadPiano } from './audio.js';
 import { pianoScreen, drumScreen } from './piano.js';
 import { earScreen } from './ear.js';
 import { rhythmScreen } from './rhythm.js';
+import { readingScreen } from './reading.js';
+import { lessonsScreen, lessonProgress } from './lessons.js';
 import { calibrationPanel } from './calibration.js';
 import { VERSION } from './version.js';
 
@@ -30,8 +32,9 @@ const TILES = [
   ['batterie', 'Batterie', 'drum', 'Pads et métronome'],
   ['oreille', 'Oreille', 'ear', 'Reconnaître notes, intervalles et accords'],
   ['rythme', 'Rythme', 'rhythm', 'Écouter une mesure, puis la frapper'],
+  ['lecture', 'Lecture', 'staff', 'Lire les notes sur la portée'],
 ];
-const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil' };
+const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes' };
 
 function home(root) {
   const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
@@ -41,13 +44,21 @@ function home(root) {
       h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
     h('div', { class: 'switch', role: 'group', 'aria-label': 'Mode' }, ['enfant', 'adulte'].map((m) =>
       h('button', { type: 'button', 'aria-pressed': String(state.mode === m), onclick: () => setMode(m) }, m === 'enfant' ? 'Enfant' : 'Adulte'))),
-    h('nav', { class: 'tiles' }, TILES.map(([id, nom, ic, txt]) => {
+    h('nav', { class: 'tiles' }, lessonTile(), TILES.map(([id, nom, ic, txt]) => {
       const n = count(id);
       return h('a', { class: `tile t-${id}`, href: `#${id}` }, icon(ic), h('strong', {}, nom), h('span', {}, kid() ? KID_TEXT[id] : txt),
         n > 0 && h('em', { 'aria-label': `${n} étoiles gagnées` }, icon('star', 'on'), n));
     })),
     installPrompt && button('Installer l’application', install, { kind: 'main install' }),
     h('p', { class: 'version' }, `v${VERSION}`)));
+}
+
+// La prochaine leçon est toujours à un geste de l'accueil.
+function lessonTile() {
+  const { done, total, next } = lessonProgress();
+  return h('a', { class: 'tile t-lecons', href: next ? `#lecons/${next.id}` : '#lecons' }, icon('book'),
+    h('span', { class: 'txt' }, h('strong', {}, next ? next.titre : 'Leçons'), h('span', {}, next ? (kid() ? 'Ta prochaine leçon' : 'Prochaine leçon, 2 minutes') : 'Toutes les leçons sont terminées')),
+    h('em', { 'aria-label': `${done} leçons terminées sur ${total}` }, `${done}/${total}`));
 }
 
 async function install() {
@@ -97,18 +108,18 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, reglages: settings };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, lecons: lessonsScreen, reglages: settings };
 
 function route() {
   leave?.();
   leave = null;
   hush();
-  const id = location.hash.slice(1);
+  const [id, arg] = location.hash.slice(1).split('/');
   document.body.className = `${state.mode || 'none'} s-${id || 'accueil'}`;
   app.replaceChildren();
   window.scrollTo(0, 0);
   const screen = !state.mode ? welcome : SCREENS[id] || home;
-  leave = screen(app) || null;
+  leave = screen(app, arg) || null;
 }
 
 window.addEventListener('hashchange', route);
@@ -117,7 +128,7 @@ window.addEventListener('appinstalled', () => { installPrompt = null; if (!locat
 // Le premier geste débloque le son et prépare le piano.
 window.addEventListener('pointerdown', () => { audio(); loadPiano(); }, { once: true, capture: true });
 window.addEventListener('pointerup', () => audio(), { capture: true });
-document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboard, .pads, .tap')) e.preventDefault(); });
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboard, .pads, .tap, .stairs')) e.preventDefault(); });
 
 route();
 

@@ -1,0 +1,401 @@
+// Petites leçons : écouter, comprendre, essayer, trois questions, pratiquer.
+import { h, fill, header, button, icon, stars, speak, choiceGrid } from './ui.js';
+import { kid, state, starsFor, recordStars } from './store.js';
+import { noteName, noteClass } from './notes.js';
+import { audioReady, playNote, playDrum, loadPiano, heardAt } from './audio.js';
+import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf } from './parts.js';
+import { parseBar, notation, blocks, matchTap } from './rhythm.js';
+
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const drum = (name, d, v = 0.9) => [d, (t) => playDrum(name, t, v)];
+// Une ou plusieurs mesures à 4 temps, avec ou sans clic.
+function bars(texts, { bpm = 84, click = true, sound = 'snare', beats = 4 } = {}) {
+  const b = 60 / bpm;
+  return texts.flatMap((text, i) => {
+    const at = i * beats * b;
+    const e = text ? parseBar(text).onsets.map((o) => drum(sound, at + o * b, 0.8)) : [];
+    if (click) for (let k = 0; k < beats; k++) e.push(drum(k ? 'tick' : 'tock', at + k * b));
+    return e;
+  });
+}
+const score = (text) => h('div', { class: 'mini-score', html: `<svg viewBox="0 0 400 84" aria-hidden="true">${(kid() ? blocks : notation)(parseBar(text))}</svg>` });
+
+/* ---------- Étapes ---------- */
+// Chaque étape reçoit { box, go } et appelle go() quand on peut continuer.
+
+const listen = (title, text, items, after) => ({ box, go }) => {
+  const heard = new Set();
+  const said = h('p', { class: 'lead', role: 'status' });
+  fill(box, h('h2', {}, title), text && h('p', { class: 'lead' }, text),
+    h('div', { class: 'listenrow' }, items.map((it, i) => {
+      const b = h('button', { type: 'button', class: `card ${it.c || ''}${it.score ? ' wide' : ''}`, onclick: () => {
+        run(it.sound());
+        b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit', 'heard');
+        heard.add(i);
+        if (heard.size === items.length) { said.textContent = after || ''; go(); }
+      } }, it.art ? h('span', { html: it.art }) : icon('play'), it.score && score(it.score), h('span', {}, it.label));
+      return b;
+    })), said);
+  speak(title);
+};
+
+const facts = (title, text, rows, example) => ({ box, go }) => {
+  fill(box, h('h2', {}, title), text && h('p', { class: 'lead' }, text),
+    rows && h('div', { class: 'facts' }, rows.map(([a, b]) => h('p', {}, h('strong', {}, a), h('span', {}, b)))),
+    example && button(example.label, () => run(example.sound()), { ic: 'play' }));
+  speak(`${title} ${kid() ? text || '' : ''}`);
+  go();
+};
+
+const stairs = (title, text, midis, min = 5) => ({ box, go }) => {
+  let n = 0;
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text),
+    h('div', { class: 'stairs' }, midis.map((m, i) => {
+      const play = () => { playNote(m, { duration: 0.7 }); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); if (++n >= min) go(); };
+      const b = h('button', { type: 'button', class: `stair ${noteClass(m)}`, style: `height:${26 + i * (74 / (midis.length - 1))}%`,
+        onpointerdown: play, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } } }, noteName(m));
+      return b;
+    })), h('p', { class: 'note' }, `Joue au moins ${min} marches.`));
+  speak(`${title} ${text}`);
+};
+
+// Chercher une suite de touches. asks : [{ title, text, marks, target, ok, then }]
+const findKeys = (lo, hi, asks, wrong) => ({ box, go }) => {
+  let i = 0;
+  let locked = false;
+  const title = h('h2');
+  const text = h('p', { class: 'lead' });
+  const info = h('div', { class: 'feedback', role: 'status' });
+  const board = miniKeyboard(lo, hi, (m) => {
+    const a = asks[i];
+    if (locked || !a || a.marks?.includes(m)) return;
+    if (m !== a.target) { info.textContent = wrong ? wrong(m, a) : kid() ? 'Essaie encore !' : 'Cherchez encore.'; return; }
+    locked = true;
+    board.mark([...(a.marks || []), m]);
+    info.textContent = a.ok;
+    if (a.then) run(a.then().map(([d, f]) => [d + 0.5, f]));
+    setTimeout(() => { if (!box.isConnected) return; locked = false; i++; if (i < asks.length) show(); else go(); }, a.then ? 2200 : 900);
+  });
+  const show = () => { const a = asks[i]; title.textContent = a.title; text.textContent = a.text || ''; info.textContent = ''; board.mark(a.marks || []); speak(a.title); };
+  fill(box, title, text, board, info);
+  show();
+};
+
+const chordShapes = (title, text, shapes) => ({ box, go }) => {
+  const board = miniKeyboard(60, 77);
+  const rows = h('div', { class: 'facts' });
+  const btns = shapes.map((s, i) => button(s.label, () => { show(i); run(chordAt(s.midis)); if (i) go(); }, { kind: 'small' }));
+  const show = (i) => {
+    board.mark(shapes[i].midis);
+    btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', String(k === i)); });
+    fill(rows, ...shapes[i].facts.map(([a, b]) => h('p', {}, h('strong', {}, a), h('span', {}, b))));
+  };
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), board, h('div', { class: 'row' }, btns), rows);
+  show(0);
+  speak(title);
+};
+
+const readStaff = (title, text, notes) => ({ box, go }) => {
+  const seen = new Set();
+  const info = h('p', { class: 'lead', role: 'status' }, kid() ? 'Touche chaque note.' : 'Touchez chaque note pour l’entendre.');
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), staff(notes, { colored: kid() }),
+    h('div', { class: 'names', style: `--cols:${notes.length}` }, notes.map((n, i) => h('button', { type: 'button', class: `choice ${kid() ? noteClass(midiOf(n)) : ''}`, onclick: () => {
+      run([N(midiOf(n))]);
+      seen.add(i);
+      info.textContent = n.dit;
+      if (seen.size === notes.length) go();
+    } }, noteName(midiOf(n))))), info);
+  speak(`${title} ${text}`);
+};
+
+// Taper avec le clic : une mesure pour rien, puis deux mesures à jouer.
+const tapAlong = (title, text, bar, bpm) => ({ box, go }) => {
+  const beat = 60 / bpm;
+  const info = h('p', { class: 'lead', role: 'status' }, kid() ? 'Quatre clics pour te préparer, puis tape.' : 'Un compte de quatre clics, puis frappez deux mesures.');
+  const pad = h('button', { type: 'button', class: 'tap', 'aria-label': 'Frapper' }, icon('hand'), h('span', {}, 'Commencer'));
+  const label = pad.lastChild;
+  let expected = null;
+  let taken = [];
+  let taps = 0;
+  let ending = 0;
+  const hit = async (e) => {
+    e.preventDefault();
+    if (!expected) {
+      expected = [];
+      label.textContent = kid() ? 'Attends…' : 'Écoutez le compte';
+      await audioReady();
+      if (!box.isConnected) return;
+      const t0 = await run(bars([null, bar, bar], { bpm }));
+      expected = [1, 2].flatMap((k) => parseBar(bar).onsets.map((o) => t0 + (k * 4 + o) * beat));
+      taken = []; taps = 0;
+      setTimeout(() => { if (box.isConnected) label.textContent = kid() ? 'Tape !' : 'Frappez'; }, 3.6 * beat * 1000);
+      clearTimeout(ending);
+      ending = setTimeout(() => {
+        if (!box.isConnected) return;
+        const good = taken.filter((x) => x !== undefined).length;
+        info.textContent = kid() ? (good >= expected.length * 0.6 ? 'Bravo, tu tiens le rythme !' : 'C’est un bon début. Tu peux recommencer.')
+          : `${good} frappes calées sur ${expected.length}.${state.calibrated ? '' : ' Le retard du son n’est pas encore mesuré, cela viendra avec l’exercice.'}`;
+        expected = null;
+        label.textContent = 'Recommencer';
+        go();
+      }, 12.4 * beat * 1000 + 100);
+      return;
+    }
+    playDrum(kid() ? 'floor' : 'wood');
+    pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
+    if (!expected.length) return;
+    const t = heardAt(e.timeStamp || performance.now()) - state.offset;
+    const i = matchTap(expected, taken, t, Math.min(0.22, beat * 0.24));
+    taps++;
+    if (i >= 0) taken[i] = t - expected[i];
+  };
+  pad.addEventListener('pointerdown', hit);
+  pad.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) hit(e); });
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text),
+    h('div', { class: 'lane' }, score(bar)), pad, info);
+  speak(`${title} ${text}`);
+};
+
+// Trois questions. draw(q) renvoie { ans, sound?, view? } ; why explique chaque réponse.
+const quiz = (question, choices, draw, why, total = 3) => ({ box, go, result }) => {
+  let q = 0;
+  let good = 0;
+  const next = () => {
+    silence();
+    const { ans, sound, view } = draw(q);
+    const info = h('div', { class: 'feedback', role: 'status' });
+    const play = () => { run(sound()); again?.classList.remove('ping'); void again?.offsetWidth; again?.classList.add('ping'); };
+    const again = sound && h('button', { type: 'button', class: 'listen', 'aria-label': 'Réécouter', onclick: play }, icon('voice'));
+    const btns = choices.map((c) => h('button', { type: 'button', class: `choice ${c.c || ''}`, 'data-id': c.id, 'aria-label': c.score ? c.aria : null, onclick: (e) => {
+      const ok = c.id === ans;
+      if (ok) good++;
+      btns.forEach((b) => { b.disabled = true; if (b.dataset.id === ans) b.classList.add('right'); });
+      if (!ok) { e.currentTarget.classList.add('wrong'); if (sound) play(); }
+      const w = typeof why === 'function' ? why(ans, q) : why[ans];
+      fill(info, h('span', {}, `${ok ? (kid() ? 'Oui !' : 'Juste.') : 'Pas tout à fait.'} ${w || ''}`),
+        button(q < total - 1 ? 'Suivant' : 'Continuer', () => { q++; if (q < total) next(); else end(); }, { kind: 'main small' }));
+    } }, c.score ? score(c.score) : c.label));
+    fill(box, h('h2', {}, question), h('p', { class: 'note' }, `Question ${q + 1} sur ${total}`), again, view, h('div', { class: choiceGrid(choices) }, btns), info);
+    if (q === 0) speak(question).then(() => { if (sound && info.isConnected && !info.textContent) play(); }); else if (sound) play();
+  };
+  const end = () => {
+    result(good, total);
+    fill(box, h('div', { class: 'end' }, stars(good === total ? 3 : good >= total - 1 ? 2 : 1), h('h2', {}, `${good} sur ${total}`),
+      h('p', { class: 'lead' }, kid() ? (good === total ? 'Tu as tout compris !' : 'Bien ! On s’entraîne encore dans le jeu.') : good === total ? 'C’est acquis. Place à l’exercice.' : 'L’exercice vous fera retravailler ce point.')));
+    go();
+  };
+  next();
+};
+const C = (id, label, c) => ({ id, label, c });
+const from = (list) => (q) => list[q];
+
+/* ---------- Dessins ---------- */
+const OURS = '<svg viewBox="0 0 160 130"><g fill="#17324a"><circle cx="42" cy="34" r="18"/><circle cx="118" cy="34" r="18"/><ellipse cx="80" cy="72" rx="58" ry="52"/></g><ellipse cx="80" cy="90" rx="30" ry="23" fill="#fffdf6"/><ellipse cx="80" cy="78" rx="10" ry="7" fill="#17324a"/><circle cx="58" cy="58" r="6" fill="#fff"/><circle cx="102" cy="58" r="6" fill="#fff"/><path d="M80 84v10M68 98q12 9 24 0" stroke="#17324a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+const OISEAU = '<svg viewBox="0 0 160 130"><path d="M52 66L18 48l4 34z" fill="#17324a"/><ellipse cx="82" cy="66" rx="36" ry="30" fill="#17324a"/><path d="M52 62q18-26 40 4-20 20-40-4" fill="#e5484d"/><path d="M114 52l32 6-32 12z" fill="#b34b00"/><circle cx="98" cy="54" r="8" fill="#fff"/><circle cx="100" cy="54" r="4" fill="#17324a"/><path d="M76 96v18M90 96v18" stroke="#17324a" stroke-width="5" stroke-linecap="round"/></svg>';
+const rond = (r) => `<svg viewBox="0 0 160 130"><circle cx="80" cy="65" r="${r}" fill="#17324a"/><circle cx="80" cy="65" r="${r * 0.55}" fill="#fffdf6"/></svg>`;
+const trait = (w) => `<svg viewBox="0 0 160 130"><rect x="${80 - w / 2}" y="51" width="${w}" height="28" rx="14" fill="#17324a"/></svg>`;
+const visage = (gai) => `<svg viewBox="0 0 160 130"><circle cx="80" cy="65" r="54" fill="#17324a"/><circle cx="61" cy="54" r="7" fill="#fff"/><circle cx="99" cy="54" r="7" fill="#fff"/><path d="M56 ${gai ? 78 : 92}q24 ${gai ? 24 : -24} 48 0" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`;
+const coeur = (dur) => { const b = 60 / 72; return Array.from({ length: 8 }, (_, i) => drum('kick', i * b + (dur ? 0 : [0, 0.25, -0.2, 0.3, 0, -0.28, 0.2, 0.1][i]) + 0.1)); };
+
+const MAJ = [0, 4, 7];
+const MIN = [0, 3, 7];
+const on = (r, steps) => steps.map((s) => r + s);
+const demi = (n) => `${n} demi-ton${n > 1 ? 's' : ''}`;
+const position = { fond: 'La fondamentale est à la basse.', r1: 'La tierce est à la basse.', r2: 'La quinte est à la basse.' };
+const PROGRESSIONS = { parfaite: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67, 72]], demi: [[60, 64, 67], [65, 69, 72], [62, 65, 69], [67, 71, 74]], rompue: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [69, 72, 76]] };
+const progression = (k, up = 0) => PROGRESSIONS[k].flatMap((c, i) => [N(c[0] - 12 + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.6), ...c.map((m) => N(m + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.45))]);
+
+/* ---------- Programme ---------- */
+const KID = [
+  ['Bases du son', [
+    { id: 'grave-aigu', titre: 'Grave et aigu', exo: '#oreille/monte', steps: [
+      listen('Touche les deux animaux. Écoute bien !', '', [
+        { label: 'L’ours', c: 'n9', art: OURS, sound: () => melody([43, 41, 43], 0.4) }, { label: 'L’oiseau', c: 'n4', art: OISEAU, sound: () => melody([79, 83, 79], 0.4) }],
+      'L’ours a une voix grave. L’oiseau a une voix aiguë.'),
+      stairs('Monte et descends l’escalier.', 'En haut, le son est aigu. En bas, il est grave.', [60, 62, 64, 65, 67, 69, 71, 72]),
+      quiz('Qui chante ?', [C('g', 'L’ours', 'n9'), C('a', 'L’oiseau', 'n4')], (q) => { const ans = 'aga'[q]; return { ans, sound: () => melody(ans === 'a' ? [76 + q, 76 + q] : [44, 44]) }; }, { g: 'Ce son est grave.', a: 'Ce son est aigu.' }),
+    ], retenir: 'Grave, c’est en bas, comme l’ours. Aigu, c’est en haut, comme l’oiseau.' },
+    { id: 'fort-doux', titre: 'Fort et doux', exo: '#oreille/nuances', steps: [
+      listen('Touche les deux ronds.', '', [
+        { label: 'Fort', c: 'n0', art: rond(52), sound: () => [N(60, 0, 0.6, 1), N(64, 0.4, 0.6, 1), N(67, 0.8, 0.8, 1)] }, { label: 'Doux', c: 'n9', art: rond(18), sound: () => [N(60, 0, 0.6, 0.16), N(64, 0.4, 0.6, 0.16), N(67, 0.8, 0.8, 0.16)] }],
+      'Ce sont les mêmes notes. Seule la force change.'),
+      facts('En musique, on l’écrit avec deux lettres.', 'La lettre f veut dire fort. La lettre p veut dire doux.', [['f', 'forte, fort'], ['p', 'piano, doux']], { label: 'Du plus doux au plus fort', sound: () => [0.12, 0.25, 0.45, 0.7, 1].map((v, i) => N(64, i * 0.5, 0.45, v)) }),
+      quiz('Fort ou doux ?', [C('f', 'Fort', 'n0'), C('p', 'Doux', 'n9')], (q) => { const ans = 'pfp'[q]; return { ans, sound: () => [N(62 + q, 0, 0.5, ans === 'f' ? 1 : 0.16), N(65 + q, 0.4, 0.7, ans === 'f' ? 1 : 0.16)] }; }, { f: 'C’était fort.', p: 'C’était doux.' }),
+    ], retenir: 'Une même note peut être forte ou douce.' },
+    { id: 'long-court', titre: 'Long et court', exo: '#oreille/durees', steps: [
+      listen('Touche les deux traits.', '', [
+        { label: 'Long', c: 'n7', art: trait(140), sound: () => [N(60, 0, 2.2)] }, { label: 'Court', c: 'n2', art: trait(34), sound: () => [N(60, 0, 0.16)] }],
+      'Un son peut durer longtemps, ou s’arrêter tout de suite.'),
+      quiz('Long ou court ?', [C('l', 'Long', 'n7'), C('c', 'Court', 'n2')], (q) => { const ans = 'clc'[q]; return { ans, sound: () => [N(62 + q * 2, 0, ans === 'l' ? 2.2 : 0.16)] }; }, { l: 'Le son a duré longtemps.', c: 'Le son s’est vite arrêté.' }),
+    ], retenir: 'Long ou court : c’est la durée du son.' }]],
+  ['Rythme', [
+    { id: 'battement', titre: 'Le battement du cœur', exo: '#rythme/pas', steps: [
+      listen('Écoute ces deux tambours.', '', [{ label: 'Régulier', c: 'n7', sound: () => coeur(true) }, { label: 'En désordre', c: 'n0', sound: () => coeur(false) }],
+        'Le premier bat comme ton cœur : toujours pareil. C’est la pulsation.'),
+      tapAlong('Tape avec le tambour.', 'Un coup à chaque battement.', 'q q q q', 76),
+      quiz('C’est régulier, ou en désordre ?', [C('r', 'Régulier', 'n7'), C('d', 'En désordre', 'n0')], (q) => { const ans = 'drd'[q]; return { ans, sound: () => coeur(ans === 'r') }; }, { r: 'Tous les coups sont bien espacés.', d: 'Les coups sont mal rangés.' }),
+    ], retenir: 'La pulsation, c’est le cœur de la musique.' },
+    { id: 'marche-cours', titre: 'Je marche, je cours', exo: '#rythme/cours', steps: [
+      listen('Écoute la différence.', '', [{ label: 'Je marche', c: 'n7', score: 'q q q q', sound: () => bars(['q q q q'], { bpm: 76 }) }, { label: 'Je cours', c: 'n2', score: 'ee ee ee ee', sound: () => bars(['ee ee ee ee'], { bpm: 76 }) }],
+        'Quand je cours, je fais deux pas pendant un battement.'),
+      tapAlong('Marche, puis cours.', 'Les petits blocs vont deux fois plus vite.', 'q q ee q', 72),
+      quiz('Quel dessin entends-tu ?', [{ id: 'a', score: 'q q q q', aria: 'Quatre grands blocs' }, { id: 'b', score: 'q q ee ee', aria: 'Deux grands blocs, puis quatre petits' }], (q) => { const ans = 'bab'[q]; return { ans, sound: () => bars([ans === 'a' ? 'q q q q' : 'q q ee ee'], { bpm: 76 }) }; }, { a: 'On marchait tout le temps.', b: 'On courait à la fin.' }),
+    ], retenir: 'Grand bloc : je marche. Deux petits blocs : je cours.' },
+    { id: 'silence', titre: 'Le silence, ça se joue', exo: '#rythme/chut', steps: [
+      listen('Écoute bien le trou.', '', [{ label: 'Sans silence', c: 'n7', score: 'q q q q', sound: () => bars(['q q q q'], { bpm: 76 }) }, { label: 'Avec un silence', c: 'n9', score: 'q q r q', sound: () => bars(['q q r q'], { bpm: 76 }) }],
+        'Pendant le silence, on ne joue pas, mais on compte dans sa tête.'),
+      tapAlong('Ne tape pas pendant « chut ».', 'Compte : un, deux, chut, quatre.', 'q q r q', 72),
+      quiz('Où est le silence ?', [{ id: 'a', score: 'q r q q', aria: 'Le silence est en deuxième' }, { id: 'b', score: 'q q q r', aria: 'Le silence est à la fin' }], (q) => { const ans = 'aba'[q]; return { ans, sound: () => bars([ans === 'a' ? 'q r q q' : 'q q q r'], { bpm: 76 }) }; }, { a: 'Le silence était en deuxième.', b: 'Le silence était à la fin.' }),
+    ], retenir: 'Un silence se compte comme une note.' }]],
+  ['Notes', [
+    { id: 'couleurs', titre: 'Les notes en couleurs', exo: '#piano/clair-de-lune', steps: [
+      stairs('Sept notes, sept couleurs.', 'Après si, on retrouve do, plus aigu.', [60, 62, 64, 65, 67, 69, 71, 72], 6),
+      findKeys(60, 72, [{ title: 'Trouve le do.', target: 60, ok: 'Oui, le do rouge !' }, { title: 'Trouve le sol.', target: 67, ok: 'Oui, le sol !' }, { title: 'Trouve le mi.', target: 64, ok: 'Oui, le mi jaune !' }]),
+      quiz('Quelle note vient juste après ?', [C('mi', 'mi', 'n4'), C('la', 'la', 'n9'), C('fa', 'fa', 'n5')], from([{ ans: 'mi', view: h('p', { class: 'big' }, 'do, ré, …') }, { ans: 'fa', view: h('p', { class: 'big' }, 'ré, mi, …') }, { ans: 'la', view: h('p', { class: 'big' }, 'fa, sol, …') }]), { mi: 'do, ré, mi.', fa: 'ré, mi, fa.', la: 'fa, sol, la.' }),
+    ], retenir: 'do, ré, mi, fa, sol, la, si… et on recommence !' },
+    { id: 'portee', titre: 'La portée, une maison à 5 lignes', exo: '#lecture/portee', steps: [
+      readStaff('Les notes habitent sur les lignes et entre les lignes.', 'Plus la note est haute, plus le son est aigu.', [{ d: 0, dit: 'Le do a sa petite ligne à lui, sous la maison.' }, { d: 1, dit: 'Le ré est juste sous la première ligne.' }, { d: 2, dit: 'Le mi est sur la première ligne.' }, { d: 3, dit: 'Le fa est entre deux lignes.' }, { d: 4, dit: 'Le sol est sur la deuxième ligne.' }]),
+      quiz('Quelle est cette note ?', [C('do', 'do'), C('mi', 'mi'), C('sol', 'sol')], (q) => { const n = [{ d: 4 }, { d: 0 }, { d: 2 }][q]; return { ans: ['sol', 'do', 'mi'][q], view: staff([n], { width: 220 }) }; }, { do: 'Il a sa petite ligne.', mi: 'Il est sur la première ligne.', sol: 'Il est sur la deuxième ligne.' }),
+    ], retenir: 'En bas : grave. En haut : aigu.' }]],
+  ['Accords', [
+    { id: 'joyeux-triste', titre: 'Joyeux ou triste', exo: '#oreille/humeur', steps: [
+      listen('Trois notes ensemble, c’est un accord.', '', [{ label: 'Plutôt joyeux', c: 'n4', art: visage(true), sound: () => chordAt(on(60, MAJ)) }, { label: 'Plutôt triste', c: 'n9', art: visage(false), sound: () => chordAt(on(60, MIN)) }],
+        'Une seule note a changé, celle du milieu !'),
+      quiz('Joyeux ou triste ?', [C('j', 'Joyeux', 'n4'), C('t', 'Triste', 'n9')], (q) => { const ans = 'tjt'[q]; return { ans, sound: () => chordAt(on([62, 65, 57][q], ans === 'j' ? MAJ : MIN)) }; }, { j: 'C’est un accord majeur.', t: 'C’est un accord mineur.' }),
+    ], retenir: 'Majeur sonne souvent joyeux. Mineur sonne souvent triste.' }]],
+];
+
+const ADULT = [
+  ['Rythme', [
+    { id: 'pulsation', titre: 'Pulsation et mesure', exo: '#rythme/croches', steps: [
+      listen('Écoutez où tombe l’appui', 'La pulsation est régulière. L’appui revient à intervalles fixes : c’est la mesure.', [
+        { label: 'Mesure à 4 temps', c: 'n4', sound: () => bars([null, null], { bpm: 100 }) }, { label: 'Mesure à 3 temps', c: 'n9', sound: () => bars([null, null, null], { bpm: 100, beats: 3 }) }],
+      'À 3 temps, on compte comme une valse : un, deux, trois.'),
+      facts('Lire un chiffrage', 'Deux chiffres au début de la portée donnent la mesure.', [['Chiffre du haut', 'nombre de temps'], ['Chiffre du bas', 'durée d’un temps : 4 = noire, 8 = croche'], ['4/4', 'quatre noires'], ['3/4', 'trois noires']]),
+      tapAlong('Frappez chaque temps', 'Le premier temps est plus aigu dans le clic.', 'q q q q', 90),
+      quiz('Combien de temps par mesure ?', [C('4', '4 temps', 'n4'), C('3', '3 temps', 'n9')], (q) => { const ans = '343'[q]; return { ans, sound: () => bars(ans === '3' ? [null, null, null] : [null, null], { bpm: 104, beats: Number(ans) }) }; }, { 4: 'L’appui revient tous les 4 temps.', 3: 'L’appui revient tous les 3 temps.' }),
+    ], retenir: 'La pulsation avance, la mesure la groupe.' },
+    { id: 'figures', titre: 'Noires, croches et silences', exo: '#rythme/silences', steps: [
+      listen('Trois figures à connaître', 'Touchez chaque mesure pour l’entendre.', [
+        { label: 'Noires : 1 temps', score: 'q q q q', sound: () => bars(['q q q q']) }, { label: 'Croches : un demi-temps', score: 'ee ee ee ee', sound: () => bars(['ee ee ee ee']) }, { label: 'Soupirs : 1 temps de silence', score: 'q r q r', sound: () => bars(['q r q r']) }]),
+      facts('Chaque figure a son silence', 'Le silence dure exactement comme la note qu’il remplace.', [['Blanche, 2 temps', 'demi-pause'], ['Noire, 1 temps', 'soupir'], ['Croche, un demi-temps', 'demi-soupir']]),
+      tapAlong('Comptez le silence', 'Dites « un, deux, trois-et, quatre » et taisez-vous sur le deuxième temps.', 'q r ee q', 80),
+      quiz('Quelle mesure entendez-vous ?', [{ id: 'a', score: 'q r ee q', aria: 'Noire, soupir, deux croches, noire' }, { id: 'b', score: 'ee q r q', aria: 'Deux croches, noire, soupir, noire' }], (q) => { const ans = 'bab'[q]; return { ans, sound: () => bars([ans === 'a' ? 'q r ee q' : 'ee q r q']) }; }, { a: 'Le silence est sur le deuxième temps.', b: 'Le silence est sur le troisième temps.' }),
+    ], retenir: 'Un silence se compte aussi précisément qu’une note.' },
+    { id: 'syncope', titre: 'La syncope', exo: '#rythme/syncopes', steps: [
+      listen('Sur le temps, ou entre les temps', '', [{ label: 'Sur le temps', score: 'q q q q', sound: () => bars(['q q q q', 'q q q q']) }, { label: 'Syncope', score: 'eqe eqe', sound: () => bars(['eqe eqe', 'eqe eqe']) }],
+        'La syncope commence sur une partie faible et se prolonge sur la partie forte. L’appui semble déplacé.'),
+      facts('Syncope ou contretemps ?', 'Les deux jouent avec l’attente de l’auditeur.', [['Contretemps', 'on joue entre les temps, avec un silence sur le temps'], ['Syncope', 'la note tenue passe par-dessus le temps']], { label: 'Écouter un contretemps', sound: () => bars(['re re re re', 're re re q']) }),
+      tapAlong('Croche, noire, croche', 'Comptez « un et deux et » : frappez sur « un », « et », puis le second « et ».', 'eqe q q', 72),
+      quiz('Syncope, ou tout sur le temps ?', [C('s', 'Syncope', 'n4'), C('t', 'Sur le temps', 'n9')], (q) => { const ans = 'sts'[q]; return { ans, sound: () => bars(ans === 's' ? ['eqe q q', 'eqe q q'] : ['q ee q q', 'q q ee q']) }; }, { s: 'La noire part entre deux temps.', t: 'Chaque temps est frappé.' }),
+    ], retenir: 'Gardez la pulsation dans le corps : la syncope s’appuie contre elle.' }]],
+  ['Notes', [
+    { id: 'cle-de-sol', titre: 'Lire la clé de sol', exo: '#lecture/cle', steps: [
+      readStaff('La clé montre le sol', 'Sa boucle entoure la deuxième ligne : c’est le sol. On compte les autres notes à partir de lui.', [{ d: 4, dit: 'sol : deuxième ligne, le repère.' }, { d: 0, dit: 'do central : une ligne ajoutée sous la portée.' }, { d: 6, dit: 'si : la ligne du milieu.' }, { d: 10, dit: 'fa aigu : la ligne du haut.' }]),
+      facts('Trois repères valent mieux que tout compter', 'Apprenez do, sol et si, puis lisez les voisines.', [['Sur les lignes', 'mi, sol, si, ré, fa'], ['Entre les lignes', 'fa, la, do, mi']]),
+      quiz('Quelle est cette note ?', [C('do', 'do'), C('sol', 'sol'), C('la', 'la'), C('si', 'si')], (q) => ({ ans: ['sol', 'la', 'si'][q], view: staff([[{ d: 4 }, { d: 5 }, { d: 6 }][q]], { width: 220 }) }), { sol: 'Deuxième ligne.', la: 'Juste au-dessus du sol.', si: 'La ligne du milieu.', do: '' }),
+    ], retenir: 'Partez toujours du sol de la clé.' },
+    { id: 'alterations', titre: 'Dièses et bémols', exo: '#lecture/alterations', steps: [
+      facts('Un demi-ton plus haut ou plus bas', 'Le demi-ton est le plus petit écart du piano : d’une touche à sa voisine immédiate, noire ou blanche.', [['♯ dièse', 'monte d’un demi-ton'], ['♭ bémol', 'descend d’un demi-ton'], ['♮ bécarre', 'annule l’altération']], { label: 'fa, puis fa♯', sound: () => melody([65, 66], 0.8) }),
+      findKeys(60, 72, [
+        { title: 'Jouez fa♯', text: 'Partez de fa, montez d’un demi-ton.', marks: [65], target: 66, ok: 'Oui, la touche noire à droite du fa.' },
+        { title: 'Jouez si♭', text: 'Partez de si, descendez d’un demi-ton.', marks: [71], target: 70, ok: 'Oui, la touche noire à gauche du si.' },
+        { title: 'Jouez sol♭', text: 'Partez de sol, descendez d’un demi-ton.', marks: [67], target: 66, ok: 'C’est la même touche que fa♯ : deux noms, un seul son au piano.' }]),
+      quiz('Combien de demi-tons ?', [C('1', '1'), C('2', '2')], (q) => ({ ans: ['1', '2', '1'][q], view: h('p', { class: 'big' }, ['de mi à fa', 'de fa à sol', 'de si à do'][q]), sound: () => melody([[64, 65], [65, 67], [71, 72]][q], 0.7) }), (a, q) => ['Aucune touche noire entre mi et fa.', 'fa♯ se trouve entre les deux.', 'Aucune touche noire entre si et do.'][q]),
+    ], retenir: 'mi-fa et si-do sont les deux demi-tons naturels.' }]],
+  ['Gammes et intervalles', [
+    { id: 'gamme-majeure', titre: 'Construire une gamme majeure', exo: '#oreille/gammes', steps: [
+      facts('Une suite d’écarts, toujours la même', 'ton, ton, demi-ton, ton, ton, ton, demi-ton. C’est ce patron qui fait la gamme majeure, quelle que soit la note de départ.', null, { label: 'Écouter do majeur', sound: () => melody([60, 62, 64, 65, 67, 69, 71, 72], 0.32) }),
+      findKeys(65, 77, [
+        { title: 'Construisez fa majeur : un ton', text: 'fa → deux demi-tons plus haut.', marks: [65], target: 67, ok: 'sol' }, { title: 'Encore un ton', marks: [65, 67], target: 69, ok: 'la' },
+        { title: 'Un demi-ton', marks: [65, 67, 69], target: 70, ok: 'si♭ : le patron impose le bémol.' }, { title: 'Un ton', marks: [65, 67, 69, 70], target: 72, ok: 'do' },
+        { title: 'Un ton', marks: [65, 67, 69, 70, 72], target: 74, ok: 'ré' }, { title: 'Un ton', marks: [65, 67, 69, 70, 72, 74], target: 76, ok: 'mi' },
+        { title: 'Un demi-ton pour finir', marks: [65, 67, 69, 70, 72, 74, 76], target: 77, ok: 'fa : la gamme est complète.', then: () => melody([65, 67, 69, 70, 72, 74, 76, 77], 0.2) }], (m, a) => { const d = m - Math.max(...a.marks); return d > 0 ? `${demi(d)} plus haut. Relisez l’écart demandé.` : 'On monte toujours.'; }),
+      quiz('Gamme majeure ou mineure ?', [C('M', 'Majeure', 'n4'), C('m', 'Mineure', 'n9')], (q) => { const ans = 'mMm'[q]; const r = [57, 62, 60][q]; return { ans, sound: () => melody(on(r, ans === 'M' ? [0, 2, 4, 5, 7, 9, 11, 12] : [0, 2, 3, 5, 7, 8, 10, 12]), 0.3) }; }, { M: 'La troisième note est à 4 demi-tons.', m: 'La troisième note est à 3 demi-tons.' }),
+    ], retenir: 'ton, ton, demi-ton, ton, ton, ton, demi-ton.' },
+    { id: 'intervalle', titre: 'Mesurer un intervalle', exo: '#oreille/int1', steps: [
+      facts('Comptez les noms, puis les demi-tons', 'De do à sol, on nomme do, ré, mi, fa, sol : cinq noms, donc une quinte.', [['Tierce majeure', '4 demi-tons'], ['Quinte juste', '7 demi-tons'], ['Octave', '12 demi-tons']], { label: 'Tierce, quinte, octave', sound: () => melody([60, 64, 60, 67, 60, 72], 0.6) }),
+      findKeys(60, 72, [
+        { title: 'La quinte au-dessus de do', text: '7 demi-tons.', marks: [60], target: 67, ok: 'Oui, sol.' }, { title: 'La tierce majeure au-dessus de fa', text: '4 demi-tons.', marks: [65], target: 69, ok: 'Oui, la.' }, { title: 'La quinte au-dessus de ré', text: '7 demi-tons.', marks: [62], target: 69, ok: 'Oui, encore la.' }],
+      (m, a) => `${demi(Math.abs(m - a.marks[0]))}. Cherchez encore.`),
+      quiz('Quel intervalle entendez-vous ?', [C('t', 'Tierce majeure'), C('q', 'Quinte juste'), C('o', 'Octave')], (q) => { const ans = 'qot'[q]; const r = [60, 57, 62][q]; return { ans, sound: () => melody([r, r + { t: 4, q: 7, o: 12 }[ans]], 0.8) }; }, { t: '4 demi-tons.', q: '7 demi-tons.', o: '12 demi-tons, la même note plus haut.' }),
+    ], retenir: 'Le nom vient des notes comptées, la qualité vient des demi-tons.' }]],
+  ['Accords', [
+    { id: 'majeur-mineur', titre: 'Majeur ou mineur', exo: '#oreille/acc1', steps: [
+      listen('Écoutez ces deux accords', 'Une seule note les sépare.', [{ label: 'Do majeur', c: 'n4', sound: () => chordAt(on(60, MAJ)) }, { label: 'Do mineur', c: 'n9', sound: () => chordAt(on(60, MIN)) }],
+        'On décrit souvent le majeur comme lumineux et le mineur comme sombre. C’est une habitude d’écoute, pas une règle.'),
+      chordShapes('Tout se joue sur la tierce', 'La fondamentale et la quinte ne bougent pas.', [
+        { label: 'Majeur', midis: [60, 64, 67], facts: [['do → mi', '4 demi-tons, tierce majeure'], ['mi → sol', '3 demi-tons']] }, { label: 'Mineur', midis: [60, 63, 67], facts: [['do → mi♭', '3 demi-tons, tierce mineure'], ['mi♭ → sol', '4 demi-tons']] }]),
+      findKeys(65, 76, [
+        { title: 'Trouvez la tierce de sol majeur', text: '4 demi-tons au-dessus de sol.', marks: [67, 74], target: 71, ok: 'Oui, si.', then: () => chordAt([67, 71, 74]) }, { title: 'Et celle de sol mineur ?', text: 'Un demi-ton plus bas.', marks: [67, 74], target: 70, ok: 'Oui, si♭.', then: () => chordAt([67, 70, 74]) }],
+      (m) => `${demi(Math.abs(m - 67))} ${m > 67 ? 'au-dessus' : 'au-dessous'} de sol. Cherchez encore.`),
+      quiz('Majeur ou mineur ?', [C('M', 'Majeur', 'n4'), C('m', 'Mineur', 'n9')], (q) => { const ans = 'mMm'[q]; const c = on([57, 62, 65][q], ans === 'M' ? MAJ : MIN); return { ans, sound: () => [...chordAt(c), ...c.map((m, i) => N(m, 1.9 + i * 0.32, 0.5))] }; }, { M: 'La tierce fait 4 demi-tons.', m: 'La tierce fait 3 demi-tons.' }),
+    ], retenir: 'Majeur : 4 demi-tons, puis 3. Mineur : 3, puis 4.' },
+    { id: 'renversements', titre: 'Les renversements', exo: '#oreille/renv', steps: [
+      chordShapes('Mêmes notes, autre basse', 'Renverser un accord, c’est changer la note la plus grave. L’accord garde son nom.', [
+        { label: 'Fondamental', midis: [60, 64, 67], facts: [['Basse', 'do, la fondamentale'], ['Impression', 'stable']] }, { label: '1er renversement', midis: [64, 67, 72], facts: [['Basse', 'mi, la tierce'], ['Impression', 'plus légère, en mouvement']] }, { label: '2e renversement', midis: [67, 72, 76], facts: [['Basse', 'sol, la quinte'], ['Impression', 'en attente d’une suite']] }]),
+      facts('À quoi cela sert', 'Les renversements rapprochent les accords : la main bouge peu et les voix s’enchaînent.', [['do majeur', 'do, mi, sol'], ['puis fa majeur, 2e renversement', 'do, fa, la'], ['Note commune', 'do ne bouge pas']], { label: 'Écouter l’enchaînement', sound: () => [...chordAt([60, 64, 67], 0, 1), ...chordAt([60, 65, 69], 1.1, 1), ...chordAt([60, 64, 67], 2.2, 1.6)] }),
+      quiz('Quelle position voyez-vous ?', [C('fond', 'Fondamentale'), C('r1', '1er renversement'), C('r2', '2e renversement')], (q) => { const ans = ['r1', 'r2', 'fond'][q]; const midis = [[64, 67, 72], [67, 72, 76], [60, 64, 67]][q]; const b = miniKeyboard(60, 77); b.mark(midis); return { ans, view: h('div', { class: 'step' }, h('p', { class: 'note' }, 'Accord de do majeur'), b), sound: () => chordAt(midis) }; }, position),
+    ], retenir: 'Regardez la basse : fondamentale, tierce ou quinte.' },
+    { id: 'cadence', titre: 'La cadence', exo: '#oreille/cadences', steps: [
+      listen('Comment la phrase se termine', 'Une cadence ponctue la musique, comme un signe de ponctuation.', [
+        { label: 'Parfaite', c: 'n7', sound: () => progression('parfaite') }, { label: 'Demi-cadence', c: 'n4', sound: () => progression('demi') }, { label: 'Rompue', c: 'n9', sound: () => progression('rompue') }],
+      'La parfaite conclut. La demi-cadence reste ouverte. La rompue surprend.'),
+      facts('Les degrés en jeu', 'On numérote les accords selon leur note de départ dans la gamme. En do majeur :', [['Parfaite', 'V → I, sol puis do'], ['Demi-cadence', 'arrêt sur V, sol'], ['Rompue', 'V → VI, sol puis la mineur']]),
+      quiz('Quelle cadence ?', [C('parfaite', 'Parfaite', 'n7'), C('demi', 'Demi-cadence', 'n4'), C('rompue', 'Rompue', 'n9')], (q) => { const ans = ['demi', 'parfaite', 'rompue'][q]; return { ans, sound: () => progression(ans, [0, -2, 1][q]) }; }, { parfaite: 'V puis I : point final.', demi: 'Arrêt sur V : une virgule.', rompue: 'VI remplace I : une surprise.' }),
+    ], retenir: 'Point final, virgule ou surprise : écoutez le dernier accord.' }]],
+];
+
+const program = () => (kid() ? KID : ADULT);
+const all = () => program().flatMap(([, ls]) => ls);
+export function lessonProgress() {
+  const ls = all();
+  const done = ls.filter((l) => starsFor(`lecons/${l.id}`)).length;
+  return { done, total: ls.length, next: ls.find((l) => !starsFor(`lecons/${l.id}`)) };
+}
+
+export function lessonsScreen(root, arg) {
+  loadPiano();
+  const lesson = all().find((l) => l.id === arg);
+  if (lesson) open(root, lesson); else list(root);
+  return silence;
+}
+
+function list(root) {
+  const { next } = lessonProgress();
+  root.append(header('Leçons'), h('div', { class: 'game' },
+    h('p', { class: 'lead' }, kid() ? 'Une petite leçon, puis on joue !' : 'Deux minutes de théorie, puis un exercice.'),
+    h('div', { class: 'levels' }, program().flatMap(([m, ls]) => [h('div', { class: 'mod' }, m), ...ls.map((l) => {
+      const n = starsFor(`lecons/${l.id}`);
+      return h('a', { class: 'level', href: `#lecons/${l.id}`, style: 'text-decoration:none' }, h('strong', {}, l.titre), h('span', {}, n ? 'Terminée' : 'Leçon et exercice'), l === next ? h('em', {}, 'À suivre') : stars(n));
+    })]))));
+}
+
+function open(root, lesson) {
+  let i = 0;
+  const count = lesson.steps.length + 1;
+  const dots = h('div', { class: 'dots' }, Array.from({ length: count }, () => h('i')));
+  const body = h('div', { class: 'game lesson' }, dots);
+  root.append(header(lesson.titre, '#lecons'), body);
+  let score = null;
+  const show = () => {
+    silence();
+    window.scrollTo(0, 0);
+    dots.setAttribute('aria-label', `Étape ${i + 1} sur ${count}`);
+    [...dots.children].forEach((d, k) => { d.className = k < i ? 'past' : k === i ? 'cur' : ''; });
+    const box = h('div', { class: 'step' });
+    body.replaceChildren(dots, box);
+    if (i === count - 1) { last(box); return; }
+    const go = () => { if (box.isConnected && !body.querySelector('.go')) body.append(button('Continuer', () => { i++; show(); }, { kind: 'main go' })); };
+    lesson.steps[i]({ box, go, result: (good, total) => { score = good === total ? 3 : good >= total - 1 ? 2 : 1; } });
+  };
+  const last = (box) => {
+    recordStars(`lecons/${lesson.id}`, score || 1);
+    fill(box, h('h2', {}, kid() ? 'À toi de jouer !' : 'À retenir'), h('p', { class: 'big' }, lesson.retenir));
+    speak(lesson.retenir);
+    body.append(h('a', { class: 'btn main go', href: lesson.exo, style: 'text-decoration:none' }, 'Pratiquer maintenant'), h('a', { class: 'btn quiet', href: '#lecons', style: 'text-decoration:none' }, 'Toutes les leçons'));
+  };
+  show();
+}
+
+export const LESSONS = { enfant: KID, adulte: ADULT };

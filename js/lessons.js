@@ -8,6 +8,7 @@ import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
 import { loadOrchestra, playPatch } from './audio.js';
 import { picture, solo, tone } from './orchestra.js';
 import { excerpt } from './arrange.js';
+import { face, MOODS, progression } from './chords.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks } from './notation.js';
@@ -238,8 +239,8 @@ const MIN = [0, 3, 7];
 const on = (r, steps) => steps.map((s) => r + s);
 const demi = (n) => `${n} demi-ton${n > 1 ? 's' : ''}`;
 const position = { fond: 'La fondamentale est à la basse.', r1: 'La tierce est à la basse.', r2: 'La quinte est à la basse.' };
-const PROGRESSIONS = { parfaite: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67, 72]], demi: [[60, 64, 67], [65, 69, 72], [62, 65, 69], [67, 71, 74]], rompue: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [69, 72, 76]] };
-const progression = (k, up = 0) => PROGRESSIONS[k].flatMap((c, i) => [N(c[0] - 12 + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.6), ...c.map((m) => N(m + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.45))]);
+const CADENCES = { parfaite: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67, 72]], demi: [[60, 64, 67], [65, 69, 72], [62, 65, 69], [67, 71, 74]], rompue: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [69, 72, 76]] };
+const cadence = (k, up = 0) => CADENCES[k].flatMap((c, i) => [N(c[0] - 12 + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.6), ...c.map((m) => N(m + up, i * 0.85, i === 3 ? 1.8 : 0.8, 0.45))]);
 
 /* ---------- Programme ---------- */
 const KID = [
@@ -364,6 +365,17 @@ const KID = [
         'Avec peu de musiciens, c’est calme. Avec beaucoup, c’est la fête !'),
       quiz('Un seul musicien, ou plusieurs ?', [C('u', 'Un seul', 'n7'), C('p', 'Plusieurs', 'n0')], (q) => { const ans = 'pup'[q]; return { ans, sound: () => excerpt({ air: 'ABB'[q], on: ans === 'u' ? ['mel'] : ['mel', 'piano', 'basse', 'bat'] }) }; }, { u: 'La flûte jouait toute seule.', p: 'Plusieurs musiciens jouaient ensemble.' }),
     ], retenir: 'Changer de musiciens, c’est déjà arranger.' }]],
+  ['Accords magiques', [
+    { id: 'maison', titre: 'La maison des accords', exo: '#accords/chemin', orc: true, steps: [
+      listen('Certains accords se reposent, d’autres veulent bouger.', '', [{ label: 'La maison : on est bien', c: 'n4', art: face('joie'), sound: () => progression([0], { bpm: 80 }) }, { label: 'Le pressé : il veut rentrer', c: 'n0', art: face('presse'), sound: () => progression([4], { bpm: 80 }) }, { label: 'Le pressé rentre à la maison', c: 'n7', art: face('balade'), sound: () => progression([4, 0]) }],
+        'Quand le pressé arrive à la maison, la musique est contente.'),
+      quiz('La musique est rentrée à la maison ?', [C('o', 'Oui, on se repose', 'n4'), C('n', 'Non, on attend', 'n0')], (q) => { const ans = 'non'[q]; return { ans, sound: () => progression(ans === 'o' ? [0, 4, 0] : [[0, 3, 4], [], [0, 5, 4]][q], { bpm: 126 }) }; }, { o: 'Le dernier accord, c’était la maison.', n: 'On s’est arrêté sur le pressé : il manque un pas !' }),
+    ], retenir: 'La maison repose, le pressé veut y rentrer.' },
+    { id: 'humeurs', titre: 'Les accords racontent une humeur', exo: '#accords/humeur', orc: true, steps: [
+      listen('Trois petites histoires.', '', [['Joyeux', 'n4', 'joie', [0, 3, 4, 0], 132], ['Triste', 'n9', 'triste', [5, 1, 2, 5], 108], ['Suspense', 'n0', 'presse', [0, 3, 1, 4], 132]].map(([label, c, f, l, bpm]) => ({ label, c, art: face(f), sound: () => progression(l, { bpm, tune: true }) })),
+        'Et toi, qu’est-ce que tu ressens ? Chacun peut entendre une autre histoire.'),
+      quiz('Joyeux ou triste ?', [C('j', 'Joyeux', 'n4'), C('t', 'Triste', 'n9')], (q) => { const ans = 'tjt'[q]; return { ans, sound: () => progression(ans === 'j' ? [0, 4, 3, 0] : [[5, 1, 2, 5], [], [5, 1, 7, 5]][q], { key: [0, 5, 2][q], bpm: 120, tune: true }) }; }, { j: 'Il y avait surtout des accords majeurs.', t: 'Il y avait surtout des accords mineurs.' }),
+    ], retenir: 'L’ordre des accords raconte une histoire.' }]],
 ];
 
 const ADULT = [
@@ -481,10 +493,10 @@ const ADULT = [
     ], retenir: 'Regardez la basse : fondamentale, tierce ou quinte.' },
     { id: 'cadence', titre: 'La cadence', exo: '#oreille/cadences', steps: [
       listen('Comment la phrase se termine', 'Une cadence ponctue la musique, comme un signe de ponctuation.', [
-        { label: 'Parfaite', c: 'n7', sound: () => progression('parfaite') }, { label: 'Demi-cadence', c: 'n4', sound: () => progression('demi') }, { label: 'Rompue', c: 'n9', sound: () => progression('rompue') }],
+        { label: 'Parfaite', c: 'n7', sound: () => cadence('parfaite') }, { label: 'Demi-cadence', c: 'n4', sound: () => cadence('demi') }, { label: 'Rompue', c: 'n9', sound: () => cadence('rompue') }],
       'La parfaite conclut. La demi-cadence reste ouverte. La rompue surprend.'),
       facts('Les degrés en jeu', 'On numérote les accords selon leur note de départ dans la gamme. En do majeur :', [['Parfaite', 'V → I, sol puis do'], ['Demi-cadence', 'arrêt sur V, sol'], ['Rompue', 'V → VI, sol puis la mineur']]),
-      quiz('Quelle cadence ?', [C('parfaite', 'Parfaite', 'n7'), C('demi', 'Demi-cadence', 'n4'), C('rompue', 'Rompue', 'n9')], (q) => { const ans = ['demi', 'parfaite', 'rompue'][q]; return { ans, sound: () => progression(ans, [0, -2, 1][q]) }; }, { parfaite: 'V puis I : point final.', demi: 'Arrêt sur V : une virgule.', rompue: 'VI remplace I : une surprise.' }),
+      quiz('Quelle cadence ?', [C('parfaite', 'Parfaite', 'n7'), C('demi', 'Demi-cadence', 'n4'), C('rompue', 'Rompue', 'n9')], (q) => { const ans = ['demi', 'parfaite', 'rompue'][q]; return { ans, sound: () => cadence(ans, [0, -2, 1][q]) }; }, { parfaite: 'V puis I : point final.', demi: 'Arrêt sur V : une virgule.', rompue: 'VI remplace I : une surprise.' }),
     ], retenir: 'Point final, virgule ou surprise : écoutez le dernier accord.' }]],
   ['Sound design', [
     { id: 'formes-onde', titre: 'Les formes d’onde', exo: '#son/modele', steps: [
@@ -551,6 +563,26 @@ const ADULT = [
       facts('Réharmoniser', 'Un autre accord convient s’il contient la note de la mélodie.', [['Sur do', 'do majeur, ou la mineur'], ['Sur mi', 'do majeur, ou fa majeur 7'], ['Sur ré', 'sol majeur, ou ré mineur']]),
       quiz('Accords simples ou enrichis ?', [C('simple', 'Simples', 'n4'), C('riche', 'Enrichis', 'n11')], (q) => { const ans = ['riche', 'simple', 'riche'][q]; return { ans, sound: () => excerpt({ on: ['mel', 'piano', 'basse'], harm: ans, style: ['pop', 'pop', 'ballade'][q] }) }; }, { simple: 'Do restait en place, puis sol.', riche: 'La mineur et fa majeur 7 coloraient la mélodie.' }),
     ], retenir: 'Même mélodie, autres accords : une autre émotion.' }]],
+  ['Enchaîner les accords', [
+    { id: 'fonctions', titre: 'Repos, départ, tension', exo: '#accords/suite', orc: true, steps: [
+      listen('Trois fonctions', 'En do majeur, chaque accord a un rôle dans la phrase.', [{ label: 'Repos : I', c: 'n4', sound: () => progression([0], { bpm: 80 }) }, { label: 'Départ : I puis IV', c: 'n7', sound: () => progression([0, 3]) }, { label: 'Tension : IV puis V', c: 'n0', sound: () => progression([3, 4]) }, { label: 'Retour : V puis I', c: 'n9', sound: () => progression([4, 0]) }],
+        'Une phrase part du repos, s’éloigne, se tend, puis revient.'),
+      facts('Qui joue quel rôle', 'Les accords d’une même famille peuvent souvent se remplacer.', [['Repos', 'I, vi et iii : do, la mineur, mi mineur'], ['Départ', 'IV et ii : fa, ré mineur'], ['Tension', 'V : sol'], ['Minuscule', 'accord mineur'], ['Majuscule', 'accord majeur']]),
+      quiz('Comment finit la phrase ?', [C('I', 'Au repos', 'n4'), C('V', 'En tension', 'n0')], (q) => { const ans = 'VIV'[q]; return { ans, sound: () => progression([[0, 5, 1, 4], [0, 3, 4, 0], [0, 3, 0, 4]][q], { key: [0, 5, 2][q], bpm: 126 }) }; }, { I: 'Elle est revenue sur I.', V: 'Elle s’est arrêtée sur V : on attend la suite.' }),
+    ], retenir: 'Partir, tendre, revenir.' },
+    { id: 'voisins', titre: 'Pourquoi deux accords vont ensemble', exo: '#accords/suite', orc: true, steps: [
+      chordShapes('Les notes communes', 'Plus deux accords partagent de notes, plus le passage est doux.', [
+        { label: 'Do', midis: [60, 64, 67], facts: [['Notes', 'do, mi, sol']] }, { label: 'La m', midis: [60, 64, 69], facts: [['En commun avec do', 'do et mi'], ['Effet', 'très doux']] }, { label: 'Fa', midis: [60, 65, 69], facts: [['En commun avec do', 'do'], ['Effet', 'souple, on s’éloigne']] }, { label: 'Ré m', midis: [62, 65, 69], facts: [['En commun avec do', 'aucune'], ['Effet', 'net, toutes les voix bougent']] }]),
+      listen('La basse qui monte d’une quarte', 'C’est l’autre lien fort : ré, sol, do.', [{ label: 'Ré m, sol, do', c: 'n2', sound: () => progression([1, 4, 0]) }, { label: 'Sol, puis la m', c: 'n9', sound: () => progression([0, 4, 5]) }],
+        'Dans le second exemple, on attend do et on entend la mineur : c’est une surprise, douce car do et la mineur se ressemblent.'),
+      quiz('Combien de notes en commun ?', [C('2', '2 notes', 'n7'), C('1', '1 note', 'n4'), C('0', 'Aucune', 'n0')], from([{ ans: '2', view: h('p', { class: 'big' }, 'Fa (fa, la, do) et ré m (ré, fa, la)') }, { ans: '0', view: h('p', { class: 'big' }, 'Fa (fa, la, do) et sol (sol, si, ré)') }, { ans: '1', view: h('p', { class: 'big' }, 'Sol (sol, si, ré) et do (do, mi, sol)') }]), { 2: 'fa et la : passage doux.', 0: 'Toutes les voix bougent.', 1: 'Le sol fait le lien.' }),
+    ], retenir: 'Notes communes ou basse en quarte : deux bonnes raisons.' },
+    { id: 'emotions', titre: 'Suites et émotions', exo: '#accords/reconnaitre', orc: true, steps: [
+      listen('Quatre suites, quatre climats', '', [['lumineux', 'n4'], ['nostalgique', 'n9'], ['tendre', 'n11'], ['suspense', 'n0']].map(([id, c]) => ({ label: MOODS[id][0], c, sound: () => progression(MOODS[id][1]) })),
+        '« Lumineux » et « Nostalgique » ont les mêmes accords, dans un autre ordre.'),
+      facts('Ce qui joue sur l’émotion', 'Ce sont des habitudes d’écoute, pas des règles. Le tempo, le registre et la mélodie comptent autant.', [['Premier accord', 'majeur ou mineur, il donne le climat'], ['Dernier accord', 'I repose, V laisse en attente'], ['Accord emprunté', 'une couleur inattendue'], ['Tempo', 'la même suite, lente, paraît plus grave']]),
+      quiz('Lumineux ou nostalgique ?', [C('l', 'Lumineux', 'n4'), C('n', 'Nostalgique', 'n9')], (q) => { const ans = 'nln'[q]; return { ans, sound: () => progression(MOODS[ans === 'l' ? 'lumineux' : 'nostalgique'][1], { key: [0, 5, 2][q] }) }; }, { l: 'Elle commence sur I, majeur.', n: 'Elle commence sur vi, mineur.' }),
+    ], retenir: 'Écoutez où la suite commence et où elle finit.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);

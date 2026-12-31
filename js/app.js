@@ -9,6 +9,7 @@ import { singingScreen } from './singing.js';
 import { soundScreen } from './sound.js';
 import { orchestraScreen } from './orchestra.js';
 import { arrangeScreen } from './arrange.js';
+import { chordsScreen } from './chords.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
 import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
@@ -28,11 +29,12 @@ const TILES = [
   ['rythme', 'Rythme', 'rhythm', 'Écouter, puis frapper'],
   ['lecture', 'Lecture', 'staff', 'Lire la portée'],
   ['chant', 'Chant', 'mic', 'Chanter juste, au micro'],
+  ['accords', 'Accords', 'chain', 'Les enchaîner, émouvoir'],
   ['son', 'Atelier du son', 'wave', 'Sculpter vos propres sons'],
   ['orchestre', 'Orchestre', 'baton', 'Choisir qui joue quoi'],
   ['arrangement', 'Arrangement', 'blocks', 'Construire une chanson'],
 ];
-const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro', son: 'Invente des voix de monstres', orchestre: 'Dirige huit musiciens', arrangement: 'Conduis le train musical' };
+const KID_TEXT = { piano: 'Joue des chansons', batterie: 'Tape fort !', oreille: 'Devine le son', rythme: 'Tape pareil', lecture: 'Lis les notes', chant: 'Chante au micro', son: 'Invente des voix de monstres', orchestre: 'Dirige huit musiciens', arrangement: 'Conduis le train musical', accords: 'Trouve leur humeur' };
 
 function practice(root) {
   const count = (id) => Object.entries(state.best).filter(([k]) => k.startsWith(`${state.mode}/${id}/`)).reduce((a, [, v]) => a + v, 0);
@@ -115,7 +117,7 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
 
 function route() {
   leave?.();

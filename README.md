@@ -7,7 +7,7 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 ## Ce que contient le prototype
 
 - **Profils** : chacun a son nom, son image, son mode enfant ou adulte et sa progression.
-- **Leçons** : 19 pour l'enfant, 25 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
+- **Leçons** : 21 pour l'enfant, 28 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
 - **Lecture** : reconnaître les notes et les intervalles sur la portée, retrouver la partition d'une mesure entendue.
 - **Jeu** : chaque leçon ajoute un musicien ou une piste à un morceau. Missions du jour, défi, niveaux et badges. On ne perd jamais rien.
 - **Piano** : jeu libre et trois morceaux guidés.
@@ -15,6 +15,7 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 - **Oreille** : 7 jeux pour l'enfant, 8 exercices pour l'adulte.
 - **Rythme** : des motifs qui tournent en boucle, 5 niveaux pour l'enfant et 7 pour l'adulte. Les notes s'allument au moment de frapper, et chaque frappe prend une couleur selon sa précision. Le retard du son de l'appareil est mesuré.
 - **Chant** : l'application écoute au micro et montre si la voix est trop haute ou trop basse. 3 jeux pour l'enfant, 4 exercices pour l'adulte.
+- **Accords** : l'enfant trace un chemin d'accords-personnages qui rentre à la maison, l'adulte construit une suite de quatre accords avec, pour chacun, la façon dont il s'enchaîne. Des suites associées à des émotions, et un jeu pour les reconnaître.
 - **Atelier du son** : l'enfant fabrique des voix de créatures avec trois réglages, l'adulte sculpte un son sur un synthétiseur simplifié. Un jeu pour retrouver un son caché, et une banque de cinq sons par profil.
 - **Orchestre** : l'enfant dirige huit musiciens et devine qui joue, l'adulte distribue mélodie, contre-chant, harmonie et basse selon les tessitures, avec un conseil à chaque choix.
 - **Arrangement** : l'enfant remplit les wagons d'un train de musiciens, l'adulte construit une chanson en six sections et six pistes, avec trois styles et deux harmonies.
@@ -30,7 +31,7 @@ Le projet avance par petites améliorations continues : maquette validée, déve
 HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
-- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs`
+- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs`
 - Publier : augmenter la version sémantique dans `js/version.js`, puis pousser sur `main`. GitHub Actions lance les tests, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police

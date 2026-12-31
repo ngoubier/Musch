@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: [tel, tel-h, ordi, rythme-kid, rythme-adult, hors-ligne, lecons-kid, lecons-adult, chant-kid, chant-adult, jeu, profils, son-kid, son-adult, orchestre-kid, orchestre-adult, arrangement-kid, arrangement-adult, accords-kid, accords-adult, composer-kid, composer-adult]
+        partie: [tel, tel-h, ordi, rythme-kid, rythme-adult, hors-ligne, lecons-kid, lecons-adult, chant-kid, chant-adult, jeu, profils, son-kid, son-adult, orchestre-kid, orchestre-adult, arrangement-kid, arrangement-adult, accords-kid, accords-adult, composer-kid, composer-adult, enrichis-kid, enrichis-adult]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -40,6 +40,7 @@ jobs:
             arrangement-*) partie="${{ matrix.partie }}"; node tests/arrangement.cjs "${partie#arrangement-}" ;;
             accords-*) partie="${{ matrix.partie }}"; node tests/accords.cjs "${partie#accords-}" ;;
             composer-*) partie="${{ matrix.partie }}"; node tests/composer.cjs "${partie#composer-}" ;;
+            enrichis-*) partie="${{ matrix.partie }}"; node tests/enrichis.cjs "${partie#enrichis-}" ;;
             jeu|profils) node "tests/${{ matrix.partie }}.cjs" ;;
             *) node tests/parcours.cjs "${{ matrix.partie }}" ;;
           esac

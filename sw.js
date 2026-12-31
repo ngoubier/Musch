@@ -4,7 +4,7 @@ const PREFIX = 'ecole-de-musique-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/bricolage.woff2',
-  ...['app', 'arrange', 'audio', 'band', 'calibration', 'challenge', 'chords', 'compose', 'ear', 'lessons', 'loop', 'notation', 'notes', 'orchestra', 'parts', 'piano', 'pitch', 'profiles', 'reading', 'rewards', 'rhythm', 'singing', 'sound', 'store', 'ui', 'version'].map((f) => `js/${f}.js`),
+  ...['app', 'arrange', 'audio', 'band', 'calibration', 'challenge', 'chords', 'colors', 'compose', 'ear', 'lessons', 'loop', 'notation', 'notes', 'orchestra', 'parts', 'piano', 'pitch', 'profiles', 'reading', 'rewards', 'rhythm', 'singing', 'sound', 'store', 'ui', 'version'].map((f) => `js/${f}.js`),
   ...[47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84].map((n) => `samples/p${n}.mp3`),
   ...['clar52', 'clar59', 'clar65', 'clar72', 'cor48', 'cor55', 'cor62', 'cor69', 'flute60', 'flute67', 'flute74', 'flute81', 'trompette55', 'trompette62', 'trompette69', 'trompette76', 'xylo67', 'xylo74', 'xylo81', 'violon55', 'violon62', 'violon69', 'violon76', 'violon81', 'cello36', 'cello43', 'cello50', 'cello57', 'cello62'].map((n) => `samples/orc/${n}.mp3`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',

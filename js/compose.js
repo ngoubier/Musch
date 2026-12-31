@@ -1,8 +1,8 @@
 // Composer : l'adulte écrit sur une portée au-dessus des accords, l'enfant choisit à l'oreille morceau par morceau.
 import { h, fill, header, button, speak, reminder } from './ui.js';
 import { state, save, kid, recordStars } from './store.js';
-import { audioReady, loadOrchestra, loadPiano, now, playInstrument, playNote } from './audio.js';
-import { run, silence, CLEF } from './parts.js';
+import { playInstrument, playNote } from './audio.js';
+import { player, CLEF } from './parts.js';
 import { chordName, redraw } from './chords.js';
 import { noteName, noteClass } from './notes.js';
 
@@ -176,24 +176,13 @@ function keep(m) {
 
 export function composeScreen(root, place) {
   const body = h('div', { class: 'game compo' });
-  let token = 0, timers = [], halt = () => {};
-  const quiet = () => { token++; timers.forEach(clearTimeout); timers = []; silence(); };
-  // Joue une suite de sons ; onpos suit ce qu'on entend, puis reçoit -1 à la fin.
-  async function play(make, length, onpos) {
-    quiet();
-    const me = token;
-    await Promise.all([audioReady(), loadPiano(), loadOrchestra()]);
-    if (me !== token) return;
-    const later = (i, t) => { timers.push(setTimeout(() => { if (me === token) onpos(i); }, Math.max(0, (t - now()) * 1000))); };
-    run([...make((i, t) => { later(i, t); }), [length, (t) => { later(-1, t); }]]);
-  }
-  const hit = async (...sounds) => { quiet(); const me = token; await Promise.all([audioReady(), loadPiano(), loadOrchestra()]); if (me === token) run(sounds.flat()); };
+  const { quiet, play, hit } = player();
+  let halt = () => {};
   const light = (el, at) => el.querySelectorAll('[data-at]').forEach((g) => g.classList.toggle('lit', Number(g.dataset.at) === at));
   const show = (...parts) => { quiet(); fill(body, ...parts.flat()); window.scrollTo(0, 0); };
   const title = (t) => { root.querySelector('.bar h1').textContent = t; };
   const hidden = () => { if (document.hidden) halt(); };
   document.addEventListener('visibilitychange', hidden);
-  loadOrchestra();
 
   const found = mine().find((m) => m.id === place);
   if (found || place === 'nouveau') {

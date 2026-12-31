@@ -1,7 +1,7 @@
 // Éléments partagés par les leçons et les exercices : clavier, portée, suites de sons.
 import { h } from './ui.js';
 import { isBlack, noteName, noteClass } from './notes.js';
-import { audioReady, loadPiano, orchestraPending, playNote, now, schedule } from './audio.js';
+import { audioReady, loadOrchestra, loadPiano, orchestraPending, playNote, now, schedule } from './audio.js';
 
 /* ---------- Suites de sons, interrompues quand on quitte l'écran ---------- */
 let cancel = null;
@@ -20,6 +20,41 @@ export async function run(events) {
   const t0 = now() + 0.08;
   cancel = schedule(events.map(([d, play]) => ({ t: t0 + d, play: (t) => { const s = play(t); if (typeof s === 'function') ringing.push(s); } })));
   return t0;
+}
+// Lecture suivie à l'écran : onpos reçoit ce qu'on entend, au moment où on l'entend.
+export function player() {
+  let token = 0, timers = [], tick = 0, ends = [];
+  const ready = () => Promise.all([audioReady(), loadPiano(), loadOrchestra()]);
+  const quiet = () => { token++; timers.forEach(clearTimeout); clearInterval(tick); ends.forEach(([, stop]) => stop()); timers = []; ends = []; silence(); };
+  const later = (me, f, t) => { timers.push(setTimeout(() => { if (me === token) f(); }, Math.max(0, (t - now()) * 1000))); };
+  loadOrchestra();
+  return {
+    quiet,
+    async hit(...sounds) { quiet(); const me = token; await ready(); if (me === token) run(sounds.flat()); },
+    // make(mark) donne les sons ; onpos reçoit -1 à la fin.
+    async play(make, length, onpos) {
+      quiet();
+      const me = token;
+      await ready();
+      if (me === token) run([...make((i, t) => { later(me, () => onpos(i), t); }), [length, (t) => { later(me, () => onpos(-1), t); }]]);
+    },
+    // bar(n) est relu à chaque mesure : on peut changer la musique pendant l'écoute.
+    async loop(bar, length, onpos) {
+      quiet();
+      const me = token;
+      await ready();
+      if (me !== token) return;
+      let n = 0, t = now() + 0.1;
+      const pump = () => {
+        const c = now();
+        if (t < c - 0.3) t = c + 0.05;
+        while (t < c + 0.25) { const i = n++; for (const [d, f] of bar(i)) { const stop = f(t + d); if (typeof stop === 'function') ends.push([t + length + 1, stop]); } later(me, () => onpos(i), t); t += length; }
+        ends = ends.filter(([end]) => end > c);
+      };
+      tick = setInterval(pump, 40);
+      pump();
+    },
+  };
 }
 export const N = (m, d = 0, dur = 0.8, velocity = 0.8) => [d, (t) => playNote(m, { when: t, duration: dur, velocity })];
 export const chordAt = (ms, d = 0, dur = 1.7) => ms.map((m) => N(m, d, dur, 0.6));

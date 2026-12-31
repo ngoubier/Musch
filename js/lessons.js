@@ -10,6 +10,7 @@ import { picture, solo, tone } from './orchestra.js';
 import { excerpt } from './arrange.js';
 import { face, MOODS, progression } from './chords.js';
 import { STEPS, songSound, themeSound, tune } from './compose.js';
+import { SHAPES, KINDS, chordSound, mood, phraseSound, towerSound } from './colors.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks } from './notation.js';
@@ -393,6 +394,17 @@ const KID = [
         'On la reconnaît toujours, même plus haut ou à l’envers.'),
       quiz('La deuxième fois, c’est comment ?', [C('0', 'Pareil', 'n4'), C('2', 'Le contraire', 'n9')], (q) => { const ans = '020'[q], debut = STEPS.debut.opts({}, 0)[q][1]; return { ans, sound: () => songSound([['debut', debut], ['suite', STEPS.suite.opts({ debut })[ans][1]]]) }; }, { 0: 'C’était la même mélodie, deux fois.', 2: 'Ce qui montait est descendu.' }),
     ], retenir: 'Une petite idée suffit pour toute une chanson.' }]],
+  ['Les tours de notes', [
+    { id: 'etages', titre: 'Un accord est une tour', exo: '#enrichis/tour', orc: true, steps: [
+      listen('On empile des notes.', '', [[3, 'n4', 'joie', 'Trois étages'], [4, 'n9', 'reve', 'Quatre étages'], [6, 'n7', 'magie', 'Six étages']].map(([n, c, f, label]) => ({ label, c, art: mood(f), sound: () => towerSound('joyeux', n) })),
+        'Plus la tour est haute, plus l’accord est riche.'),
+      quiz('Petite tour ou grande tour ?', [C('p', 'Petite, trois étages', 'n4'), C('g', 'Grande, six étages', 'n7')], (q) => { const ans = 'gpg'[q]; return { ans, sound: () => towerSound(q === 2 ? 'triste' : 'joyeux', ans === 'p' ? 3 : 6) }; }, { p: 'Trois notes, une par étage.', g: 'Six notes, une par étage.' }),
+    ], retenir: 'Un étage de plus, une couleur de plus.' },
+    { id: 'serrer-etirer', titre: 'Serrer, étirer', exo: '#enrichis/devine', orc: true, steps: [
+      listen('Quatre tours, quatre humeurs.', '', [['joyeux', 'n4'], ['triste', 'n9'], ['serre', 'n0'], ['etire', 'n7']].map(([id, c]) => ({ label: SHAPES[id][0], c, art: mood(SHAPES[id][2][0][0]), sound: () => towerSound(id) })),
+        'Les notes toutes serrées font peur. Les notes étirées font bizarre.'),
+      quiz('Tour droite ou tour serrée ?', [C('joyeux', 'Droite et joyeuse', 'n4'), C('serre', 'Serrée, elle a peur', 'n0')], (q) => { const ans = ['serre', 'joyeux', 'serre'][q]; return { ans, sound: () => towerSound(ans, ans === 'serre' ? 4 : 3, [0, 5, 2][q], null, true) }; }, { joyeux: 'Les étages étaient bien espacés.', serre: 'Les étages étaient tout serrés.' }),
+    ], retenir: 'Serré, ça fait peur. Étiré, c’est bizarre.' }]],
 ];
 
 const ADULT = [
@@ -619,6 +631,25 @@ const ADULT = [
       facts('Combien durent les notes ?', 'Le point ajoute la moitié de la durée.', [['Blanche pointée', '3 temps'], ['Noire pointée', '1 temps et demi'], ['Croche', 'un demi-temps'], ['Double croche', 'un quart de temps']]),
       quiz('Régulier ou pointé ?', [C('r', 'Régulier', 'n4'), C('p', 'Pointé', 'n7')], (q) => { const ans = 'prp'[q]; return { ans, sound: () => themeSound([bar([0, 4, 5][q], [['6:4 2:3 8:2'], ['4:1 4:3 8:4'], ['6:5 2:4 6:5 2:7']][q][0])]) }; }, { r: 'Les notes avançaient d’un pas égal.', p: 'Une longue, puis une brève : le rythme boite et avance.' }),
     ], retenir: 'Changez le rythme avant de changer les notes.' }]],
+  ['Accords enrichis', [
+    { id: 'diminue-augmente', titre: 'Diminué et augmenté', exo: '#enrichis/oreille3', orc: true, steps: [
+      chordShapes('La quinte bouge', 'Partez de do majeur. Déplacer une seule note change tout.', [
+        { label: 'Do', midis: [60, 64, 67], facts: [['Quinte', 'sol, juste']] }, { label: 'Do+', midis: [60, 64, 68], facts: [['Quinte', 'sol♯, augmentée'], ['Effet', 'suspendu, étrange']] }, { label: 'Do m', midis: [60, 63, 67], facts: [['Tierce', 'mi♭, mineure'], ['Quinte', 'sol, juste']] }, { label: 'Do°', midis: [60, 63, 66], facts: [['Tierce', 'mi♭, mineure'], ['Quinte', 'sol♭, diminuée'], ['Effet', 'inquiet, tendu']] }]),
+      listen('À quoi ils servent', 'Ce sont des accords de passage : ils poussent vers le suivant.', [{ label: 'Do, do+, fa', c: 'n7', sound: () => phraseSound('aug') }, { label: 'Do♯° vers ré', c: 'n0', sound: () => phraseSound('dim', 1) }], 'La quinte augmentée monte. Le diminué se résout un demi-ton plus haut.'),
+      quiz('Diminué ou augmenté ?', [C('dim', 'Diminué', 'n0'), C('aug', 'Augmenté', 'n7')], (q) => { const ans = ['aug', 'dim', 'aug'][q]; return { ans, sound: () => chordSound(ans, [0, 2, 5][q], { first: true }) }; }, { dim: 'Deux tierces mineures : tout est resserré.', aug: 'Deux tierces majeures : tout est élargi.' }),
+    ], retenir: 'Diminué : quinte serrée. Augmenté : quinte élargie.' },
+    { id: 'septiemes', titre: 'Les accords de septième', exo: '#enrichis/oreille7', orc: true, steps: [
+      listen('Une quatrième note', 'On ajoute une tierce au-dessus de la quinte. Selon sa taille, la couleur change.', [['7', 'n0'], ['maj7', 'n4'], ['m7', 'n9'], ['dim7', 'n11']].map(([k, c]) => ({ label: cap(KINDS[k][1]), c, sound: () => chordSound(k) })),
+        'Tendue, rêveuse, feutrée ou inquiétante : la septième donne le caractère.'),
+      facts('Lire un symbole', 'Le même chiffre 7, trois septièmes différentes.', [['Do 7', 'do mi sol si♭ : 7e mineure'], ['Do maj7', 'do mi sol si : 7e majeure'], ['Do m7', 'do mi♭ sol si♭ : tierce et 7e mineures'], ['Do°7', 'do mi♭ sol♭ si♭♭ : tout est diminué']]),
+      quiz('Septième ou septième majeure ?', [C('7', 'Septième', 'n0'), C('maj7', 'Septième majeure', 'n4')], (q) => { const ans = ['maj7', '7', 'maj7'][q]; return { ans, sound: () => chordSound(ans, [0, 5, 2][q], { first: true }) }; }, { 7: 'Tendue, elle appelle une suite.', maj7: 'Rêveuse, elle peut rester en place.' }),
+    ], retenir: '7 appelle la suite, maj7 peut rester.' },
+    { id: 'neuviemes', titre: '9e, 11e, 13e', exo: '#enrichis/suite', orc: true, steps: [
+      listen('On continue d’empiler', 'Après la septième viennent la neuvième, la onzième, puis la treizième.', [['7', 'n0'], ['9', 'n2'], ['11', 'n7'], ['13', 'n9']].map(([k, c]) => ({ label: cap(KINDS[k][1]), c, sound: () => chordSound(k) })),
+        'La tension de base ne change pas. C’est la couleur qui s’enrichit.'),
+      facts('D’où viennent ces chiffres', 'On compte les notes depuis la fondamentale, au-delà de l’octave.', [['9', 'la seconde, une octave plus haut : ré sur do'], ['11', 'la quarte : fa sur do'], ['13', 'la sixte : la sur do'], ['À retirer', 'la tierce sous une 11e, la 11e sous une 13e']]),
+      quiz('Simple ou enrichi ?', [C('maj', 'Simple, 3 notes', 'n4'), C('maj9', 'Neuvième, 5 notes', 'n2')], (q) => { const ans = ['maj9', 'maj', 'maj9'][q]; return { ans, sound: () => chordSound(ans, [0, 5, 2][q], { first: true }) }; }, { maj: 'Trois notes, un son net.', maj9: 'Cinq notes, un son large et aérien.' }),
+    ], retenir: 'Même rôle, plus de couleur.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);

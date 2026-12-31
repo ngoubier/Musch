@@ -37,6 +37,7 @@ const PATHS = {
   wave: '<path d="M2 12c2.500-10 5.500-10 8 0s5.500 10 8 0q1.500-6 4-7"/>',
   baton: '<path d="M6 18L19 5"/><circle cx="5.500" cy="18.500" r="2.500" fill="currentColor"/><path d="M13 19.500c4 0 7-3 7-7M4.500 11c0-4 3-7 7-7"/>',
   blocks: '<path d="M3 20h18"/><rect x="4" y="13" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="9" width="4" height="8" rx="1" fill="currentColor"/><rect x="16" y="4" width="4" height="13" rx="1" fill="currentColor"/>',
+  tower: '<rect x="6" y="16.500" width="12" height="4" rx="1" fill="currentColor"/><rect x="6" y="11" width="12" height="4" rx="1" fill="currentColor"/><rect x="6" y="5.500" width="12" height="4" rx="1"/><path d="M12 1v3.500M10.200 2.700h3.600"/>',
   pen: '<path d="M4 20l1.200-4.800L16.500 4a2.300 2.300 0 013.400 3.400L8.800 18.800zM14 6.500l3.500 3.500"/><path d="M13 20h7"/>',
   chain: '<circle cx="6" cy="17" r="3.500" fill="currentColor"/><circle cx="18" cy="17" r="3.500"/><circle cx="12" cy="6" r="3.500"/><path d="M7.800 13.800l2.500-4.600M13.700 9.200l2.500 4.600M9.500 17h5"/>',
   medal: '<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3h4l2 4 2-4h4l-3 7"/>',
@@ -83,6 +84,7 @@ const LESSON_OF = {
   'orchestre/dirige': 'melodie-basse', 'orchestre/qui': 'familles', 'orchestre/melodie': 'roles', 'orchestre/porte': 'timbres',
   'arrangement/train': 'peu-beaucoup', 'arrangement/air': 'meme-air', 'arrangement/chanson': 'couches', 'arrangement/change': 'reharmoniser',
   'accords/chemin': 'maison', 'accords/humeur': 'humeurs', 'accords/suite': 'fonctions', 'accords/reconnaitre': 'emotions',
+  'enrichis/tour': 'etages', 'enrichis/devine': 'serrer-etirer', 'enrichis/decouvrir': 'diminue-augmente', 'enrichis/oreille3': 'diminue-augmente', 'enrichis/oreille7': 'septiemes', 'enrichis/oreille9': 'neuviemes', 'enrichis/suite': 'neuviemes',
   'composer/chanson': 'question-reponse', 'composer/theme': 'motif',
   'son/voix': 'rond-piquant', 'son/modele': 'filtre', 'son/modele2': 'mouvement',
 };

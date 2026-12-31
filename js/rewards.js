@@ -20,8 +20,8 @@ export const members = () => Math.min(MEMBERS[state.mode], lessonsDone());
 
 /* ---------- Missions ---------- */
 const PRACTICE = {
-  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes'], ['son', 'Invente une voix'], ['orchestre', 'Dirige l’orchestre'], ['arrangement', 'Conduis le train'], ['accords', 'Le chemin des accords'], ['composer', 'Invente une chanson']],
-  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau'], ['son', 'Sculpter un son'], ['orchestre', 'Orchestrer'], ['arrangement', 'Arranger'], ['accords', 'Une suite d’accords'], ['composer', 'Quelques mesures à vous']],
+  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes'], ['son', 'Invente une voix'], ['orchestre', 'Dirige l’orchestre'], ['arrangement', 'Conduis le train'], ['accords', 'Suis les accords'], ['composer', 'Invente un air'], ['enrichis', 'Bâtis une tour']],
+  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau'], ['son', 'Sculpter un son'], ['orchestre', 'Orchestrer'], ['arrangement', 'Arranger'], ['accords', 'Une suite d’accords'], ['composer', 'Quelques mesures à vous'], ['enrichis', 'Accords enrichis']],
 };
 export function missions(next = true) {
   const list = PRACTICE[state.mode];
@@ -57,6 +57,7 @@ const BADGES = {
     ['Petit chef', 'Reconnaître 4 instruments sans faute', 'n4', () => best('orchestre/qui')],
     ['Chef de train', 'Un wagon bleu plein de surprises', 'n9', () => best('arrangement/train')],
     ['Magicien des accords', 'Quatre humeurs reconnues sans faute', 'n7', () => best('accords/humeur')],
+    ['Architecte', 'Quatre tours reconnues sans faute', 'n5', () => best('enrichis/devine')],
     ['Compositeur', 'Trois chansons inventées', 'n2', () => best('composer/chanson')],
     ['Grand orchestre', 'Inviter les 10 musiciens', 'n11', () => members() === MEMBERS.enfant],
   ],
@@ -71,6 +72,7 @@ const BADGES = {
     ['Orchestrateur', 'Un orchestre équilibré, avec une doublure', 'n7', () => best('orchestre/melodie')],
     ['Conteur', 'Une chanson qui grandit, contraste, puis se pose', 'n0', () => best('arrangement/chanson')],
     ['Oreille harmonique', 'Quatre suites reconnues sans faute', 'n9', () => best('accords/reconnaitre')],
+    ['Coloriste', 'Les septièmes reconnues sans faute', 'n2', () => best('enrichis/oreille7')],
     ['Mélodiste', 'Un thème de huit mesures qui se tient', 'n5', () => best('composer/theme')],
     ['Morceau complet', 'Les 11 pistes réunies', 'n2', () => members() === MEMBERS.adulte],
   ],

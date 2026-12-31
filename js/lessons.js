@@ -5,7 +5,8 @@ import { noteName, noteClass } from './notes.js';
 import { playNote, playTone, playDrum, loadPiano } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, restSign } from './parts.js';
 import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
-import { playPatch } from './audio.js';
+import { loadOrchestra, playPatch } from './audio.js';
+import { picture, solo, tone } from './orchestra.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks } from './notation.js';
@@ -339,6 +340,18 @@ const KID = [
         'Quand le son monte et descend très vite, il tremble. Ça s’appelle le vibrato.'),
       quiz('Calme ou tremblant ?', [C('c', 'Calme', 'n9'), C('t', 'Tremblant', 'n4')], (q) => { const ans = 'tct'[q]; return { ans, sound: () => phrase({ h: [0.7, 0.2, 0.4][q], p: 0.3, t: ans === 't' ? 0.8 : 0 }) }; }, { c: 'La voix restait bien droite.', t: 'La voix tremblait, comme un fantôme.' }),
     ], retenir: 'Une voix qui tremble, c’est du vibrato.' }]],
+  ['Orchestre', [
+    { id: 'familles', titre: 'Les familles de l’orchestre', exo: '#orchestre/qui', orc: true, steps: [
+      listen('Quatre familles, quatre façons de jouer.', '', [['On frotte : les cordes', 'n2', 'violon', 0], ['On souffle : les bois', 'n7', 'flute', 0], ['On souffle fort : les cuivres', 'n4', 'trompette', -12], ['On tape : les percussions', 'n11', 'xylo', 0]]
+        .map(([label, c, k, up]) => ({ label, c, art: picture(k), sound: () => solo(k, 'mel', { beats: 4, up, beat: 0.42 }) })),
+        'Le violon, la flûte, la trompette et le xylophone jouent le même air.'),
+      quiz('Quelle famille entends-tu ?', [C('cordes', 'Cordes', 'n2'), C('cuivres', 'Cuivres', 'n4'), C('percu', 'Percussions', 'n11')], (q) => { const [ans, k, up] = [['percu', 'xylo', 0], ['cordes', 'cello', -24], ['cuivres', 'trompette', -12]][q]; return { ans, sound: () => solo(k, 'mel', { beats: 4, up, beat: 0.42 }) }; }, { percu: 'On tapait sur le xylophone.', cordes: 'Un archet frottait les cordes du violoncelle.', cuivres: 'C’était la trompette, toute brillante.' }),
+    ], retenir: 'Cordes, bois, cuivres, percussions : les quatre familles.' },
+    { id: 'melodie-basse', titre: 'La mélodie et la basse', exo: '#orchestre/dirige', orc: true, steps: [
+      listen('Dans l’orchestre, chacun a son travail.', '', [{ label: 'La mélodie', c: 'n4', art: picture('flute'), sound: () => solo('flute', 'mel', { beats: 8 }) }, { label: 'La basse', c: 'n9', art: picture('cello'), sound: () => solo('cello', 'bas', { beats: 8 }) }, { label: 'Ensemble', c: 'n7', art: picture('cor'), sound: () => [...solo('flute', 'mel', { beats: 8 }), ...solo('cello', 'bas', { beats: 8 }), ...solo('cor', 'har', { beats: 8 })] }],
+        'La mélodie, c’est l’air qu’on chante. La basse, grave et lente, porte tout le monde.'),
+      quiz('Mélodie ou basse ?', [C('m', 'La mélodie', 'n4'), C('b', 'La basse', 'n9')], (q) => { const ans = 'bmb'[q]; return { ans, sound: () => (ans === 'm' ? solo('violon', 'mel', { beats: 8 }) : solo(q ? 'cor' : 'cello', 'bas', { beats: 8 })) }; }, { m: 'On pouvait chanter cet air.', b: 'C’était grave et lent.' }),
+    ], retenir: 'La mélodie chante, la basse porte.' }]],
 ];
 
 const ADULT = [
@@ -488,6 +501,25 @@ const ADULT = [
       tweak('Réglez le vibrato et l’écho', 'Un peu suffit souvent.', { rel: 0.15 }, ['vib', 'echo'], 'mov', 60),
       quiz('Quel effet entendez-vous ?', [C('vib', 'Vibrato', 'n4'), C('echo', 'Écho', 'n7')], (q) => { const ans = ['echo', 'vib', 'echo'][q]; return { ans, sound: () => [P(A(ans === 'vib' ? { vib: 0.7 } : { echo: 0.8, rel: 0.1 }), [55, 60, 62][q], 0, ans === 'vib' ? 1.4 : 0.25)] }; }, { vib: 'La hauteur oscillait.', echo: 'Le son revenait, plus faible.' }),
     ], retenir: 'Vibrato : la hauteur bouge. Écho : le son revient.' }]],
+  ['Orchestration', [
+    { id: 'timbres', titre: 'Familles et timbres', exo: '#orchestre/porte', orc: true, steps: [
+      listen('La même note, quatre couleurs', 'Écoutez surtout le début de chaque note.', [['Violon', 'n2', 'violon'], ['Clarinette', 'n7', 'clar'], ['Trompette', 'n4', 'trompette'], ['Xylophone', 'n11', 'xylo']].map(([label, c, k]) => ({ label, c, art: picture(k), sound: () => [tone(k, 72, 0, 1.6)] })),
+        'L’attaque et la richesse en harmoniques trahissent l’instrument.'),
+      facts('Quatre familles', '', [['Cordes', 'un archet frotte la corde, le son dure à volonté'], ['Bois', 'l’air vibre dans un tube : souffle pour la flûte, anche pour la clarinette'], ['Cuivres', 'les lèvres vibrent, le son porte loin'], ['Percussions', 'un choc net, puis le son s’éteint']]),
+      quiz('Quelle famille entendez-vous ?', [C('cordes', 'Cordes', 'n2'), C('bois', 'Bois', 'n7'), C('cuivres', 'Cuivres', 'n4'), C('percu', 'Percussions', 'n11')], (q) => { const [ans, k, up] = [['cuivres', 'cor', -12], ['cordes', 'violon', 0], ['bois', 'clar', -12]][q]; return { ans, sound: () => solo(k, 'mel', { beats: 8, up, beat: 0.42 }) }; }, { cuivres: 'C’était le cor, le plus doux des cuivres.', cordes: 'C’était le violon.', bois: 'C’était la clarinette.' }),
+    ], retenir: 'Le timbre s’entend d’abord dans l’attaque.' },
+    { id: 'tessiture', titre: 'La tessiture', exo: '#orchestre/melodie', orc: true, steps: [
+      listen('Chaque instrument a son étendue', 'La même mélodie, à trois hauteurs.', [{ label: 'Violoncelle, grave', c: 'n9', sound: () => solo('cello', 'mel', { beats: 8, up: -36 }) }, { label: 'Cor, médium', c: 'n4', sound: () => solo('cor', 'mel', { beats: 8, up: -12 }) }, { label: 'Flûte, aigu', c: 'n7', sound: () => solo('flute', 'mel', { beats: 8, up: 12 }) }],
+        'La tessiture est la zone où un instrument joue à l’aise.'),
+      facts('La note la plus grave', 'En dessous, l’instrument ne peut pas jouer. Le do3 est le do du milieu du piano.', [['Violoncelle', 'do1'], ['Clarinette', 'ré2'], ['Violon', 'sol2, sa corde à vide la plus grave'], ['Flûte', 'do3']]),
+      quiz('Cette ligne est-elle jouable ?', [C('o', 'Oui', 'n7'), C('n', 'Non', 'n0')], from([{ ans: 'n', view: h('p', { class: 'big' }, 'Flûte, de sol2 à do3') }, { ans: 'o', view: h('p', { class: 'big' }, 'Violon, de sol2 à ré4') }, { ans: 'n', view: h('p', { class: 'big' }, 'Clarinette, de do1 à sol1') }]), (ans, q) => ['La flûte s’arrête au do3 : il faut monter d’une octave.', 'Elle part de la corde à vide la plus grave.', 'La clarinette s’arrête au ré2. Le violoncelle conviendrait.'][q]),
+    ], retenir: 'Avant de confier une ligne, vérifiez ses notes extrêmes.' },
+    { id: 'roles', titre: 'Les quatre rôles', exo: '#orchestre/melodie', orc: true, steps: [
+      listen('Une musique, quatre rôles', 'L’Ode à la joie de Beethoven, couche par couche.', [['Mélodie', 'n4', 'violon', 'mel'], ['Contre-chant', 'n7', 'clar', 'con'], ['Harmonie', 'n2', 'cor', 'har'], ['Basse', 'n9', 'cello', 'bas']].map(([label, c, k, r]) => ({ label, c, art: picture(k), sound: () => solo(k, r, { beats: 16 }) })),
+        'La mélodie passe devant. Les autres rôles la mettent en valeur.'),
+      facts('Équilibrer', '', [['Mélodie', 'l’instrument le plus présent, au-dessus des autres'], ['Contre-chant', 'une ligne discrète, qui bouge quand la mélodie se pose'], ['Harmonie', 'des notes tenues, sans éclat'], ['Basse', 'un instrument grave, seul en bas'], ['Doublure', 'deux instruments sur la même ligne, pour une couleur nouvelle']]),
+      quiz('Quel rôle manque ?', [C('mel', 'Mélodie', 'n4'), C('har', 'Harmonie', 'n2'), C('bas', 'Basse', 'n9')], (q) => { const ans = ['bas', 'mel', 'har'][q]; return { ans, sound: () => [['violon', 'mel'], ['cor', 'har'], ['cello', 'bas']].filter(([, r]) => r !== ans).flatMap(([k, r]) => solo(k, r, { beats: 8 })) }; }, { bas: 'Sans basse, l’ensemble flotte.', mel: 'Il ne restait que l’accompagnement.', har: 'Il y avait un vide entre la mélodie et la basse.' }),
+    ], retenir: 'Mélodie devant, basse en bas, harmonie au milieu, contre-chant entre les phrases.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);
@@ -501,6 +533,7 @@ export function lessonProgress() {
 export function lessonsScreen(root, arg) {
   loadPiano();
   const lesson = all().find((l) => l.id === arg);
+  if (lesson?.orc) loadOrchestra();
   if (lesson) open(root, lesson); else list(root);
   return () => { silence(); stopBand(); };
 }

@@ -1,7 +1,7 @@
 // Profils et progression, gardés sur l'appareil uniquement.
 const KEY = 'ecole-de-musique:v1';
-const FIELDS = ['nom', 'pic', 'mode', 'names', 'voice', 'range', 'best', 'errors', 'jeu', 'sons'];
-const blank = () => ({ nom: '', pic: 0, mode: 'enfant', names: 'do', voice: true, range: null, best: {}, errors: {}, jeu: {}, sons: [] });
+const FIELDS = ['nom', 'pic', 'mode', 'names', 'voice', 'range', 'best', 'errors', 'jeu', 'sons', 'orchestre'];
+const blank = () => ({ nom: '', pic: 0, mode: 'enfant', names: 'do', voice: true, range: null, best: {}, errors: {}, jeu: {}, sons: [], orchestre: null });
 
 const data = load();
 // state = réglages de l'appareil + profil en cours. id vaut null tant que personne n'a été choisi.
@@ -31,7 +31,7 @@ export function save(patch = {}) {
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* stockage refusé */ }
 }
 export function reset() {
-  save({ best: {}, errors: {}, range: null, jeu: {} });
+  save({ best: {}, errors: {}, range: null, jeu: {}, orchestre: null });
 }
 
 /* ---------- Profils ---------- */

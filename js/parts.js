@@ -1,7 +1,7 @@
 // Éléments partagés par les leçons et les exercices : clavier, portée, suites de sons.
 import { h } from './ui.js';
 import { isBlack, noteName, noteClass } from './notes.js';
-import { audioReady, loadPiano, playNote, now, schedule } from './audio.js';
+import { audioReady, loadPiano, orchestraPending, playNote, now, schedule } from './audio.js';
 
 /* ---------- Suites de sons, interrompues quand on quitte l'écran ---------- */
 let cancel = null;
@@ -15,7 +15,7 @@ export function silence() {
 // events : [délai en secondes, fonction(instant)]
 export async function run(events) {
   silence();
-  await Promise.all([audioReady(), loadPiano()]);
+  await Promise.all([audioReady(), loadPiano(), orchestraPending()]);
   silence();
   const t0 = now() + 0.08;
   cancel = schedule(events.map(([d, play]) => ({ t: t0 + d, play: (t) => { const s = play(t); if (typeof s === 'function') ringing.push(s); } })));

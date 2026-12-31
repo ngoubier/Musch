@@ -132,6 +132,101 @@ export function playNote(midi, { when = 0, velocity = 0.8, duration = null } = {
   return stop;
 }
 
+/* ---------- Orchestre ---------- */
+
+// Notes enregistrées : [note MIDI, écart de justesse en cents], corrigé à la lecture.
+const ORCHESTRA = {
+  clar: [[52, -12], [59, -2], [65, 0], [72, 6]],
+  cor: [[48, 6], [55, 4], [62, 8], [69, 6]],
+  flute: [[60, 0], [67, 10], [74, 14], [81, 30]],
+  trompette: [[55, -14], [62, 6], [69, 4], [76, 18]],
+  xylo: [[67, 8], [74, 12], [81, 8]],
+  violon: [[55, 0], [62, 6], [69, 6], [76, 8], [81, 4]],
+  cello: [[36, 8], [43, 6], [50, 6], [57, 4], [62, 14]],
+};
+const orchestra = {}; // instrument -> [{ note, cents, buffer, start }]
+let orchestraLoading = null;
+let hall = null;
+
+// Sortie commune : volume et brillance du chef, puis un peu de salle.
+function hallBus() {
+  if (hall) return hall;
+  const c = audio();
+  const gain = c.createGain(), tone = c.createBiquadFilter(), room = c.createConvolver(), wet = c.createGain();
+  tone.type = 'lowpass';
+  tone.frequency.value = 16000;
+  const n = Math.round(c.sampleRate * 1.4), ir = c.createBuffer(2, n, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
+  room.buffer = ir;
+  wet.gain.value = 0.22;
+  gain.connect(tone).connect(master);
+  tone.connect(room).connect(wet).connect(master);
+  return (hall = { gain, tone });
+}
+// v : 1 = normal, 0 = très doux. Jouer doux assombrit aussi le son.
+export function orchestraLevel(v) {
+  if (!hall) { if (v === 1) return; hallBus(); }
+  const t = ctx.currentTime;
+  hall.gain.gain.setTargetAtTime(v < 1 ? 0.12 + 0.88 * v * v : 1 + (v - 1) * 0.35, t, 0.08);
+  hall.tone.frequency.setTargetAtTime(Math.min(16000, 1500 + 14500 * v), t, 0.08);
+}
+export const orchestraPending = () => orchestraLoading;
+export function loadOrchestra() {
+  if (!orchestraLoading) {
+    const c = audio();
+    let missing = 0;
+    orchestraLoading = Promise.all(Object.entries(ORCHESTRA).flatMap(([k, list]) => list.map(async ([note, cents]) => {
+      if (orchestra[k]?.some((s) => s.note === note)) return;
+      try {
+        const res = await fetch(`samples/orc/${k}${note}.mp3`);
+        if (!res.ok) throw new Error(res.status);
+        const bytes = await res.arrayBuffer();
+        const buffer = await new Promise((ok, ko) => c.decodeAudioData(bytes, ok, ko));
+        (orchestra[k] ||= []).push({ note, cents, buffer, start: attackStart(buffer) });
+      } catch (e) { missing++; console.warn('Son d’instrument indisponible', k, note, e); }
+    }))).then(() => { if (missing) orchestraLoading = null; }); // nouvel essai plus tard
+  }
+  return orchestraLoading;
+}
+// Joue une note d'instrument et renvoie de quoi l'arrêter. Les timbales sont calculées.
+export function playInstrument(k, midi, { when = 0, duration = 1, velocity = 0.8 } = {}) {
+  const c = audio();
+  const t = Math.max(when, c.currentTime);
+  const g = c.createGain();
+  const hz = 440 * 2 ** ((midi - 69) / 12);
+  let s, end;
+  g.connect(hallBus().gain);
+  if (k === 'timb') {
+    s = c.createOscillator();
+    s.frequency.setValueAtTime(hz * 1.06, t);
+    s.frequency.exponentialRampToValueAtTime(hz, t + 0.06);
+    g.gain.setValueAtTime(velocity, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+    end = t + 0.85;
+    s.connect(g); s.start(t); s.stop(end);
+  } else {
+    const list = orchestra[k];
+    const near = list?.reduce((a, b) => (Math.abs(b.note - midi) < Math.abs(a.note - midi) ? b : a));
+    const struck = k === 'xylo';
+    end = t + (struck ? 0.9 : Math.max(0.06, duration * 0.97));
+    if (near) { s = c.createBufferSource(); s.buffer = near.buffer; s.playbackRate.value = 2 ** ((midi - near.note) / 12 - near.cents / 1200); }
+    else { s = c.createOscillator(); s.type = 'triangle'; s.frequency.value = hz; velocity *= 0.35; } // secours si le son manque
+    g.gain.setValueAtTime(struck ? velocity : 0.0001, t);
+    if (!struck) { g.gain.linearRampToValueAtTime(velocity, t + 0.025); g.gain.setValueAtTime(velocity, end - 0.02); }
+    g.gain.setTargetAtTime(0, end, 0.05);
+    s.connect(g);
+    if (near) s.start(t, near.start); else s.start(t);
+    s.stop(end + 0.4);
+  }
+  return () => {
+    const at = c.currentTime;
+    if (at > end) return;
+    g.gain.cancelScheduledValues(at);
+    g.gain.setTargetAtTime(0, at, 0.03);
+    try { s.stop(at + 0.25); } catch { /* déjà arrêté */ }
+  };
+}
+
 // Son tenu, pour le chant. Il peut glisser vers une autre note.
 export function playTone(midi, { when = 0, duration = 1, to = midi, volume = 0.3 } = {}) {
   const c = audio();

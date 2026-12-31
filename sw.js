@@ -1,10 +1,10 @@
-// Change ce numéro à chaque publication pour livrer la nouvelle version.
-const VERSION = '1';
+// Remplacé par le numéro de publication dans .github/workflows/publier.yml.
+const VERSION = 'dev';
 const PREFIX = 'ecole-de-musique-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'fonts/bricolage.woff2',
-  ...['app', 'audio', 'calibration', 'ear', 'notes', 'piano', 'rhythm', 'store', 'ui'].map((f) => `js/${f}.js`),
+  ...['app', 'audio', 'calibration', 'ear', 'notes', 'piano', 'rhythm', 'store', 'ui', 'version'].map((f) => `js/${f}.js`),
   ...[47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84].map((n) => `samples/p${n}.mp3`),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];

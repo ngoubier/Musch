@@ -23,7 +23,7 @@ HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
 - Tester : `npm i playwright && node tests/parcours.cjs`
-- Publier : augmenter `VERSION` dans `sw.js`, puis pousser sur `main`.
+- Publier : pousser sur `main`. GitHub Actions lance les tests, numérote la version, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police
 

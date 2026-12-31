@@ -5,6 +5,7 @@ import { pianoScreen, drumScreen } from './piano.js';
 import { earScreen } from './ear.js';
 import { rhythmScreen } from './rhythm.js';
 import { calibrationPanel } from './calibration.js';
+import { VERSION } from './version.js';
 
 const app = document.getElementById('app');
 let leave = null;
@@ -84,7 +85,8 @@ function settings(root) {
       !standalone && installPrompt && button('Installer l’application', install, { kind: 'main small' })),
     h('section', {}, h('h2', {}, 'Progression'),
       h('p', {}, 'Vos étoiles restent sur cet appareil. Rien n’est envoyé.'),
-      eraseButton())));
+      eraseButton()),
+    h('p', { class: 'note' }, `Version ${VERSION}`)));
 }
 function eraseButton() {
   let armed = false;

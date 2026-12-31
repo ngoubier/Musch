@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: [tel, tel-h, ordi, jeux]
+        partie: [tel, tel-h, ordi, rythme-kid, rythme-adult, hors-ligne]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -49,9 +49,10 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html manifest.webmanifest sw.js css fonts icons js samples _site/
-          sed -i "s/VERSION = 'dev'/VERSION = '${GITHUB_RUN_NUMBER}'/" _site/sw.js _site/js/version.js
-          grep -q "VERSION = '${GITHUB_RUN_NUMBER}'" _site/sw.js
-          grep -q "VERSION = '${GITHUB_RUN_NUMBER}'" _site/js/version.js
+          version=$(grep -oE "[0-9]+\.[0-9]+\.[0-9]+'" js/version.js | tr -d "'")
+          test -n "$version"
+          sed -i "s/VERSION = 'dev'/VERSION = '${version}-${GITHUB_RUN_NUMBER}'/" _site/sw.js
+          grep -F "VERSION = '${version}-${GITHUB_RUN_NUMBER}'" _site/sw.js
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

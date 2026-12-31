@@ -1,2 +1,3 @@
-// Remplacé par le numéro de publication dans .github/workflows/publier.yml.
-export const VERSION = 'dev';
+// Version sémantique, à augmenter à chaque publication :
+// correctif 0.0.x, nouveauté 0.x.0, étape majeure du plan x.0.0.
+export const VERSION = '0.2.0';

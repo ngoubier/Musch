@@ -46,7 +46,8 @@ function home(root) {
       return h('a', { class: `tile t-${id}`, href: `#${id}` }, icon(ic), h('strong', {}, nom), h('span', {}, kid() ? KID_TEXT[id] : txt),
         n > 0 && h('em', { 'aria-label': `${n} étoiles gagnées` }, icon('star', 'on'), n));
     })),
-    installPrompt && button('Installer l’application', install, { kind: 'main install' })));
+    installPrompt && button('Installer l’application', install, { kind: 'main install' }),
+    h('p', { class: 'version' }, `v${VERSION}`)));
 }
 
 async function install() {
@@ -85,8 +86,7 @@ function settings(root) {
       !standalone && installPrompt && button('Installer l’application', install, { kind: 'main small' })),
     h('section', {}, h('h2', {}, 'Progression'),
       h('p', {}, 'Vos étoiles restent sur cet appareil. Rien n’est envoyé.'),
-      eraseButton()),
-    h('p', { class: 'note' }, `Version ${VERSION}`)));
+      eraseButton())));
 }
 function eraseButton() {
   let armed = false;

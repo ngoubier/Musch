@@ -1,4 +1,4 @@
-// Remplacé par le numéro de publication dans .github/workflows/publier.yml.
+// Remplacé par la version et le numéro de publication dans .github/workflows/publier.yml.
 const VERSION = 'dev';
 const PREFIX = 'ecole-de-musique-';
 const CACHE = PREFIX + VERSION;

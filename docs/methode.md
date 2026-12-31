@@ -26,4 +26,4 @@ Trois questions à la fin :
 2. Qu'est-ce que tu as préféré ?
 3. Est-ce que le jeu de rythme a compté juste ?
 
-Notez aussi la version affichée en bas des Réglages, le modèle du téléphone, la sortie audio (haut-parleur, casque filaire, Bluetooth) et le retard affiché dans Réglages.
+Notez aussi la version affichée en bas de l'accueil, le modèle du téléphone, la sortie audio (haut-parleur, casque filaire, Bluetooth) et le retard affiché dans Réglages.

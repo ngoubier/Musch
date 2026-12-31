@@ -1,4 +1,4 @@
-// Parcours complet dans un navigateur. Lancer : npm i playwright && node tests/parcours.cjs [tel|tel-h|ordi|jeux]
+// Parcours complet dans un navigateur. Lancer : npm i playwright && node tests/parcours.cjs [tel|tel-h|ordi|rythme-kid|rythme-adult|hors-ligne]
 // Sans argument, tout est testé. Chaque partie peut tourner en parallèle des autres.
 const { chromium } = require('playwright');
 const http=require('http'),fs=require('fs'),path=require('path');
@@ -25,7 +25,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   ok(await p.$('.end'),n+' oreille terminée');await c.close();
  }
  // rythme : robot qui calibre puis joue
- if(run('jeux'))for(const m of ['kid','adult']){
+ for(const m of ['kid','adult'].filter(x=>run('rythme-'+x))){
   const {c,p}=await ctx(390,844,m);await p.goto(U+'#rythme');
   await p.click('.level >> nth=1');await p.waitForSelector('.calib .tap');await p.screenshot({path:S('calib-'+m)});
   const LAG=70;
@@ -48,5 +48,5 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   await p.click('.end .main');await p.waitForSelector('.lane svg');await p.waitForSelector('.end',{timeout:40000});ok(await p.$('.end .stars[aria-label^="0"]'),m+' sans jouer = 0 étoile');
   await c.close();}
  // hors ligne
- if(run('jeux')){const {c,p}=await ctx(390,844,'kid');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(1200);await c.setOffline(true);srv.close();srv.closeAllConnections();await p.reload();await p.click('.t-piano');await p.waitForTimeout(500);ok(await p.$('.key'),'hors ligne : écran piano');ok(await p.evaluate(async()=>(await fetch('samples/p60.mp3')).ok),'hors ligne : sons');await c.close();}
+ if(run('hors-ligne')){const {c,p}=await ctx(390,844,'kid');await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(1200);await c.setOffline(true);srv.close();srv.closeAllConnections();await p.reload();await p.click('.t-piano');await p.waitForTimeout(500);ok(await p.$('.key'),'hors ligne : écran piano');ok(await p.evaluate(async()=>(await fetch('samples/p60.mp3')).ok),'hors ligne : sons');await c.close();}
  await b.close();console.log('échecs',bad);process.exit(bad ? 1 : 0)})();

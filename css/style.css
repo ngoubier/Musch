@@ -82,6 +82,8 @@ output { font-variant-numeric: tabular-nums; font-weight: 650; }
 .tile em .on, body.enfant .tile em .on { color: #f3c62f; }
 .t-piano { --c: #f3c62f; } .t-batterie { --c: #f3837f; } .t-oreille { --c: #79cdbb; } .t-rythme { --c: #a5c0f5; }
 
+.version { text-align: center; color: var(--soft); font-size: .75rem; font-variant-numeric: tabular-nums; }
+
 /* Couleurs des notes */
 .n0, .n1 { --k: var(--do); --kt: #fff; } .n2, .n3 { --k: var(--re); --kt: #1a1206; } .n4 { --k: var(--mi); --kt: #1a1206; }
 .n5, .n6 { --k: var(--fa); --kt: #101a06; } .n7, .n8 { --k: var(--sol); --kt: #03130f; } .n9, .n10 { --k: var(--la); --kt: #fff; } .n11 { --k: var(--si); --kt: #14051a; }

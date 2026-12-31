@@ -311,7 +311,8 @@ export function singingScreen(root, arg) {
     }
     const pc = Math.round((100 * notes.reduce((a, n) => a + n.hit, 0)) / frames);
     const n = pc >= 70 ? 3 : pc >= 45 ? 2 : pc >= 20 ? 1 : 0;
-    recordStars(`chant/${x.id}`, n);
+    const off = notes.filter((q) => q.to === q.m).flatMap((q) => q.off.map(Math.abs));
+    recordStars(`chant/${x.id}`, n, n === 3 && off.length ? Math.round((100 * off.reduce((a, d) => a + d, 0)) / off.length) : null);
     // Bilan par note, les répétitions réunies.
     const byNote = new Map();
     for (const q of notes) {

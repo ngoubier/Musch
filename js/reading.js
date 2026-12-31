@@ -50,10 +50,11 @@ export function readingScreen(root, arg) {
       good += ok ? 1 : 0;
     }
     const n = good === total ? 3 : good >= total * 0.75 ? 2 : good >= total * 0.5 ? 1 : 0;
-    recordStars(`lecture/${level.id}`, n);
+    const pace = Math.round((performance.now() - t0) / 100 / total) / 10;
+    recordStars(`lecture/${level.id}`, n, good === total ? pace : null);
     const msg = kid() ? (n ? 'Bravo, tu sais lire !' : 'On réessaie ?') : `${good} notes justes sur ${total}`;
     fill(body, h('div', { class: 'end' }, stars(n), h('h2', {}, msg),
-      !kid() && h('p', { class: 'note' }, `${((performance.now() - t0) / 1000 / total).toFixed(1).replace('.', ',')} secondes par note`),
+      !kid() && h('p', { class: 'note' }, `${pace.toFixed(1).replace('.', ',')} secondes par note`),
       h('div', { class: 'row center' }, button(kid() ? 'Encore !' : 'Recommencer', () => start(level), { kind: 'main' }), button('Autres exercices', menu, { kind: 'quiet' }))));
     speak(msg);
   }

@@ -4,6 +4,8 @@ import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
 import { audioReady, playNote, playTone, playDrum, loadPiano, heardAt } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf } from './parts.js';
+import { arrival, stopBand } from './band.js';
+import { members } from './rewards.js';
 import { parseBar, notation, blocks, matchTap } from './rhythm.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -398,7 +400,7 @@ export function lessonsScreen(root, arg) {
   loadPiano();
   const lesson = all().find((l) => l.id === arg);
   if (lesson) open(root, lesson); else list(root);
-  return silence;
+  return () => { silence(); stopBand(); };
 }
 
 function list(root) {
@@ -430,7 +432,14 @@ function open(root, lesson) {
     lesson.steps[i]({ box, go, result: (good, total) => { score = good === total ? 3 : good >= total - 1 ? 2 : 1; } });
   };
   const last = (box) => {
+    const before = members();
     recordStars(`lecons/${lesson.id}`, score || 1);
+    if (members() === before) { recap(box); return; }
+    const end = arrival(box);
+    const next = button('Continuer', () => { end(); next.remove(); recap(box); }, { kind: 'main go' });
+    body.append(next);
+  };
+  const recap = (box) => {
     fill(box, h('h2', {}, kid() ? 'À toi de jouer !' : 'À retenir'), h('p', { class: 'big' }, lesson.retenir));
     speak(lesson.retenir);
     body.append(h('a', { class: 'btn main go', href: lesson.exo, style: 'text-decoration:none' }, 'Pratiquer maintenant'), h('a', { class: 'btn quiet', href: '#lecons', style: 'text-decoration:none' }, 'Toutes les leçons'));

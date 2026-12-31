@@ -8,6 +8,7 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 
 - **Leçons** : 10 pour l'enfant, 11 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
 - **Lecture** : reconnaître les notes sur la portée.
+- **Jeu** : chaque leçon ajoute un musicien ou une piste à un morceau. Missions du jour, défi, niveaux et badges. On ne perd jamais rien.
 - **Piano** : jeu libre et trois morceaux guidés.
 - **Batterie** : pads et métronome.
 - **Oreille** : 6 jeux pour l'enfant, 8 exercices pour l'adulte.
@@ -25,7 +26,7 @@ Le projet avance par petites améliorations continues : maquette validée, déve
 HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
-- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs`
+- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs`
 - Publier : augmenter la version sémantique dans `js/version.js`, puis pousser sur `main`. GitHub Actions lance les tests, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police

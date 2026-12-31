@@ -151,6 +151,25 @@ export function playTone(midi, { when = 0, duration = 1, to = midi, volume = 0.3
   return () => { try { o.stop(); } catch { /* déjà arrêté */ } };
 }
 
+// Son de synthèse filtré, pour les parties de l'orchestre.
+export function playSynth(midi, { when = 0, duration = 0.5, type = 'sine', volume = 0.2, cut = 5000, attack = 0.005 } = {}) {
+  const c = audio();
+  const t = Math.max(when, c.currentTime);
+  const o = c.createOscillator();
+  const f = c.createBiquadFilter();
+  const g = c.createGain();
+  o.type = type;
+  o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+  f.type = 'lowpass';
+  f.frequency.value = cut;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(volume, t + attack);
+  g.gain.setTargetAtTime(0, t + Math.max(attack, duration * 0.6), duration * 0.2);
+  o.connect(f).connect(g).connect(master);
+  o.start(t);
+  o.stop(t + duration * 2 + 0.2);
+}
+
 /* ---------- Micro ---------- */
 
 const session = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* non pris en charge */ } };

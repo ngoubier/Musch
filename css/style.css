@@ -73,7 +73,7 @@ output { font-variant-numeric: tabular-nums; font-weight: 650; }
 .top { padding: 8px 0 0; }
 .top h1 { font-size: 1.7rem; font-weight: 800; letter-spacing: -.035em; }
 .home .switch { align-self: flex-start; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; max-height: 720px; grid-template-rows: auto; grid-auto-rows: minmax(108px, 1fr); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; grid-template-rows: auto; grid-auto-rows: minmax(108px, auto); }
 .tile { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; border-radius: var(--r); text-decoration: none; background: var(--c); color: #14202f; line-height: 1.25; }
 .tile > .icon { font-size: 2.1rem; margin-bottom: auto; }
 .tile strong { font-size: 1.35em; font-weight: 750; letter-spacing: -.02em; }
@@ -139,6 +139,51 @@ output { font-variant-numeric: tabular-nums; font-weight: 650; }
 .breath { justify-self: center; width: 210px; height: 210px; margin: 24px 0; border: 0; border-radius: 50%; background: var(--sol); color: #03130f; font-weight: 750; font-size: 1.1em; padding: 20px; transform: scale(.72); transition: transform .4s ease-in-out; }
 .breath.in { transform: scale(1.12); transition-duration: var(--in); }
 .breath.out { transition-duration: var(--out); transition-timing-function: linear; }
+
+/* Jeu : orchestre, missions, défi, médailles */
+.home > h2 { margin-top: 4px; }
+.today { display: grid; gap: 14px; }
+.today > div { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.stage { border-radius: var(--r); background: #0e1a2e; color: #fff; padding: 14px; display: grid; gap: 12px; }
+.enfant .stage { background: #17324a; }
+.stage p { font-size: .88em; }
+.stage .btn { font-size: 1rem; }
+.band { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 4px; }
+.mus { border: 0; background: none; color: #fff; padding: 0; min-width: 0; display: grid; justify-items: center; font-size: .74rem; font-weight: 650; line-height: 1.15; }
+.mus svg { display: block; width: 58px; max-width: 100%; }
+.mus.off svg, .laneb.off b { opacity: .28; }
+.mus.wait { color: #a9c0d0; } .mus.wait svg { opacity: .28; filter: grayscale(1) brightness(2); }
+.mus:disabled, .laneb:disabled { cursor: default; }
+.mus.beat svg { animation: bob .28s ease-out; }
+@keyframes bob { 40% { transform: translateY(-8px) rotate(-4deg); } }
+.lanes { position: relative; display: grid; }
+.laneb { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 8px; min-height: 26px; border: 0; background: none; padding: 0; color: #fff; text-align: left; font-size: .85rem; font-weight: 650; }
+.laneb b { height: 17px; border-radius: 5px; background: repeating-linear-gradient(90deg, var(--k) 0 calc(25% - 3px), transparent calc(25% - 3px) 25%); }
+.laneb.wait { color: #93a7c2; } .laneb.wait b { background: none; box-shadow: inset 0 0 0 1.5px #42597f; }
+.track { position: absolute; inset: 0 0 0 112px; pointer-events: none; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; }
+.lvl { display: grid; gap: 2px 10px; }
+.lvl .meter { height: 14px; margin-top: 4px; } .lvl .meter b { background: var(--accent); }
+.missions { display: grid; gap: 8px; }
+.missions a { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; min-height: 56px; padding: 8px 14px; border-radius: var(--r); background: var(--surface); text-decoration: none; font-weight: 650; line-height: 1.2; }
+.missions i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--line); display: grid; place-items: center; font-size: .9rem; }
+.missions .ok i { background: var(--ok); box-shadow: none; color: var(--bg); }
+.missions em { font-style: normal; font-size: .85em; font-weight: 700; color: var(--soft); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 8px; text-align: center; font-size: .8rem; color: var(--soft); }
+.week b { display: block; height: 24px; margin-bottom: 2px; border-radius: 8px; background: var(--surface); }
+.week .on b { background: var(--sol); } .week .now b { box-shadow: 0 0 0 2px var(--accent); }
+.defi .meter b { background: var(--accent); }
+.combo { width: max-content; margin: 0 auto; min-height: 1.1em; font-size: 3.2rem; font-weight: 800; letter-spacing: -.05em; line-height: 1.1; text-align: center; }
+.combo.up { animation: pop .3s; } @keyframes pop { 40% { transform: scale(1.3); } }
+.defi { text-align: center; } .defi .choice { min-height: 130px; }
+.badges { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.badge { display: grid; gap: 4px; align-content: start; padding: 14px; border-radius: var(--r); background: var(--surface); line-height: 1.25; }
+.badge.got { background: var(--k); color: var(--kt); } .badge span { font-size: .86em; }
+.arrival { display: grid; justify-items: center; gap: 14px; text-align: center; padding-top: 24px; }
+.rays { width: 230px; height: 230px; padding: 22px; border-radius: 50%; background: var(--mi); animation: pop .5s; } .rays svg { width: 100%; height: 100%; }
+.newlane { width: min(100%, 280px); height: 84px; display: grid; place-items: center; border-radius: var(--r); background: var(--k); color: var(--kt); font-size: 2rem; animation: pop .5s; }
+.toast { position: fixed; z-index: 9; inset: calc(12px + env(safe-area-inset-top)) 0 auto; margin: 0 auto; display: grid; gap: 2px; justify-items: center; width: max-content; max-width: calc(100vw - 32px); padding: 10px 22px; border-radius: 22px; background: var(--ink); color: var(--bg); text-align: center; line-height: 1.25; pointer-events: none; animation: hit .25s ease-out; }
+.toast strong { font-size: 1.2em; font-weight: 800; }
 
 /* Couleurs des notes */
 .n0, .n1 { --k: var(--do); --kt: #fff; } .n2, .n3 { --k: var(--re); --kt: #1a1206; } .n4 { --k: var(--mi); --kt: #1a1206; }
@@ -230,6 +275,7 @@ output { font-variant-numeric: tabular-nums; font-weight: 650; }
 @media (min-width: 1000px) { .octave { display: none; } }
 @media (min-width: 700px) and (min-height: 481px) { .tiles { grid-template-columns: repeat(6, 1fr); } .tile { grid-column: span 2; } }
 @media (min-width: 700px) {
+  .today { grid-template-columns: 1fr 1fr; gap: 20px; } .badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .pads { grid-template-columns: repeat(4, 1fr); }
   .enfant .pads { grid-template-columns: repeat(3, 1fr); }
 }

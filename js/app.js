@@ -7,6 +7,9 @@ import { rhythmScreen } from './rhythm.js';
 import { readingScreen } from './reading.js';
 import { singingScreen } from './singing.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
+import { stage, stopBand, costumeOwner } from './band.js';
+import { challengeScreen } from './challenge.js';
+import { awardsScreen, game, missions, week, STEP, RANKS } from './rewards.js';
 import { calibrationPanel } from './calibration.js';
 import { VERSION } from './version.js';
 
@@ -46,13 +49,43 @@ function home(root) {
       h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
     h('div', { class: 'switch', role: 'group', 'aria-label': 'Mode' }, ['enfant', 'adulte'].map((m) =>
       h('button', { type: 'button', 'aria-pressed': String(state.mode === m), onclick: () => setMode(m) }, m === 'enfant' ? 'Enfant' : 'Adulte'))),
+    h('div', { class: 'today' }, h('div', {}, stage(), level()), h('div', {}, missionList(), !kid() && weekRow())),
+    h('h2', {}, kid() ? 'Je m’entraîne' : 'S’entraîner'),
     h('nav', { class: 'tiles' }, lessonTile(), TILES.map(([id, nom, ic, txt]) => {
       const n = count(id);
       return h('a', { class: `tile t-${id}`, href: `#${id}` }, icon(ic), h('strong', {}, nom), h('span', {}, kid() ? KID_TEXT[id] : txt),
         n > 0 && h('em', { 'aria-label': `${n} étoiles gagnées` }, icon('star', 'on'), n));
     })),
+    h('a', { class: 'btn quiet', href: '#badges', style: 'text-decoration:none' }, icon('medal'), kid() ? 'Mes médailles' : 'Badges et records'),
     installPrompt && button('Installer l’application', install, { kind: 'main install' }),
     h('p', { class: 'version' }, `v${VERSION}`)));
+  return stopBand;
+}
+
+function level() {
+  const { pts } = game();
+  const step = STEP[state.mode];
+  const n = Math.floor(pts / step);
+  const left = step - (pts % step);
+  const top = kid() ? !costumeOwner() : n >= RANKS.length - 1;
+  return h('div', { class: 'lvl' },
+    h('strong', {}, kid() ? `${pts} étoile${pts > 1 ? 's' : ''}` : `Niveau ${Math.min(n + 1, RANKS.length)}, ${RANKS[Math.min(n, RANKS.length - 1)]}`),
+    h('span', { class: 'note' }, top ? (kid() ? 'Tous les costumes sont gagnés !' : `${pts} points`) : kid() ? `Encore ${left} pour le costume ${costumeOwner()}` : `${left} points avant ${RANKS[n + 1]}`),
+    h('div', { class: 'meter' }, h('b', { style: `width:${top ? 100 : ((pts % step) / step) * 100}%` })));
+}
+
+function missionList() {
+  const { next } = lessonProgress();
+  return h('section', { class: 'missions' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'),
+    missions().map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons') },
+      h('i', {}, m.done && icon('check')), h('span', {}, m.text), h('em', {}, m.done ? 'Fait' : m.gain))));
+}
+
+function weekRow() {
+  const { days, now, goal } = week();
+  const n = days.filter(Boolean).length;
+  return h('section', {}, h('div', { class: 'row' }, h('strong', { class: 'grow' }, 'Cette semaine'), h('span', { class: 'note' }, `${n} jour${n > 1 ? 's' : ''} sur ${goal} visés`)),
+    h('div', { class: 'week', role: 'img', 'aria-label': `${n} jours d’entraînement cette semaine` }, days.map((d, i) => h('div', { class: `${d ? 'on' : ''}${i === now ? ' now' : ''}` }, h('b'), 'LMMJVSD'[i]))));
 }
 
 // La prochaine leçon est toujours à un geste de l'accueil.
@@ -98,7 +131,7 @@ function settings(root) {
         : installPrompt ? 'L’application peut être ajoutée à cet appareil.' : 'Dans le menu du navigateur, choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».'),
       !standalone && installPrompt && button('Installer l’application', install, { kind: 'main small' })),
     h('section', {}, h('h2', {}, 'Progression'),
-      h('p', {}, 'Vos étoiles restent sur cet appareil. Rien n’est envoyé, pas même votre voix.'),
+      h('p', {}, 'Vos étoiles, vos points et vos badges restent sur cet appareil. Rien n’est envoyé, pas même votre voix.'),
       eraseButton())));
 }
 function eraseButton() {
@@ -110,7 +143,7 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, lecons: lessonsScreen, reglages: settings };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings };
 
 function route() {
   leave?.();

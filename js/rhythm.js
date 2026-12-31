@@ -206,7 +206,7 @@ export function rhythmScreen(root, arg) {
       stopGame();
       body.classList.remove('mine');
       const r = summarize(bars, child);
-      recordStars(`rythme/${level.id}`, r.stars);
+      recordStars(`rythme/${level.id}`, r.stars, r.stars === 3 ? r.spread : null);
       const msg = child ? (r.stars === 3 ? 'Super rythme !' : r.stars ? 'Bien joué !' : 'On réessaie ensemble ?') : `${r.hits} frappes justes sur ${r.total}`;
       body.replaceChildren(h('div', { class: 'end' }, stars(r.stars), h('h2', {}, msg),
         !child && r.hits > 0 && h('p', {}, r.trend),
@@ -233,5 +233,6 @@ export function summarize(bars, child) {
   const trend = ms < 12 ? 'Vous êtes bien calé sur le tempo.' : `En moyenne, vous frappez ${ms} ms trop ${mean < 0 ? 'tôt' : 'tard'}.`;
   const missed = total - devs.length;
   const detail = `Notes manquées : ${missed}. Frappes en trop : ${extras}.`;
-  return { hits: devs.length, total, extras, ratio, mean, trend, detail, stars: ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : ratio >= 0.45 ? 1 : 0 };
+  const spread = devs.length ? Math.round((1000 * devs.reduce((a, d) => a + Math.abs(d), 0)) / devs.length) : null;
+  return { spread, hits: devs.length, total, extras, ratio, mean, trend, detail, stars: ratio >= 0.9 ? 3 : ratio >= 0.7 ? 2 : ratio >= 0.45 ? 1 : 0 };
 }

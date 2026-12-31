@@ -1,6 +1,6 @@
 // Progression gardée sur l'appareil uniquement.
 const KEY = 'ecole-de-musique:v1';
-const defaults = { mode: null, names: 'do', offset: 0, calibrated: false, voice: true, range: null, best: {}, errors: {} };
+const defaults = { mode: null, names: 'do', offset: 0, calibrated: false, voice: true, range: null, best: {}, errors: {}, jeu: {} };
 
 export const state = load();
 
@@ -12,14 +12,19 @@ export function save(patch = {}) {
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* stockage refusé */ }
 }
 export function reset() {
-  save({ best: {}, errors: {}, offset: 0, calibrated: false, range: null });
+  save({ best: {}, errors: {}, offset: 0, calibrated: false, range: null, jeu: {} });
 }
 export const kid = () => state.mode === 'enfant';
 
 export const starsFor = (id) => state.best[`${state.mode}/${id}`] || 0;
-export function recordStars(id, n) {
+// Le jeu écoute chaque résultat pour donner points, missions et badges.
+let listener = () => {};
+export const onResult = (f) => { listener = f; };
+export const result = (r) => listener(r);
+export function recordStars(id, n, mesure = null) {
   const k = `${state.mode}/${id}`;
   if (n > (state.best[k] || 0)) { state.best[k] = n; save(); }
+  result({ id, n, mesure });
 }
 // Les réponses ratées reviennent plus souvent, puis s'effacent avec les réussites.
 export function recordAnswer(level, choice, ok) {

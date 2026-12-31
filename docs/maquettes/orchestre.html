@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette de l'orchestration</title>
+<meta name="claude:search" content="Maquette cliquable du module d'orchestration. L'enfant dirige un petit orchestre de huit animaux et devine qui joue. L'adulte confie la mélodie, le contre-chant, l'harmonie et la basse à de vrais instruments, en respectant leur tessiture.">
+<style>
+/*APPCSS*/
+[hidden] { visibility: hidden; }
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.phone .game { padding-bottom: 22px; }
+
+
+
+
+.phone { color: var(--ink); } .bar button { border: 0; background: none; } .bar [hidden] { display: none; } .bar h2 { flex: 1; } .bar > [hidden] + h2 { padding: 8px 6px; } .phone .game { gap: 12px; padding-top: 4px; }
+.pit { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 2px; padding: 10px 6px 12px; border-radius: var(--r); background: linear-gradient(#7a2f3c, #9c4450 60%, #c98a54 60%, #b97a46); }
+.pit button { min-width: 0; border: 0; background: none; padding: 0; color: #fff; font-size: .74rem; font-weight: 700; display: grid; justify-items: center; gap: 2px; position: relative; } .pit .who { position: relative; width: 100%; max-width: 86px; aspect-ratio: 1; } .pit .who > svg { position: absolute; inset: 0 8% 14% 8%; width: 84%; height: 86%; overflow: visible; } .pit .who > svg.ins { inset: auto 0 0 auto; left: auto; width: 62%; height: 62%; }
+.pit button:not(.act) .who { filter: grayscale(1) brightness(.62); opacity: .75; } .pit b { padding: 1px 8px; border-radius: 99px; } .pit .act b { background: var(--fam); color: #17202e; } .pit .beat .who { animation: hop .22s ease-out; } @keyframes hop { 40% { transform: translateY(-7px); } }
+.fam { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .fam button { min-height: 46px; padding: 2px; border: 0; border-radius: 13px; background: var(--fam); color: #17202e; font-weight: 700; font-size: .8rem; } .fam button[aria-pressed=false] { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 2px var(--fam); }
+.f0 { --fam: #f3a24b; } .f1 { --fam: #7fcf8a; } .f2 { --fam: #f5d04a; } .f3 { --fam: #b9a5f0; }
+.dyn { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; font-weight: 700; } .dyn input { width: 100%; height: 44px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); } .seg button { min-height: 46px; padding: 2px; border: 0; border-radius: 11px; background: none; font-weight: 650; font-size: .82rem; line-height: 1.15; } .seg [aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.seg small { display: block; font-weight: 550; font-size: .72rem; opacity: .8; }
+.tess { display: grid; gap: 4px; position: relative; } .tess .line { display: grid; grid-template-columns: 6.6em 1fr; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 11px; background: var(--surface); text-align: left; font-weight: 650; font-size: .88rem; } .tess .line[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--fam); } .tess .line span:first-child { display: flex; gap: 6px; align-items: center; } .tess .line i { width: 11px; height: 11px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--fam); } .tess [aria-pressed=true] i { background: var(--fam); }
+.zone { position: relative; height: 40px; display: block; } .zone u { position: absolute; top: 14px; height: 12px; border-radius: 6px; background: var(--fam); opacity: .55; } .tess [aria-pressed=true] .zone u { opacity: 1; } .zone em { position: absolute; top: 0; bottom: 0; background: #ffffff30; border-inline: 2px solid var(--ink); border-radius: 3px; } .zone.bad em { background: #ff6b6b44; border-color: var(--ko); }
+.axis { display: grid; grid-template-columns: 6.6em 1fr; gap: 8px; padding: 0 8px; font-size: .74rem; color: var(--soft); } .axis div { position: relative; height: 1.3em; } .axis div span { position: absolute; transform: translateX(-50%); }
+.oct { display: flex; align-items: center; gap: 8px; font-weight: 650; } .oct span { flex: 1; } .oct .btn { min-width: 56px; }
+.tip { min-height: 4.4em; padding: 10px 14px; border-radius: 14px; background: var(--surface); font-size: .92rem; line-height: 1.35; } .tip strong { display: block; } .tip.ok strong { color: var(--ok); } .tip.no strong { color: #ff9f57; }
+.pickI { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .pickI button { border: 0; border-radius: 18px; background: var(--fam); color: #17202e; padding: 10px 4px; font-weight: 750; font-size: .92rem; display: grid; justify-items: center; gap: 4px; } .pickI svg { width: 74px; height: 74px; } .pickI.big { grid-template-columns: 1fr 1fr; } .pickI .right { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ok); } .pickI .wrong { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ko); } .pickI button:disabled:not(.right, .wrong) { opacity: .4; }
+.again { align-self: center; } .say { min-height: 3.2em; }
+.ctl { width: min(100%, 420px); margin: 0 auto; } .ctl .switch button { padding: 4px 14px; font-size: 15px; } .ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; grid-template-rows: auto 1fr; } .phone { grid-row: 1 / 3; } }
+</style></head>
+<body class="enfant"><div class="shell">
+  <div class="phone" id="phone"></div><div class="ctl"><div class="switch" id="mode"></div></div>
+  <section class="ask"><h2>À valider</h2><ol>
+    <li>Enfant : diriger l’orchestre. On touche un animal, ou toute une famille, pour le faire jouer ou se taire. On règle doux ou fort.</li>
+    <li>Adulte : quatre rôles à distribuer, mélodie, contre-chant, harmonie et basse. Les barres montrent les notes que chaque instrument peut jouer.</li>
+    <li>Un conseil à la fois explique ce qui déséquilibre l’orchestre.</li>
+    <li>Le jeu : reconnaître un instrument seul (enfant), ou celui qui porte la mélodie dans l’orchestre (adulte).</li></ol></section>
+</div>
+<script>
+{
+const DATA = /*SAMPLES*/;
+/*BAND*/
+const $ = (s, r = document) => r.querySelector(s), el = (t) => { const x = document.createElement('template'); x.innerHTML = t.trim(); return x.content.firstChild; };
+const phone = $('#phone'), pick = (a) => a[Math.floor(Math.random() * a.length)], shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
+let kid = true;
+// lo, hi : notes réelles jouables, limites courantes d'orchestre.
+const W = 'stroke="#17202e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const fiddle = (s) => `<g transform="rotate(${s ? 0 : 28} 40 40)"><path d="M40 4v32" ${W} stroke-width="6"/><path d="M40 28c12 0 15 8 11 16 9 6 9 28-11 28s-20-22-11-28c-4-8-1-16 11-16z" fill="#b5652b" ${W}/><path d="M33 50v10M47 50v10M40 30v34" ${W} stroke-width="2"/></g><path d="M${s ? '8 58L74 50' : '6 26L74 58'}" stroke="#fffdf6" stroke-width="3"/>`;
+const I = {
+  violon: { nom: 'Violon', le: 'le violon', f: 0, lo: 55, hi: 100, a: 4, art: fiddle(0) }, cello: { nom: 'Violoncelle', le: 'le violoncelle', f: 0, lo: 36, hi: 76, a: 0, art: fiddle(1) },
+  flute: { nom: 'Flûte', le: 'la flûte', f: 1, lo: 60, hi: 96, a: 5, art: `<g transform="rotate(-22 40 40)"><rect x="2" y="34" width="76" height="11" rx="5" fill="#dfe6ee" ${W}/><circle cx="16" cy="39" r="2.500"/><circle cx="38" cy="39" r="3"/><circle cx="49" cy="39" r="3"/><circle cx="60" cy="39" r="3"/></g>` },
+  clar: { nom: 'Clarinette', le: 'la clarinette', f: 1, lo: 50, hi: 91, a: 7, art: `<g transform="rotate(32 40 40)"><path d="M36 4h8l3 54 9 16H24l9-16z" fill="#2c3646" ${W}/><path d="M34 26h12M33 38h14M33 50h14" stroke="#dfe6ee" stroke-width="3"/></g>` },
+  trompette: { nom: 'Trompette', le: 'la trompette', f: 2, lo: 52, hi: 82, a: 9, art: `<path d="M4 34h48c10 0 14-8 24-14v36c-10-6-14-14-24-14H4z" fill="#fff0b0" ${W}/><path d="M22 34v18h26V34M29 24v10M36 24v10M43 24v10" fill="none" ${W}/>` },
+  cor: { nom: 'Cor', le: 'le cor', f: 2, lo: 41, hi: 77, a: 3, art: `<circle cx="38" cy="36" r="22" fill="none" stroke="#17202e" stroke-width="13"/><circle cx="38" cy="36" r="22" fill="none" stroke="#e5a52a" stroke-width="7"/><path d="M46 50l28 6-14 22-22-18z" fill="#e5a52a" ${W}/>` },
+  xylo: { nom: 'Xylophone', le: 'le xylophone', f: 3, lo: 65, hi: 96, a: 2, art: `<path d="M8 22v40M20 25v34M32 28v28M44 30v24M56 32v20" stroke="#17202e" stroke-width="12" stroke-linecap="round"/><path d="M8 22v40" stroke="#e5484d" stroke-width="7" stroke-linecap="round"/><path d="M20 25v34" stroke="#f3c62f" stroke-width="7" stroke-linecap="round"/><path d="M32 28v28" stroke="#7fbf3f" stroke-width="7" stroke-linecap="round"/><path d="M44 30v24" stroke="#4a7fe0" stroke-width="7" stroke-linecap="round"/><path d="M56 32v20" stroke="#b765d3" stroke-width="7" stroke-linecap="round"/><path d="M74 10L46 40" ${W}/><circle cx="46" cy="40" r="6" fill="#fffdf6" ${W}/>` },
+  timb: { nom: 'Timbales', le: 'les timbales', f: 3, lo: 40, hi: 55, a: 6, art: `<path d="M10 32c0 24 12 36 30 36s30-12 30-36z" fill="#d98b4a" ${W}/><ellipse cx="40" cy="32" rx="30" ry="9" fill="#fffdf6" ${W}/><path d="M74 4L48 28M10 4l20 24" ${W}/>` },
+};
+const FAM = ['Cordes', 'Bois', 'Cuivres', 'Percussions'], pic = (k) => `<svg class="ins" viewBox="0 0 80 80" aria-hidden="true">${I[k].art}</svg>`;
+
+/* ---------- Musique : l'Ode à la joie, 8 mesures. [temps, durée, notes] ---------- */
+const B = 0.5, LEN = 32;
+const seq = (t) => { let at = 0; return t.split(' ').map((x) => { const [n, d] = x.split(':'), e = [at, +(d || 1), n.split('+').map(Number)]; at += e[1]; return e; }); };
+const HALF = 'CC CG CC CG CC CG CC GC'.replace(/ /g, '').split(''); // un accord par blanche
+const per = (f) => HALF.flatMap((c, i) => f(c, i * 2));
+const MEL = seq('76 76 77 79 79 77 76 74 72 72 74 76 76:1.5 74:.5 74:2 76 76 77 79 79 77 76 74 72 72 74 76 74:1.5 72:.5 72:2');
+const ROLE = {
+  mel: { nom: 'Mélodie', ev: MEL, v: .85 }, con: { nom: 'Contre-chant', ev: seq('60:2 67:2 67:2 65:2 64:2 67:2 67:2 65:2 60:2 67:2 67:2 65:2 64:2 67:2 65:2 64:2'), v: .5 },
+  har: { nom: 'Harmonie', ev: per((c, t) => [[t, 2, c === 'C' ? [55, 60, 64] : [55, 59, 62]]]), v: .26 }, bas: { nom: 'Basse', ev: per((c, t) => [[t, 2, [c === 'C' ? 48 : 43]]]), v: .75 },
+};
+const down = (ev, n) => ev.map(([t, d, m]) => [t, d, m.map((x) => x + n)]);
+const KID = { violon: [down(MEL, -12), .6], flute: [MEL, .6], clar: [ROLE.con.ev, .5], cello: [ROLE.bas.ev, .75], cor: [per((c, t) => [[t, 2, c === 'C' ? [55, 60] : [55, 59]]]), .32], trompette: [per((c, t) => (t % 4 ? [[t, .5, [67]], [t + .5, .5, [67]], [t + 1, 1, [67]]] : [[t, 1, [67]]])), .32], xylo: [per((c, t) => (c === 'C' ? [72, 76, 79, 76] : [71, 74, 79, 74]).map((m, i) => [t + i / 2, .5, [m]])), .3], timb: [per((c, t) => [[t, 1, [c === 'C' ? 48 : 43]], ...(t % 8 === 6 ? [[t + 1, .5, [43]], [t + 1.5, .5, [43]]] : [])]), .7] };
+
+/* ---------- Sons : vraies notes enregistrées, un peu de salle ---------- */
+let ac = null, out = null, dry = null, buf = {}, live = [], timer = 0, raf = 0, token = 0;
+async function unlock() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.connect(ac.destination);
+    out = ac.createGain(); dry = ac.createBiquadFilter(); dry.type = 'lowpass'; dry.frequency.value = 16000; out.connect(dry).connect(lim);
+    const n = ac.sampleRate * 1.5 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
+    const cv = ac.createConvolver(), w = ac.createGain(); cv.buffer = ir; w.gain.value = .22; dry.connect(cv).connect(w).connect(lim);
+    buf.ready = Promise.all(Object.entries(DATA).flatMap(([k, list]) => list.map(async ([m, c, b]) => { const x = await ac.decodeAudioData(Uint8Array.from(atob(b), (q) => q.charCodeAt(0)).buffer), d = x.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; (buf[k] ||= []).push({ m, c, x, at: Math.max(0, i / x.sampleRate - .004) }); })));
+  }
+  if (ac.state !== 'running') await ac.resume(); await buf.ready;
+}
+function note(k, m, t, dur, v) {
+  const g = ac.createGain(); g.connect(out);
+  if (k === 'timb') { const o = ac.createOscillator(); o.frequency.setValueAtTime(440 * 2 ** ((m - 69) / 12) * 1.06, t); o.frequency.exponentialRampToValueAtTime(440 * 2 ** ((m - 69) / 12), t + .06); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .8); o.connect(g); o.start(t); o.stop(t + .85); live.push(o); return; }
+  const s = buf[k].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)), o = ac.createBufferSource(); o.buffer = s.x; o.playbackRate.value = 2 ** ((m - s.m) / 12 - s.c / 1200);
+  const hit = k === 'xylo', end = t + (hit ? .9 : dur * .97); g.gain.setValueAtTime(hit ? v : .0001, t); if (!hit) { g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v, end - .02); } g.gain.setTargetAtTime(0, end, .05); o.connect(g); o.start(t, s.at); o.stop(end + .4); live.push(o);
+}
+const quiet = () => { token++; clearInterval(timer); cancelAnimationFrame(raf); timer = 0; live.forEach((o) => { try { o.stop(); } catch { /* fini */ } }); live = []; };
+// parts() est relu à chaque temps : on change l'orchestre pendant qu'il joue.
+async function play(parts, onbeat, loop = true) {
+  quiet(); const my = token; await unlock(); if (my !== token) return false; const t0 = ac.currentTime + .1; let q = 0; const marks = [];
+  const pump = () => { while (t0 + q / 2 * B < ac.currentTime + .18) { const b = q / 2; if (!loop && b >= LEN) { clearInterval(timer); break; } const p = b % LEN, at = t0 + b * B; for (const [k, ev, v] of parts()) for (const [t, d, ms] of ev) if (t >= p && t < p + .5) { ms.forEach((m) => m >= I[k].lo && m <= I[k].hi && note(k, m, at + (t - p) * B, d * B, v)); marks.push([at + (t - p) * B, k]); } q++; } if (live.length > 260) live = live.slice(-120); };
+  timer = setInterval(pump, 40); pump(); const frame = () => { while (marks.length && marks[0][0] <= ac.currentTime) { const k = marks.shift()[1]; onbeat?.(k); } raf = requestAnimationFrame(frame); }; frame(); return true;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && timer) menu(); });
+
+const bar = (t, back) => { const h = el(`<header class="bar"><button type="button" class="iconbtn" aria-label="Retour" ${back ? '' : 'hidden'}><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><h2>${t}</h2></header>`); if (back) $('button', h).onclick = back; return h; };
+const show = (...x) => { quiet(); phone.replaceChildren(...x); if (phone.getBoundingClientRect().top < 0) scrollTo(0, 0); };
+function menu() {
+  const g = el(`<div class="game"><p class="lead">${kid ? 'Prends la baguette, c’est toi le chef !' : 'La même musique, mille couleurs : à vous de choisir qui joue quoi.'}</p><div class="levels"><button type="button" class="level"><strong>${kid ? 'Dirige l’orchestre' : 'Orchestrer une mélodie'}</strong><span>${kid ? 'Huit musiciens t’attendent' : 'Quatre rôles, sept instruments'}</span></button><button type="button" class="level"><strong>${kid ? 'Qui joue ?' : 'Qui porte la mélodie ?'}</strong><span>${kid ? 'Reconnais l’instrument' : 'À l’oreille, dans l’orchestre'}</span></button></div></div>`);
+  const [a, b] = g.querySelectorAll('.level'); a.onclick = () => (kid ? lead() : score()); b.onclick = () => (kid ? who() : carrier()); show(bar(kid ? 'Le petit orchestre' : 'Orchestration'), g);
+}
+
+/* ---------- Enfant : diriger ---------- */
+function lead() {
+  const on = new Set(['violon']), ks = ['xylo', 'timb', 'trompette', 'cor', 'violon', 'cello', 'flute', 'clar'], g = el('<div class="game"></div>'), pit = el('<div class="pit"></div>'), fam = el('<div class="fam" role="group" aria-label="Familles"></div>'), go = el('<button type="button" class="btn main go"></button>'), info = el('<p class="lead say" role="status">Touche un musicien pour qu’il joue. Touche encore pour qu’il se taise.</p>'); let running = false, vol = .6;
+  const btn = {};
+  ks.forEach((k) => { const b = btn[k] = el(`<button type="button" class="f${I[k].f}"><span class="who">${animal(I[k].a, false)}${pic(k)}</span><b>${I[k].nom}</b></button>`); b.onclick = () => { if (on.has(k)) on.delete(k); else on.add(k); if (!running) start(); paint(k); }; pit.append(b); });
+  FAM.forEach((n, i) => { const b = el(`<button type="button" class="f${i}">${n}</button>`), mine = ks.filter((k) => I[k].f === i); b.onclick = () => { const all = mine.every((k) => on.has(k)); mine.forEach((k) => (all ? on.delete(k) : on.add(k))); if (!running) start(); paint(); info.textContent = `Les ${n.toLowerCase()} : ${mine.map((k) => I[k].le).join(' et ')}.`; }; fam.append(b); });
+  const dyn = el('<label class="dyn"><span>Doux</span><input type="range" min="0" max="1" step=".01" value=".6" aria-label="Doux ou fort"><span>Fort</span></label>');
+  const level = () => { if (!ac) return; out.gain.setTargetAtTime(.12 + vol * vol * 1.5, ac.currentTime, .08); dry.frequency.setTargetAtTime(1200 + vol * 14000, ac.currentTime, .08); };
+  $('input', dyn).oninput = (e) => { vol = +e.target.value; level(); };
+  const paint = (k) => { ks.forEach((x) => { btn[x].classList.toggle('act', on.has(x)); btn[x].setAttribute('aria-pressed', on.has(x)); }); [...fam.children].forEach((b, i) => b.setAttribute('aria-pressed', ks.filter((x) => I[x].f === i).every((x) => on.has(x)))); go.textContent = running ? 'Arrêter la musique' : 'Lever la baguette'; if (k) info.textContent = on.size === 8 ? 'Tout le monde joue : c’est un tutti !' : !on.size ? 'Chut… plus personne ne joue.' : on.has(k) ? `Voilà ${I[k].le} !` : `${I[k].le[0].toUpperCase() + I[k].le.slice(1)} se ${k === 'timb' ? 'taisent' : 'tait'}.`; };
+  const start = async () => { running = true; paint(); await play(() => [...on].map((k) => [k, KID[k][0], KID[k][1]]), (k) => { const b = btn[k]; if (!on.has(k)) return; b.classList.remove('beat'); void b.offsetWidth; b.classList.add('beat'); }); level(); };
+  go.onclick = () => { if (running) { running = false; quiet(); paint(); } else start(); };
+  g.append(pit, fam, dyn, info, go); show(bar('Dirige l’orchestre', menu), g); paint();
+}
+function quiz(title, ask, total, make) {
+  let q = 0, good = 0;
+  const next = () => { const { ans, choices, sound, why } = make(q), g = el(`<div class="game"><h2>${ask}</h2><p class="note">Question ${q + 1} sur ${total}</p><button type="button" class="btn again">Réécouter</button><div class="pickI ${choices.length > 3 ? 'big' : ''}"></div><p class="lead say" role="status"></p><button type="button" class="btn main go" style="visibility:hidden">Suivant</button></div>`), box = $('.pickI', g), go = $('.go', g);
+    choices.forEach((k) => { const b = el(`<button type="button" class="f${I[k].f}" data-k="${k}">${pic(k)}${I[k].nom}</button>`); b.onclick = () => { const ok = k === ans; if (ok) good++; [...box.children].forEach((x) => { x.disabled = true; if (x.dataset.k === ans) x.classList.add('right'); }); if (!ok) b.classList.add('wrong'); $('.say', g).textContent = `${ok ? (kid ? 'Oui !' : 'Juste.') : `Pas tout à fait : c’est ${I[ans].le}.`} ${why}`; go.style.visibility = ''; go.textContent = q < total - 1 ? 'Suivant' : 'Terminer'; }; box.append(b); });
+    $('.again', g).onclick = sound; go.onclick = () => { if (++q < total) next(); else end(); }; show(bar(title, menu), g); g.dataset.ans = ans; sound(); };
+  const end = () => { const g = el(`<div class="game"><div class="end"><h2>${good} sur ${total}</h2><p class="lead">${kid ? (good === total ? 'Tu as une oreille de chef d’orchestre !' : 'Bien écouté ! On recommence ?') : good === total ? 'Vous reconnaissez les timbres dans la masse.' : 'Réécoutez les attaques : c’est là que les timbres se trahissent.'}</p><button type="button" class="btn main">Recommencer</button></div></div>`); $('.btn', g).onclick = () => quiz(title, ask, total, make); show(bar(title, menu), g); };
+  next();
+}
+const TIMBRE = { violon: 'L’archet frotte les cordes.', cello: 'Un archet aussi, mais plus grave et plus chaud.', flute: 'Un son clair, avec un peu de souffle.', clar: 'Un son rond et boisé.', trompette: 'Un son brillant, qui éclate.', cor: 'Un cuivre doux, rond et lointain.', xylo: 'Des lames de bois frappées, très courtes.' };
+const reset = () => { if (ac) { out.gain.value = 1; dry.frequency.value = 16000; } };
+function who() {
+  const line = { violon: 0, flute: 0, xylo: 0, clar: -12, trompette: -12, cor: -12, cello: -24 }, order = shuffle(Object.keys(line));
+  quiz('Qui joue ?', 'Qui joue cet air ?', 4, (q) => { const ans = order[q], sound = async () => { quiet(); const my = token; await unlock(); if (my !== token) return; reset(); const t = ac.currentTime + .1; MEL.slice(0, 8).forEach(([b, d, m]) => note(ans, m[0] + line[ans], t + b * .42, d * .42, .8)); }; return { ans, sound, why: TIMBRE[ans], choices: shuffle([ans, ...shuffle(Object.keys(line).filter((k) => k !== ans)).slice(0, 2)]) }; });
+}
+
+/* ---------- Adulte : orchestrer ---------- */
+const KEYS = ['flute', 'violon', 'clar', 'trompette', 'cor', 'cello', 'xylo'], NOTE = ['do', 'ré♭', 'ré', 'mi♭', 'mi', 'fa', 'sol♭', 'sol', 'la♭', 'la', 'si♭', 'si'];
+const X0 = 34, X1 = 102, pos = (m) => (m - X0) / (X1 - X0) * 100;
+const P = { mel: { on: ['violon'], o: 0 }, con: { on: [], o: 0 }, har: { on: ['trompette'], o: 0 }, bas: { on: [], o: 0 } };
+const span = (r) => { const a = ROLE[r].ev.flatMap((e) => e[2]); return [Math.min(...a) + P[r].o * 12, Math.max(...a) + P[r].o * 12]; };
+const fits = (k, r) => { const [a, b] = span(r); return a < I[k].lo ? 'grave' : b > I[k].hi ? 'aigu' : ''; };
+const cap = (s) => s[0].toUpperCase() + s.slice(1), list = (ks) => ks.map((k) => I[k].le).join(' et ');
+function advice() {
+  for (const r in P) for (const k of P[r].on) { const f = fits(k, r); if (f) return ['no', `${cap(I[k].le)} ne peut pas tout jouer`, `${ROLE[r].nom} : certaines notes sont trop ${f === 'grave' ? 'graves' : 'aiguës'}. ${f === 'grave' ? 'Montez d’une octave' : 'Descendez d’une octave'}, ou changez d’instrument.`]; }
+  for (const r in P) if (!P[r].on.length) return ['no', `Personne ne joue ${{ mel: 'la mélodie', con: 'le contre-chant', har: 'l’harmonie', bas: 'la basse' }[r]}`, { mel: 'Choisissez l’instrument qu’on doit entendre en premier.', con: 'Une seconde ligne, plus lente, qui répond à la mélodie. La clarinette s’y fond bien.', har: 'Des notes tenues qui remplissent le milieu. Le cor lie bien l’orchestre.', bas: 'Sans basse, l’ensemble flotte. Cherchez un instrument grave.' }[r]];
+  for (const k of KEYS) { const rs = Object.keys(P).filter((r) => P[r].on.includes(k)); if (rs.length > 1) return ['no', `${cap(I[k].le)} a deux rôles`, `Un même musicien ne peut pas tenir ${rs.map((r) => ROLE[r].nom.toLowerCase()).join(' et ')} en même temps.`]; }
+  if (P.har.on.includes('trompette')) return ['no', 'La trompette couvre la mélodie', 'Brillante même en accompagnement, elle attire l’oreille. Essayez le cor, ou confiez-lui la mélodie.'];
+  if (P.har.on.includes('xylo') || P.bas.on.includes('xylo')) return ['no', 'Le xylophone ne tient pas ses notes', 'Son son s’éteint aussitôt. L’harmonie et la basse demandent un instrument qui dure.'];
+  if (span('bas')[0] > span('har')[0]) return ['no', 'La basse n’est plus en bas', 'Descendez-la d’une octave, ou montez l’harmonie.'];
+  if (span('mel')[0] <= span('har')[1]) return ['no', 'La mélodie se noie', 'Elle partage ses notes avec l’harmonie. Montez-la d’une octave.'];
+  if (P.mel.on.length > 1) return ['ok', 'Équilibré, avec une doublure', `${cap(list(P.mel.on))} jouent la même ligne : les timbres se mélangent en une couleur nouvelle.`];
+  return ['ok', 'Équilibré', 'Chaque rôle s’entend. Pour aller plus loin, ajoutez un second instrument à la mélodie : c’est une doublure.'];
+}
+function score() {
+  let role = 'mel', running = false; const g = el('<div class="game"></div>'), seg = el('<div class="seg" role="group" aria-label="Rôles"></div>'), tess = el('<div class="tess"></div>'), oct = el('<div class="oct"><span></span><button type="button" class="btn small" aria-label="Une octave plus bas">− 8</button><button type="button" class="btn small" aria-label="Une octave plus haut">+ 8</button></div>'), tip = el('<div class="tip" role="status"></div>'), go = el('<button type="button" class="btn main go"></button>');
+  const axis = el(`<div class="axis"><span></span><div>${[36, 48, 60, 72, 84, 96].map((m, i) => `<span style="left:${pos(m)}%">do${i + 1}</span>`).join('')}</div></div>`);
+  const paint = () => {
+    seg.replaceChildren(...Object.keys(ROLE).map((r) => { const b = el(`<button type="button" aria-pressed="${r === role}">${ROLE[r].nom}<small>${P[r].on.length > 1 ? `${P[r].on.length} instr.` : P[r].on.length ? I[P[r].on[0]].nom : 'personne'}</small></button>`); b.onclick = () => { role = r; paint(); }; return b; }));
+    const [a, b] = span(role);
+    tess.replaceChildren(...KEYS.map((k) => { const f = fits(k, role), x = el(`<button type="button" class="line f${I[k].f}" data-k="${k}" aria-pressed="${P[role].on.includes(k)}" aria-label="${I[k].nom}${f ? `, trop ${f}` : ''}"><span><i></i>${I[k].nom}</span><span class="zone ${f ? 'bad' : ''}"><u style="left:${pos(I[k].lo)}%;width:${pos(I[k].hi) - pos(I[k].lo)}%"></u><em style="left:${pos(a)}%;width:${Math.max(1.5, pos(b) - pos(a))}%"></em></span></button>`); x.onclick = () => { const s = P[role].on; if (s.includes(k)) s.splice(s.indexOf(k), 1); else { if (s.length > 1) s.shift(); s.push(k); } paint(); }; return x; }));
+    $('span', oct).textContent = `De ${NOTE[a % 12]}${Math.floor(a / 12) - 2} à ${NOTE[b % 12]}${Math.floor(b / 12) - 2}`; const [m, p] = oct.querySelectorAll('button'); m.disabled = P[role].o < 0; p.disabled = P[role].o > 0; m.onclick = () => { P[role].o--; paint(); }; p.onclick = () => { P[role].o++; paint(); };
+    const [c, t, x] = advice(); tip.className = `tip ${c}`; tip.innerHTML = `<strong>${t}</strong>${x}`; go.textContent = running ? 'Arrêter' : 'Écouter l’orchestre';
+  };
+  go.onclick = async () => { running = !running; paint(); if (!running) { quiet(); return; } if (await play(() => Object.keys(P).flatMap((r) => P[r].on.map((k) => [k, down(ROLE[r].ev, P[r].o * 12), ROLE[r].v * (P[r].on.length > 1 ? .75 : 1)])))) reset(); };
+  g.append(seg, tess, axis, oct, tip, go); show(bar('Orchestrer une mélodie', menu), g); paint();
+}
+function carrier() {
+  const order = shuffle(['violon', 'flute', 'clar', 'trompette']);
+  quiz('Qui porte la mélodie ?', 'Quel instrument joue la mélodie ?', 3, (q) => { const ans = order[q]; return { ans, why: TIMBRE[ans], choices: ['violon', 'flute', 'clar', 'trompette'], sound: async () => { if (await play(() => [[ans, MEL, .8], ['cor', ROLE.har.ev, .22], ['cello', ROLE.bas.ev, .6]], null, false)) reset(); } }; });
+}
+const mode = () => $('#mode').replaceChildren(...[['Enfant', true], ['Adulte', false]].map(([t, v]) => { const b = el(`<button type="button" aria-pressed="${kid === v}">${t}</button>`); b.onclick = () => { kid = v; document.body.className = v ? 'enfant' : 'adulte'; mode(); menu(); }; return b; }));
+mode(); menu();
+}
+</script></body></html>

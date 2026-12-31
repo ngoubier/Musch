@@ -51,7 +51,7 @@ const shots = path.join(__dirname, 'captures');
         ok(link, `${id} terminée`);
         if (link) {
           const href = await link.getAttribute('href'); await link.click(); await p.waitForTimeout(350);
-          ok(href.startsWith('#piano') ? await p.$('.strip') : await p.$('.rappel'), `${id} ouvre son exercice ${href}`);
+          ok(href.startsWith('#piano') ? await p.$('.roller') : await p.$('.rappel'), `${id} ouvre son exercice ${href}`);
           if (!href.startsWith('#piano')) { const back = await p.getAttribute('.rappel', 'href'); ok(ids.includes(back.split('/')[1]), `rappel de ${href} vers ${back}`); }
           await p.goto(U + '#lecons'); ok((await p.$$('text=Terminée')).length === 1, `${id} comptée dans la liste`);
         }

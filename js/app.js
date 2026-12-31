@@ -25,7 +25,7 @@ let leave = null;
 let installPrompt = null;
 
 const TILES = [
-  ['piano', 'Piano', 'piano', 'Jeu libre ou guidé'],
+  ['piano', 'Piano', 'piano', 'Apprendre des morceaux'],
   ['batterie', 'Batterie', 'drum', 'Pads et métronome'],
   ['oreille', 'Oreille', 'ear', 'Reconnaître les sons'],
   ['rythme', 'Rythme', 'rhythm', 'Écouter, puis frapper'],

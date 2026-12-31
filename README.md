@@ -7,10 +7,10 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 ## Ce que contient le prototype
 
 - **Profils** : chacun a son nom, son image, son mode enfant ou adulte et sa progression.
-- **Leçons** : 25 pour l'enfant, 34 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
+- **Leçons** : 29 pour l'enfant, 38 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
 - **Lecture** : reconnaître les notes et les intervalles sur la portée, retrouver la partition d'une mesure entendue.
 - **Jeu** : chaque leçon ajoute un musicien ou une piste à un morceau. Missions du jour, défi, niveaux et badges. On ne perd jamais rien.
-- **Piano** : jeu libre et trois morceaux guidés.
+- **Piano** : 8 morceaux pour l'enfant, 10 pour l'adulte, découpés en phrases. Écouter, jouer pas à pas (la partition attend la bonne touche), puis en rythme avec une couleur par note. L'adulte revoit la mesure la moins réussie. Et un jeu libre.
 - **Batterie** : pads et métronome.
 - **Oreille** : 7 jeux pour l'enfant, 8 exercices pour l'adulte.
 - **Rythme** : des motifs qui tournent en boucle, 5 niveaux pour l'enfant et 7 pour l'adulte. Les notes s'allument au moment de frapper, et chaque frappe prend une couleur selon sa précision. Le retard du son de l'appareil est mesuré.
@@ -33,7 +33,7 @@ Le projet avance par petites améliorations continues : maquette validée, déve
 HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
-- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs && node tests/composer.cjs && node tests/enrichis.cjs`
+- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs && node tests/composer.cjs && node tests/enrichis.cjs && node tests/piano.cjs`
 - Publier : augmenter la version sémantique dans `js/version.js`, puis pousser sur `main`. GitHub Actions lance les tests, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police

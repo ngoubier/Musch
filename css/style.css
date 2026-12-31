@@ -226,14 +226,9 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 /* Piano */
 .piano-screen { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 0 10px 10px; min-height: 0; }
 .panel { display: grid; gap: 10px; width: min(100%, 1000px); margin: 0 auto; }
-.songs { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-.song, .level { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; padding: 10px 16px; border: 0; border-radius: var(--r); background: var(--surface); text-align: left; min-height: 56px; }
-.song span:not(.stars, .icon), .level > span:not(.stars) { grid-row: 2; color: var(--soft); font-size: .86em; }
-.song .stars, .level .stars { grid-row: 1 / 3; grid-column: 2; }
-.strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 4px 0; position: relative; }
-.pill { flex: none; width: calc(46px * max(1, var(--d))); min-width: 46px; padding: 6px 0; border-radius: 10px; text-align: center; font-weight: 700; background: var(--k); color: var(--kt); opacity: .55; }
-.pill.now { opacity: 1; box-shadow: 0 0 0 3px var(--ink); }
-.pill.done { opacity: .22; }
+.level { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; padding: 10px 16px; border: 0; border-radius: var(--r); background: var(--surface); text-align: left; min-height: 56px; }
+.level > span:not(.stars) { grid-row: 2; color: var(--soft); font-size: .86em; }
+.level .stars { grid-row: 1 / 3; grid-column: 2; }
 .keyboard { position: relative; flex: 1; min-height: 180px; max-height: 420px; margin-top: auto; display: flex; touch-action: none; user-select: none; -webkit-user-select: none; width: 100%; }
 .key { display: flex; align-items: flex-end; justify-content: center; }
 .key.white { flex: 1; min-width: 0; margin: 0 1px; padding-bottom: 14px; border-radius: 0 0 9px 9px; background: #fbf8ef; color: #2b3445; box-shadow: inset 0 -7px 0 #d5cfbd; }
@@ -245,7 +240,31 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 .key.next { animation: glow 1s ease-in-out infinite alternate; }
 .key.black.next { background: var(--k); }
 @keyframes glow { from { background-color: color-mix(in srgb, var(--k) 25%, #fbf8ef); } to { background-color: color-mix(in srgb, var(--k) 75%, #fbf8ef); } }
-.result .stars { font-size: 1.4em; }
+
+/* Morceaux au piano */
+.pieces { display: grid; gap: 8px; } .pieces h3 { margin: 10px 0 0; font-size: .95rem; color: var(--soft); }
+.piece { display: grid; grid-template-columns: 48px 1fr; border-radius: var(--r); background: var(--surface); align-items: center; padding: 6px 6px 6px 8px; }
+.piece > button { border: 0; background: none; text-align: left; } .piece .hear { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--raised); box-shadow: 0 0 0 1.5px var(--line); }
+.piece .open { text-decoration: none; display: grid; grid-template-columns: 1fr auto; gap: 0 8px; align-items: center; min-height: 54px; padding: 4px 8px 4px 12px; line-height: 1.25; }
+.piece .open strong { font-weight: 700; } .piece .open small { grid-row: 2; color: var(--soft); font-size: .84rem; } .piece .stars { grid-row: 1 / 3; grid-column: 2; }
+.perform { --m0: #2f9e44; --m1: #e0ad00; --m2: #f0812b; --m3: #e03b3f; display: flex; flex-direction: column; gap: 8px; padding: 0 10px 8px; width: min(100%, 1000px); margin: 0 auto; }
+.adulte .perform { --m0: #4cc38a; --m1: #f3c62f; --m2: #ff9440; --m3: #ff6b6b; } .perform [hidden], .perform[hidden], .keyboard[hidden] { display: none; }
+.parts7 button { white-space: nowrap; } .parts7 .ok::after { content: ' ✓'; color: var(--ok); }
+.roller { border-radius: 16px; background: var(--surface); overflow: hidden; touch-action: pan-y; } .roller svg { display: block; width: 100%; height: 168px; } .adulte .roller svg { height: 152px; }
+.roller text { font-family: inherit; fill: currentColor; } .roller .fg { font-size: 13px; font-weight: 750; text-anchor: middle; } .roller .nm { font-size: 12.5px; font-weight: 750; text-anchor: middle; }
+.roller .bn { font-size: 11px; opacity: .65; } .roller .hd { fill: currentColor; } .roller .hd.open { fill: none; stroke: currentColor; stroke-width: 2.6; }
+.enfant .roller .hd { fill: var(--k); } .enfant .roller .hd.open { fill: none; stroke: var(--k); stroke-width: 3.4; }
+.roller .m0 { --v: var(--m0); } .roller .m1 { --v: var(--m1); } .roller .m2 { --v: var(--m2); } .roller .m3 { --v: var(--m3); }
+.roller .n .sg { fill: none; stroke: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; } .roller .n[class*=" m"] .sg { stroke: var(--v); }
+.adulte .roller .n[class*=" m"] .hd { fill: var(--v); } .adulte .roller .n[class*=" m"] .hd.open { fill: none; stroke: var(--v); }
+.roller .head { stroke: var(--accent); stroke-width: 3; } .roller .halo { fill: var(--accent); opacity: .16; }
+.perform .legend { margin: 0; } .perform .legend span { display: flex; justify-content: center; align-items: center; gap: 5px; padding: 0; } .perform .legend svg { width: 16px; height: 16px; } .perform .legend path { fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.perform .say { min-height: 2.9em; margin: 0; line-height: 1.4; font-size: 1rem; display: flex; align-items: center; gap: 10px; } .perform .say .stars { font-size: 1.15rem; flex: none; }
+.perform .cpt { font-size: 2rem; line-height: 1; min-width: 1ch; }
+.perform .aids { gap: 5px; } .perform .aid { min-width: 0; padding: 2px 6px; font-size: .84rem; gap: 6px; } .perform .aid i { flex: none; } .perform .aid[aria-pressed=true] i { background: var(--ok); box-shadow: none; }
+.acts { display: flex; gap: 8px; } .acts .btn { flex: 1; min-width: 0; } .acts .gear { flex: none; width: 48px; padding: 0; background: var(--surface); } .acts .btn { padding: 6px 8px; line-height: 1.15; }
+.perform + .keyboard { flex: 1 0 184px; max-height: 300px; margin: auto auto 0; padding: 0 2px; max-width: 1000px; } .key.bad.bad.bad { background: #e03b3f; color: #fff; box-shadow: none; }
+.key .label { display: grid; justify-items: center; gap: 2px; } .key .label b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #17324a; color: #fff; font-size: .82rem; }
 
 /* Batterie */
 .drum-screen { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 0 12px 12px; width: min(100%, 1000px); margin: 0 auto; }
@@ -426,13 +445,17 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
   .front .left { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; } .front h1 { padding-left: 32px; font-size: clamp(2.6rem, 7vw, 5.4rem); } .front .sub { padding-left: 32px; }
   .desk { justify-content: center; padding: 28px 32px; } .links { margin-top: 0; } .hall { max-width: min(100%, 90vh); }
 }
+/* Petit téléphone : le clavier entier reste à l'écran */
+@media (max-height: 700px) and (orientation: portrait) {
+  .perform { gap: 6px; } .perform .seg button { min-height: 42px; padding-block: 2px; } .perform .say { min-height: 2.7em; font-size: .92rem; line-height: 1.3; } .perform .acts .btn { min-height: 44px; } .perform + .keyboard { flex-basis: 140px; min-height: 140px; }
+}
 /* Téléphone à l'horizontale */
 @media (max-height: 480px) and (orientation: landscape) {
   .bar { padding: 0 8px; } .iconbtn { width: 44px; height: 44px; }
   .piano-screen { gap: 6px; padding-bottom: 6px; }
   .panel { grid-auto-flow: row; gap: 6px; }
-  .songs { grid-template-columns: repeat(3, 1fr); }
-  .song { min-height: 44px; padding: 4px 10px; font-size: .82em; } .song span:not(.stars, .icon) { display: none; } .song .stars { grid-row: 1; }
+  .perform { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 5px 10px; padding-bottom: 4px; } .perform > :is(.modes, .parts7, .say, .acts, .tempo, .aids) { grid-column: 1; } .perform > .roller { grid-column: 2; grid-row: 1 / 5; align-self: start; } .perform > .legend { display: none; } .perform .say { min-height: 0; font-size: .85rem; }
+  .perform .seg button { min-height: 40px; padding: 2px; font-size: .84rem; } .perform .acts .btn { min-height: 40px; font-size: .88rem; } .perform + .keyboard { flex: 1 0 118px; min-height: 0; } .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pieces h3 { grid-column: 1 / -1; }
   .keyboard { min-height: 150px; }
   .tiles { grid-template-columns: repeat(4, 1fr); grid-auto-rows: auto; gap: 8px; } .tile:last-child:nth-child(odd) { grid-column: span 2; } .tile { padding: 10px; } .tile strong { font-size: 1.05em; }
   .home { gap: 8px; }

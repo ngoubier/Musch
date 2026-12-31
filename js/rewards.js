@@ -65,6 +65,7 @@ const BADGES = {
     ['Métronome humain', 'Moins de 20 ms d’écart moyen', 'n7', () => record('rythme') < 20],
     ['Oreille fine', 'Sept intervalles sans faute', 'n9', () => best('oreille/int2')],
     ['Lecture à vue', 'Moins de 2 secondes par note, sans faute', 'n4', () => record('lecture') < 2],
+    ['Interprète', 'Un morceau en rythme à 3 étoiles', 'n2', () => Object.entries(state.best).some(([k, v]) => v === 3 && k.startsWith('adulte/piano/'))],
     ['Voix posée', 'Moins de 20 cents d’écart', 'n0', () => record('chant') < 20],
     ['Harmoniste', 'Les cadences reconnues sans faute', 'n11', () => best('oreille/cadences')],
     ['Sculpteur', 'Un son retrouvé du premier coup', 'n5', () => best('son/modele') || best('son/modele2')],

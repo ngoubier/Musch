@@ -228,6 +228,14 @@ const quiz = (question, choices, draw, why, total = 3) => ({ box, go, result }) 
 const C = (id, label, c) => ({ id, label, c });
 const from = (list) => (q) => list[q];
 
+// Une main droite, paume vers le bas, avec un doigt mis en couleur. 0 : aucun.
+const DOIGTS = [[38, 78, 26, 64, -38], [58, 18, 21, 82, -8], [83, 8, 21, 92, 0], [108, 18, 21, 82, 8], [131, 40, 19, 62, 18]];
+const main = (n = 0) => h('div', { class: 'staff', html: `<svg viewBox="0 0 180 170" style="max-height:210px" role="img" aria-label="Main droite${n ? `, doigt ${n} en couleur` : ', doigts numérotés de 1 à 5, du pouce au petit doigt'}"><g fill="currentColor"><rect x="52" y="82" width="92" height="80" rx="30"/>${DOIGTS.map(([x, y, w, k, r], i) => `<rect x="${x}" y="${y}" width="${w}" height="${k}" rx="${w / 2}" transform="rotate(${r} ${x + w / 2} ${y + k})" ${n === i + 1 ? 'style="fill:var(--accent)"' : ''}/>`).join('')}</g>${n ? '' : DOIGTS.map(([x, y, w, k, r], i) => `<g transform="rotate(${r} ${x + w / 2} ${y + k})"><circle cx="${x + w / 2}" cy="${y + 12}" r="9" style="fill:var(--accent)"/><text x="${x + w / 2}" y="${y + 16.5}" text-anchor="middle" font-size="13" font-weight="800" style="fill:var(--on-accent)" transform="rotate(${-r} ${x + w / 2} ${y + 12})">${i + 1}</text></g>`).join('')}</svg>` });
+const show = (title, text, view) => ({ box, go }) => { fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), view()); speak(`${title} ${text}`); go(); };
+// Notes liées ou détachées, douces ou fortes : [note, durée relative, force]
+const jeu = (ms, tenue, gap = 0.45, force = () => 0.75) => ms.map((m, i) => N(m, i * gap, gap * tenue, force(i)));
+const CINQ = [60, 62, 64, 65, 67], GAMME = [60, 62, 64, 65, 67, 69, 71, 72];
+
 /* ---------- Dessins ---------- */
 const OURS = '<svg viewBox="0 0 160 130"><g fill="#17324a"><circle cx="42" cy="34" r="18"/><circle cx="118" cy="34" r="18"/><ellipse cx="80" cy="72" rx="58" ry="52"/></g><ellipse cx="80" cy="90" rx="30" ry="23" fill="#fffdf6"/><ellipse cx="80" cy="78" rx="10" ry="7" fill="#17324a"/><circle cx="58" cy="58" r="6" fill="#fff"/><circle cx="102" cy="58" r="6" fill="#fff"/><path d="M80 84v10M68 98q12 9 24 0" stroke="#17324a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
 const OISEAU = '<svg viewBox="0 0 160 130"><path d="M52 66L18 48l4 34z" fill="#17324a"/><ellipse cx="82" cy="66" rx="36" ry="30" fill="#17324a"/><path d="M52 62q18-26 40 4-20 20-40-4" fill="#e5484d"/><path d="M114 52l32 6-32 12z" fill="#b34b00"/><circle cx="98" cy="54" r="8" fill="#fff"/><circle cx="100" cy="54" r="4" fill="#17324a"/><path d="M76 96v18M90 96v18" stroke="#17324a" stroke-width="5" stroke-linecap="round"/></svg>';
@@ -324,6 +332,25 @@ const KID = [
         ['cle', 'La clé', 'La clé ouvre la maison, tout au début.'], ['chiffrage', 'Le 4', 'Le 4 du haut dit qu’on compte jusqu’à quatre.'], ['barre', 'La barre', 'La barre sépare deux mesures. On recommence à compter un.'], ['notes', 'Les notes', 'Une note vide dure plus longtemps qu’une note pleine.'], ['fin', 'La fin', 'La double barre veut dire : c’est fini !']]),
       quiz('Quelle partition entends-tu ?', [{ id: 'm', aria: 'Les notes montent', draw: () => sheet('0q 1q 2q 4q', { colored: true, small: true }) }, { id: 'd', aria: 'Les notes descendent', draw: () => sheet('4q 2q 1q 0q', { colored: true, small: true }) }], (q) => { const ans = 'dmd'[q]; return { ans, sound: () => melody(ans === 'm' ? [60, 62, 64, 67] : [67, 64, 62, 60], 0.6) }; }, { m: 'Les notes montaient.', d: 'Les notes descendaient.' }),
     ], retenir: 'On lit de gauche à droite, mesure après mesure.' }]],
+  ['Au piano', [
+    { id: 'ma-main', titre: 'Cinq doigts, cinq numéros', exo: '#piano/clair-de-lune', steps: [
+      show('Chaque doigt a son numéro.', 'Le pouce, c’est 1. Le petit doigt, c’est 5.', () => main()),
+      findKeys(60, 72, [{ title: 'Pose le pouce sur do.', text: 'Doigt 1.', target: 60, ok: 'Oui !' }, { title: 'Le doigt 2 est juste à côté.', marks: [60], target: 62, ok: 'Ré !' }, { title: 'Et le doigt 3 ?', marks: [60, 62], target: 64, ok: 'Mi !' }, { title: 'Où tombe le petit doigt ?', text: 'Doigt 5.', marks: [60, 62, 64, 65], target: 67, ok: 'Sol ! Toute la main est posée.', then: () => melody(CINQ, 0.35) }]),
+      quiz('Quel est ce doigt ?', [C('1', '1', 'n0'), C('3', '3', 'n4'), C('5', '5', 'n7')], (q) => { const ans = '513'[q]; return { ans, view: main(Number(ans)) }; }, { 1: 'C’est le pouce.', 3: 'C’est le doigt du milieu.', 5: 'C’est le petit doigt.' }),
+    ], retenir: 'Pouce 1, petit doigt 5. Un doigt par touche.' },
+    { id: 'pouce-passe', titre: 'Le pouce passe dessous', exo: '#piano/maman', steps: [
+      facts('Huit notes, mais cinq doigts !', 'Après le doigt 3, le pouce se glisse sous la main pour continuer.', [['do ré mi', 'doigts 1, 2, 3'], ['fa', 'le pouce passe dessous : 1'], ['sol la si do', 'doigts 2, 3, 4, 5']], { label: 'Écouter la gamme', sound: () => jeu(GAMME, 1.1, 0.35) }),
+      findKeys(60, 72, [{ title: 'Joue mi avec le doigt 3.', marks: [60, 62], target: 64, ok: 'Oui !' }, { title: 'Glisse le pouce sur fa.', text: 'Doigt 1, sous la main.', marks: [60, 62, 64], target: 65, ok: 'Bravo, le pouce est passé !' }, { title: 'Continue avec le doigt 2.', marks: [65], target: 67, ok: 'Sol ! Tu peux aller jusqu’au do.', then: () => jeu(GAMME, 1.1, 0.3) }]),
+      quiz('Quel doigt joue le fa de la gamme ?', [C('1', 'Le pouce, 1', 'n0'), C('4', 'Le doigt 4', 'n5')], (q) => ({ ans: '1', view: h('p', { class: 'big' }, ['do ré mi fa', '1 2 3 …', 'mi, puis fa'][q]) }), { 1: 'Le pouce passe dessous, et il reste des doigts pour la suite.' }),
+    ], retenir: 'Le pouce passe dessous, et la main continue.' },
+    { id: 'doux-fort-piano', titre: 'Jouer doux, jouer fort', exo: '#piano/ode-joie', steps: [
+      listen('Le même air, deux façons.', '', [{ label: 'Doux', c: 'n9', sound: () => jeu([64, 64, 65, 67], 1, 0.5, () => 0.2) }, { label: 'Fort', c: 'n0', sound: () => jeu([64, 64, 65, 67], 1, 0.5, () => 1) }], 'Sur un vrai piano, on appuie lentement pour jouer doux, et vite pour jouer fort.'),
+      quiz('Et là ?', [C('d', 'De plus en plus doux', 'n9'), C('f', 'De plus en plus fort', 'n0')], (q) => { const ans = 'fdf'[q]; return { ans, sound: () => jeu([60, 62, 64, 65, 67], 1, 0.45, (i) => (ans === 'f' ? 0.15 + i * 0.21 : 1 - i * 0.21)) }; }, { d: 'Le son s’éloigne.', f: 'Le son s’approche.' }),
+    ], retenir: 'Doux, c’est p. Fort, c’est f. L’écran ne sent pas la force : essaie sur un vrai piano !' },
+    { id: 'lie-pique', titre: 'Glisser ou sautiller', exo: '#piano/jacques', steps: [
+      listen('Les notes se tiennent la main, ou elles sautent.', '', [{ label: 'Elles glissent', c: 'n7', sound: () => jeu(CINQ, 1.15) }, { label: 'Elles sautillent', c: 'n2', sound: () => jeu(CINQ, 0.25) }], 'Glisser, c’est lié. Sautiller, c’est piqué.'),
+      quiz('Lié, ou piqué ?', [C('l', 'Lié', 'n7'), C('p', 'Piqué', 'n2')], (q) => { const ans = 'plp'[q]; return { ans, sound: () => jeu([[67, 65, 64, 62, 60], [60, 64, 67, 64, 60], [64, 65, 67, 69, 67]][q], ans === 'l' ? 1.15 : 0.25) }; }, { l: 'Pas de trou entre les notes.', p: 'Il y a un petit silence après chaque note.' }),
+    ], retenir: 'Lié : les notes se touchent. Piqué : elles rebondissent.' }]],
   ['Chant', [
     { id: 'respire-chante', titre: 'Je respire, je chante', exo: '#chant/sirene', steps: [
       breathe('On gonfle le ventre comme un ballon.', 'Pose une main sur ton ventre. Il gonfle quand tu inspires, sans lever les épaules.'),
@@ -461,6 +488,28 @@ const ADULT = [
       follow('Avec des croches et un silence', 'Deux croches reliées par une barre tiennent dans un temps.', () => sheet('0q 2e 4e 7q rq | 5q 4e 3e 0h', {}), 80),
       quiz('Quelle partition entendez-vous ?', [{ id: 'a', aria: 'Première partition', draw: () => sheet('0q 2q 4h', { small: true }) }, { id: 'b', aria: 'Deuxième partition', draw: () => sheet('0q 2e 4e 4h', { small: true }) }], (q) => { const ans = 'bab'[q]; return { ans, sound: () => sheet(ans === 'a' ? '0q 2q 4h' : '0q 2e 4e 4h', { small: true }).sounds(88) }; }, { a: 'Deux noires, puis une blanche.', b: 'Le deuxième temps contient deux croches.' }),
     ], retenir: 'Clé, chiffrage, nuance, rythme, puis hauteurs.' }]],
+  ['Au piano', [
+    { id: 'main-droite', titre: 'Placer sa main', exo: '#piano/largo', steps: [
+      show('Un numéro par doigt', 'De 1 pour le pouce à 5 pour l’auriculaire, aux deux mains. Les chiffres au-dessus des notes sont des doigtés.', () => main()),
+      facts('La position de do', 'Cinq doigts sur cinq touches voisines : la main ne bouge plus, seuls les doigts jouent.', [['Poignet', 'souple, à la hauteur des touches'], ['Doigts', 'arrondis, comme sur une balle'], ['do ré mi fa sol', '1 2 3 4 5']], { label: 'Écouter la position', sound: () => jeu(CINQ, 1.1, 0.4) }),
+      findKeys(60, 72, [{ title: 'Pouce sur do : jouez le doigt 3', marks: [60], target: 64, ok: 'Oui, mi.' }, { title: 'Le doigt 5', marks: [60], target: 67, ok: 'Oui, sol.' }, { title: 'Le doigt 4', marks: [60], target: 65, ok: 'Oui, fa.' }]),
+      quiz('Quel doigt est en couleur ?', [C('2', '2'), C('4', '4'), C('5', '5')], (q) => { const ans = '425'[q]; return { ans, view: main(Number(ans)) }; }, { 2: 'L’index.', 4: 'L’annulaire.', 5: 'L’auriculaire.' }),
+    ], retenir: 'Pouce 1, auriculaire 5. En position de do, chaque doigt garde sa touche.' },
+    { id: 'passage-pouce', titre: 'Passer le pouce', exo: '#piano/menuet', steps: [
+      facts('Huit notes pour cinq doigts', 'En montant, le pouce passe sous la main. En descendant, le doigt 3 passe par-dessus le pouce.', [['do ré mi', '1 2 3'], ['fa sol la si do', '1 2 3 4 5'], ['En descendant', '5 4 3 2 1, puis 3 2 1']], { label: 'Écouter la gamme', sound: () => jeu([...GAMME, ...GAMME.slice(0, 7).reverse()], 1.1, 0.28) }),
+      findKeys(60, 72, [{ title: 'Le pouce vient de passer : quelle touche ?', text: 'Vous avez joué do ré mi avec 1 2 3.', marks: [60, 62, 64], target: 65, ok: 'Oui, fa, avec le pouce.' }, { title: 'Où finit le doigt 5 ?', text: 'Le pouce est sur fa.', marks: [65], target: 72, ok: 'Oui, do : la gamme est complète.', then: () => jeu(GAMME, 1.1, 0.25) }]),
+      quiz('Gamme de do, main droite : quel doigt ?', [C('1', '1'), C('3', '3'), C('5', '5')], from([{ ans: '1', view: h('p', { class: 'big' }, 'le fa, en montant') }, { ans: '5', view: h('p', { class: 'big' }, 'le dernier do') }, { ans: '3', view: h('p', { class: 'big' }, 'le mi, en descendant') }]), { 1: 'Le pouce passe dessous.', 3: 'Il passe par-dessus le pouce.', 5: 'Il reste le dernier doigt.' }),
+    ], retenir: 'En montant, le pouce passe dessous après 3. En descendant, 3 passe dessus.' },
+    { id: 'nuances', titre: 'Les nuances', exo: '#piano/brahms', steps: [
+      listen('La même phrase, trois nuances', '', [{ label: 'p, piano', c: 'n9', sound: () => jeu([64, 67, 72, 71, 69, 67], 1.1, 0.4, () => 0.2) }, { label: 'mf, mezzo forte', c: 'n7', sound: () => jeu([64, 67, 72, 71, 69, 67], 1.1, 0.4, () => 0.5) }, { label: 'f, forte', c: 'n0', sound: () => jeu([64, 67, 72, 71, 69, 67], 1.1, 0.4, () => 1) }], 'Au piano, c’est la vitesse d’enfoncement de la touche qui fait la nuance, pas la pression.'),
+      facts('Les signes', 'Un écran ne mesure pas la force du doigt : travaillez les nuances sur un vrai clavier.', [['pp, p, mp', 'très doux, doux, assez doux'], ['mf, f, ff', 'assez fort, fort, très fort'], ['crescendo, <', 'de plus en plus fort'], ['decrescendo, >', 'de moins en moins fort']]),
+      quiz('Qu’entendez-vous ?', [C('c', 'Crescendo'), C('d', 'Decrescendo'), C('s', 'Nuance stable')], (q) => { const ans = 'dcs'[q]; return { ans, sound: () => jeu([60, 64, 67, 72, 67, 64], 1.1, 0.38, (i) => ({ c: 0.12 + i * 0.17, d: 1 - i * 0.17, s: 0.5 })[ans]) }; }, { c: 'Le son grandit.', d: 'Le son diminue.', s: 'La force ne change pas.' }),
+    ], retenir: 'p doux, f fort, crescendo pour grandir. C’est la vitesse de la touche qui compte.' },
+    { id: 'legato', titre: 'Lier ou détacher', exo: '#piano/jacques', steps: [
+      listen('Les mêmes notes, deux articulations', '', [{ label: 'Legato', c: 'n7', sound: () => jeu(CINQ, 1.15) }, { label: 'Staccato', c: 'n2', sound: () => jeu(CINQ, 0.22) }], 'Seule la durée tenue change. La pulsation reste la même.'),
+      facts('Ce que fait la main', '', [['Legato, une courbe au-dessus des notes', 'on relâche une touche quand la suivante est enfoncée'], ['Staccato, un point sur la note', 'on relâche tout de suite, en gardant le tempo']]),
+      quiz('Legato ou staccato ?', [C('l', 'Legato', 'n7'), C('s', 'Staccato', 'n2')], (q) => { const ans = 'lsl'[q]; return { ans, sound: () => jeu([[72, 71, 69, 67, 65], [60, 64, 67, 72, 67], [67, 69, 67, 65, 64]][q], ans === 'l' ? 1.15 : 0.22, 0.4) }; }, { l: 'Aucun silence entre les notes.', s: 'Un silence suit chaque note.' }),
+    ], retenir: 'Legato : une touche relève l’autre. Staccato : on relâche aussitôt.' }]],
   ['Chant', [
     { id: 'attaquer-juste', titre: 'Respirer et attaquer juste', exo: '#chant/tenue', steps: [
       breathe('Le souffle porte la note', 'Une main sur le ventre : il se gonfle à l’inspiration, les épaules restent basses. Puis soufflez lentement, d’un débit égal.', 3, 6),

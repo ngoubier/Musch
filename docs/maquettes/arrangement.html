@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette de l'arrangement</title>
+<meta name="claude:search" content="Maquette cliquable du module d'arrangement. L'enfant remplit les wagons d'un train avec des musiciens. L'adulte construit une chanson section par section.">
+<style>
+/*APPCSS*/
+[hidden] { visibility: hidden; }
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.phone .game { padding-bottom: 22px; }
+
+
+
+
+.phone { color: var(--ink); } .bar button { border: 0; background: none; } .bar h2 { flex: 1; } .bar > [hidden] { display: none; } .bar > [hidden] + h2 { padding: 8px 6px; } .phone .game { gap: 12px; padding-top: 4px; }
+.t0 { --t: #f5d04a; } .t1 { --t: #f3a24b; } .t2 { --t: #b9a5f0; } .t3 { --t: #7fcf8a; } .t4 { --t: #8fb4ff; } .t5 { --t: #f58f8f; }
+.train { display: grid; grid-template-columns: 46px repeat(4, 1fr); gap: 5px; align-items: end; padding: 12px 8px 0; border-radius: var(--r); background: linear-gradient(#bfe3f5 72%, #7fbf6a 72%); } .train button { position: relative; min-width: 0; height: 96px; padding: 4px 2px 20px; border: 3px solid #17202e; border-radius: 12px; background: var(--w); color: #17202e; font-weight: 750; font-size: .8rem; display: grid; grid-template-rows: auto 1fr; justify-items: center; margin-bottom: 16px; } .train button::before, .train button::after, .loco::before, .loco::after { content: ''; position: absolute; bottom: -12px; width: 18px; height: 18px; border-radius: 50%; background: #17202e; border: 4px solid #fffdf6; box-sizing: border-box; } .train button::before, .loco::before { left: 10%; } .train button::after, .loco::after { right: 10%; }
+.wa { --w: #f5d04a; } .wb { --w: #8fb4ff; } .train [aria-pressed=true] { box-shadow: 0 0 0 4px #fffdf6, 0 0 0 7px #e5484d; } .train .now { animation: roll .5s ease-in-out infinite alternate; } @keyframes roll { to { transform: translateY(-5px); } }
+.riders { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; align-content: center; } .riders svg { width: 100%; height: 22px; overflow: visible; } .loco { position: relative; order: -1; transform: scaleX(-1); height: 62px; margin-bottom: 16px; border: 3px solid #17202e; border-radius: 8px 20px 8px 8px; background: #e5484d; } .loco i { position: absolute; top: -20px; right: 6px; width: 12px; height: 19px; border: 3px solid #17202e; background: #17202e; } .loco b { position: absolute; top: 8px; left: 7px; width: 15px; height: 15px; border: 3px solid #17202e; border-radius: 4px; background: #fffdf6; }
+.crew { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .crew button { min-width: 0; border: 0; border-radius: 16px; padding: 6px 2px; background: var(--surface); color: var(--ink); font-weight: 700; font-size: .84rem; display: grid; justify-items: center; gap: 2px; box-shadow: inset 0 0 0 2px var(--line); } .crew svg { width: 58px; height: 58px; overflow: visible; } .crew [aria-pressed=true] { background: var(--t); color: #17202e; box-shadow: none; } .crew [aria-pressed=false] svg { opacity: .45; filter: grayscale(.8); }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); } .seg button { min-height: 44px; padding: 2px; border: 0; border-radius: 11px; background: none; color: inherit; font-weight: 650; font-size: .88rem; } .seg [aria-pressed=true] { background: var(--ink); color: var(--bg); }
+.gridA { display: grid; grid-template-columns: 5.3em repeat(6, 1fr); gap: 4px; align-items: center; font-size: .82rem; font-weight: 650; } .gridA button { min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 9px; background: var(--surface); color: inherit; font-weight: 700; font-size: .82rem; } .gridA .cell[aria-pressed=true] { background: var(--t); } .gridA .sec { background: none; box-shadow: inset 0 0 0 1.5px var(--line); } .gridA .sec.now { background: var(--ink); color: var(--bg); } .gridA .cell.now { box-shadow: 0 0 0 2px var(--ink); }
+.nrj { height: 46px; display: flex; align-items: flex-end; } .nrj i { width: 100%; border-radius: 6px 6px 2px 2px; background: linear-gradient(#f58f8f, #f5d04a); }
+.tip { min-height: 5.6em; padding: 10px 14px; border-radius: 14px; background: var(--surface); font-size: .92rem; line-height: 1.35; } .tip strong { display: block; } .tip.ok strong { color: var(--ok); } .tip.no strong { color: #ff9f57; }
+.pickI { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pickI button { min-height: 92px; border: 0; border-radius: 18px; background: var(--t); color: #17202e; font-weight: 750; font-size: 1rem; } .pickI .right { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ok); } .pickI .wrong { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--ko); } .pickI button:disabled:not(.right, .wrong) { opacity: .4; } .again { align-self: center; } .say { min-height: 3.1em; } .turn { display: flex; gap: 8px; justify-content: center; } .turn span { padding: 6px 16px; border-radius: 99px; background: var(--surface); font-weight: 700; } .turn .now { background: var(--ink); color: var(--bg); }
+.ctl { width: min(100%, 420px); margin: 0 auto; } .ctl .switch button { padding: 4px 14px; font-size: 15px; } .ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; grid-template-rows: auto 1fr; } .phone { grid-row: 1 / 3; } }
+</style></head>
+<body class="enfant"><div class="shell">
+  <div class="phone" id="phone"></div><div class="ctl"><div class="switch" id="mode"></div></div>
+  <section class="ask"><h2>À valider</h2><ol>
+    <li>Enfant : la chanson est un train de quatre wagons. Même couleur, même air. On choisit un wagon, puis qui monte dedans.</li>
+    <li>Adulte : une grille de six sections et six pistes. Les barres du haut montrent l’intensité. On touche une section pour écouter à partir de là.</li>
+    <li>Le style et l’harmonie changent toute la chanson d’un geste.</li>
+    <li>Le jeu : même air ou autre air (enfant), qu’est-ce qui a changé (adulte).</li></ol></section>
+</div>
+<script>
+{
+const DATA = /*SAMPLES*/;
+/*BAND*/
+const $ = (s, r = document) => r.querySelector(s), el = (t) => { const x = document.createElement('template'); x.innerHTML = t.trim(); return x.content.firstChild; };
+const phone = $('#phone'), shuffle = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
+let kid = true;
+
+/* ---------- La chanson : Au clair de la lune, deux airs de 4 mesures ---------- */
+const seq = (t) => { let at = 0; return t.split(' ').map((x) => { const [n, d] = x.split(':'), e = [at, +(d || 1), +n]; at += e[1]; return e; }); };
+const TUNE = { A: seq('72 72 72 74 76:2 74:2 72 76 74 74 72:4'), B: seq('74 74 74 74 69:2 69:2 74 72 71 69 67:4') };
+const CH = { C: [48, 60, 64, 67], G: [43, 59, 62, 67], F: [41, 60, 65, 69], Am: [45, 60, 64, 69], Dm: [50, 62, 65, 69], FM: [41, 60, 64, 69] };
+const HARM = { simple: { A: 'C C C G C G C C', B: 'G G Dm Dm G G G G' }, riche: { A: 'C Am FM G Am G C C', B: 'G G Dm F Dm G G G' } };
+for (const h in HARM) for (const s in HARM[h]) HARM[h][s] = HARM[h][s].split(' ');
+const STYLES = { ballade: { nom: 'Ballade', kid: 'Dodo', bpm: 84 }, pop: { nom: 'Pop', kid: 'Marche', bpm: 112 }, bossa: { nom: 'Bossa', kid: 'Danse', bpm: 126 } };
+const TR = { mel: ['Mélodie', 'Flûte', 5], voix: ['2e voix', 'Violon', 4], nappe: ['Nappe', 'Clarinette', 7], piano: ['Piano', 'Piano', 6], basse: ['Basse', 'Violoncelle', 0], bat: ['Batterie', 'Batterie', 9] }, KEYS = Object.keys(TR);
+// Événements d'une piste dans une section de 16 temps : [temps, son(instant, temps en secondes)].
+function events(k, air, st, harm) {
+  const cs = HARM[harm][air], at = (t) => CH[cs[Math.min(7, t >> 1)]], out = [], n = (t, d, i, m, v) => out.push([t, (w, b) => note(i, m, w, d * b, v)]), dr = (t, x, v) => out.push([t, (w) => drum(x, w, v)]);
+  if (k === 'mel') TUNE[air].forEach(([t, d, m]) => n(t, d, 'flute', m, .8));
+  if (k === 'voix') TUNE[air].forEach(([t, d, m]) => { const c = at(t).slice(1).flatMap((x) => [x - 12, x, x + 12]).filter((x) => x <= m - 3).sort((a, b) => b - a)[0]; n(t, d, 'violon', c, .42); });
+  if (k === 'nappe') cs.forEach((c, i) => CH[c].slice(1).forEach((m) => n(i * 2, 2, 'clar', m, .17)));
+  if (k === 'basse') cs.forEach((c, i) => { const r = CH[c][0], t = i * 2; if (st === 'ballade') n(t, 2, 'cello', r, .7); else if (st === 'pop') [0, .5, 1, 1.5].forEach((q) => n(t + q, .45, 'cello', r, .62)); else { n(t, 1.4, 'cello', r, .7); n(t + 1.5, .5, 'cello', r + (r > 44 ? -5 : 7), .55); } });
+  if (k === 'piano') { if (st === 'ballade') cs.forEach((c, i) => [1, 2, 3, 2].forEach((x, q) => n(i * 2 + q / 2, .9, 'piano', CH[c][x], .4))); else for (let bar = 0; bar < 4; bar++) (st === 'pop' ? [0, 1, 2, 3] : [0, 1.5, 3]).forEach((q) => at(bar * 4 + q).slice(1).forEach((m) => n(bar * 4 + q, st === 'pop' ? .8 : .5, 'piano', m, .3))); }
+  if (k === 'bat') for (let bar = 0; bar < 4; bar++) { const o = bar * 4; if (st === 'ballade') { dr(o, 'k', .6); dr(o + 2, 'r', .35); [0, 1, 2, 3].forEach((q) => dr(o + q, 'h', .16)); } else if (st === 'pop') { [0, 2, 2.5].forEach((q) => dr(o + q, 'k', .75)); [1, 3].forEach((q) => dr(o + q, 's', .5)); for (let q = 0; q < 8; q++) dr(o + q / 2, 'h', q % 2 ? .12 : .22); } else { [0, 1.5, 2, 3.5].forEach((q) => dr(o + q, 'k', .5)); (bar % 2 ? [1, 2.5] : [0, 1.5, 3]).forEach((q) => dr(o + q, 'r', .45)); for (let q = 0; q < 8; q++) dr(o + q / 2, 'h', .12); } }
+  return out;
+}
+
+/* ---------- Sons ---------- */
+let ac = null, out = null, hiss = null, buf = {}, live = [], timer = 0, raf = 0, token = 0;
+async function unlock() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)(); const lim = ac.createDynamicsCompressor(); lim.threshold.value = -12; lim.connect(ac.destination); out = ac.createGain(); out.gain.value = .75; out.connect(lim);
+    const n = ac.sampleRate * 1.2 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; } hiss = ir;
+    const cv = ac.createConvolver(), w = ac.createGain(); cv.buffer = ir; w.gain.value = .16; out.connect(cv).connect(w).connect(lim);
+    buf.ready = Promise.all(Object.entries(DATA).flatMap(([k, list]) => list.map(async ([m, c, b]) => { const x = await ac.decodeAudioData(Uint8Array.from(atob(b), (q) => q.charCodeAt(0)).buffer), d = x.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .01) i++; (buf[k] ||= []).push({ m, c, x, at: Math.max(0, i / x.sampleRate - .004) }); })));
+  }
+  if (ac.state !== 'running') await ac.resume(); await buf.ready;
+}
+function note(k, m, t, dur, v) {
+  const g = ac.createGain(), s = buf[k].reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)), o = ac.createBufferSource(), end = t + Math.max(.08, dur * .97), hit = k === 'piano'; g.connect(out); o.buffer = s.x; o.playbackRate.value = 2 ** ((m - s.m) / 12 - s.c / 1200);
+  g.gain.setValueAtTime(hit ? v : .0001, t); if (!hit) { g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v, end - .02); } g.gain.setTargetAtTime(0, end, .06); o.connect(g); o.start(t, s.at); o.stop(end + .45); live.push(o);
+}
+function drum(x, t, v) {
+  const g = ac.createGain(); g.connect(out); let o; const d = { k: .3, s: .18, h: .05, r: .06 }[x];
+  if (x === 'k' || x === 'r') { o = ac.createOscillator(); o.type = x === 'r' ? 'triangle' : 'sine'; o.frequency.setValueAtTime(x === 'k' ? 150 : 900, t); o.frequency.exponentialRampToValueAtTime(x === 'k' ? 48 : 760, t + .08); o.connect(g); } else { o = ac.createBufferSource(); o.buffer = hiss; const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = x === 's' ? 1600 : 8000; o.connect(f).connect(g); }
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.start(t); o.stop(t + d + .02); live.push(o);
+}
+const quiet = () => { token++; clearInterval(timer); cancelAnimationFrame(raf); timer = 0; live.forEach((o) => { try { o.stop(); } catch { /* fini */ } }); live = []; };
+// song : { count, at(i) => { air, on: [pistes], style, harm }, beats? }. Relu à chaque demi-temps. onpos(i) quand une section commence, -1 à la fin.
+async function play(song, from, onpos) {
+  quiet(); const my = token; await unlock(); if (my !== token) return; const L = song.beats || 16, marks = []; let i = from, p = 0, t = ac.currentTime + .1, over = false;
+  const pump = () => { while (!over && t < ac.currentTime + .2) { if (!p) marks.push([t, i]); const s = song.at(i), b = 60 / STYLES[s.style].bpm; for (const k of s.on) for (const [q, f] of events(k, s.air, s.style, s.harm)) if (q >= p && q < p + .5 && q < L) f(t + (q - p) * b, b); p += .5; t += b / 2; if (p >= L) { p = 0; i++; t += song.gap || 0; if (i >= song.count) { over = true; marks.push([t + .3, -1]); clearInterval(timer); } } } };
+  timer = setInterval(pump, 40); pump(); const frame = () => { while (marks.length && marks[0][0] <= ac.currentTime) { const m = marks.shift()[1]; onpos(m); if (m < 0) return; } raf = requestAnimationFrame(frame); }; frame();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && timer) menu(); });
+
+const bar = (t, back) => { const h = el(`<header class="bar"><button type="button" class="iconbtn" aria-label="Retour" ${back ? '' : 'hidden'}><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><h2>${t}</h2></header>`); if (back) $('button', h).onclick = back; return h; };
+const show = (...x) => { quiet(); phone.replaceChildren(...x); if (phone.getBoundingClientRect().top < 0) scrollTo(0, 0); };
+function menu() {
+  const g = el(`<div class="game"><p class="lead">${kid ? 'Une chanson, c’est un petit train. Qui monte dans chaque wagon ?' : 'La mélodie ne change pas. L’arrangement décide qui joue, quand, et comment.'}</p><div class="levels"><button type="button" class="level"><strong>${kid ? 'Le train de la chanson' : 'Arranger une chanson'}</strong><span>${kid ? 'Quatre wagons à remplir' : 'Six sections, six pistes'}</span></button><button type="button" class="level"><strong>${kid ? 'Même air ou autre air ?' : 'Qu’est-ce qui a changé ?'}</strong><span>${kid ? 'Écoute les deux wagons' : 'Comparer deux arrangements'}</span></button></div></div>`);
+  const [a, b] = g.querySelectorAll('.level'); a.onclick = () => (kid ? train() : grid()); b.onclick = () => (kid ? same() : changed()); show(bar(kid ? 'Le train musical' : 'Arrangement'), g);
+}
+const styles = (now, set) => { const s = el('<div class="seg" role="group" aria-label="Style"></div>'); s.append(...Object.entries(STYLES).map(([k, x]) => { const b = el(`<button type="button" aria-pressed="${k === now}">${kid ? x.kid : x.nom}</button>`); b.onclick = () => { [...s.children].forEach((y) => y.setAttribute('aria-pressed', y === b)); set(k); }; return b; })); return s; };
+
+/* ---------- Enfant : le train ---------- */
+const T = { style: 'pop', w: [['mel'], ['mel'], ['mel'], ['mel']] };
+function train() {
+  const airs = 'AABA'; let cur = 0, now = -1; const g = el('<div class="game"></div>'), tr = el('<div class="train"></div>'), crew = el('<div class="crew"></div>'), info = el('<p class="lead say" role="status"></p>'), go = el('<button type="button" class="btn main go"></button>'), name = el('<h2></h2>');
+  const start = (i) => play({ count: 4, at: (k) => ({ air: airs[k], on: T.w[k], style: T.style, harm: 'simple' }) }, i, (k) => { now = k; if (k >= 0) cur = k; paint(); });
+  const paint = () => {
+    const f = document.activeElement?.dataset?.f;
+    tr.replaceChildren(...T.w.map((w, i) => { const b = el(`<button type="button" class="w${airs[i].toLowerCase()} ${i === now ? 'now' : ''}" data-f="w${i}" aria-pressed="${i === cur}" aria-label="Wagon ${i + 1}, air ${airs[i] === 'A' ? 1 : 2}">${i + 1}<span class="riders">${w.map((k) => animal(TR[k][2], false)).join('')}</span></button>`); b.onclick = () => { cur = i; if (now >= 0) start(i); else paint(); }; return b; }), el('<div class="loco" aria-hidden="true"><i></i><b></b></div>'));
+    name.textContent = `Qui monte dans le wagon ${cur + 1} ?`;
+    crew.replaceChildren(...KEYS.map((k, j) => { const b = el(`<button type="button" class="t${j}" data-f="${k}" aria-pressed="${T.w[cur].includes(k)}">${animal(TR[k][2], false)}${TR[k][1]}</button>`); b.onclick = () => { const w = T.w[cur]; if (w.includes(k)) w.splice(w.indexOf(k), 1); else w.push(k); if (now < 0) start(cur); paint(); }; return b; }));
+    const s = T.w.map((w) => [...w].sort().join()); info.textContent = T.w.some((w) => !w.length) ? 'Un wagon est vide : on n’entendra rien !' : new Set(s).size === 1 ? 'Tous les wagons sont pareils. Fais une surprise dans l’un d’eux !' : s[2] !== s[1] && s[2] !== s[3] ? 'Le wagon bleu a son air et ses musiciens à lui. Bravo !' : 'Le wagon bleu joue un autre air. Et si ses musiciens changeaient aussi ?';
+    go.textContent = now >= 0 ? 'Arrêter le train' : 'Faire partir le train'; if (f) $(`[data-f=${f}]`, g)?.focus({ preventScroll: true });
+  };
+  go.onclick = () => { if (now >= 0 || timer) { quiet(); now = -1; paint(); } else start(0); };
+  g.append(tr, name, crew, styles(T.style, (k) => { T.style = k; if (now >= 0) start(now); }), info, go); show(bar('Le train de la chanson', menu), g); paint();
+}
+
+/* ---------- Adulte : la grille ---------- */
+const SEC = [['Intro', 'A'], ['A', 'A'], ['A', 'A'], ['B', 'B'], ['A', 'A'], ['Fin', 'A']], ALL = () => ['mel', 'piano', 'basse', 'bat'];
+const G = { style: 'pop', harm: 'simple', on: [ALL(), ALL(), ALL(), ALL(), ALL(), ALL()] };
+function advice() {
+  const o = G.on, n = o.map((x) => x.length), same = (a, b) => [...o[a]].sort().join() === [...o[b]].sort().join();
+  const mute = [1, 2, 3, 4].find((i) => !o[i].includes('mel')), empty = n.findIndex((x) => !x); if (empty >= 0) return ['no', `Silence dans « ${SEC[empty][0]} »`, 'Un arrêt peut surprendre, mais quatre mesures vides cassent la chanson. Gardez au moins une piste.'];
+  if (mute) return ['no', `La mélodie disparaît en section ${mute + 1}`, 'Sans elle, on perd le fil. Gardez-la dans toutes les parties A et B.'];
+  if (n.every((x, i) => same(i, 0))) return ['no', 'Tout se ressemble', 'Les six sections sonnent pareil. Commencez par alléger l’intro.'];
+  if (n[0] >= Math.max(...n.slice(1))) return ['no', 'Tout est dévoilé dès l’intro', 'Gardez des musiciens en réserve : l’oreille aime que la chanson grandisse.'];
+  if (same(1, 2)) return ['no', 'Les deux premiers A sont identiques', 'L’air se répète, l’arrangement peut avancer : ajoutez une piste au second.'];
+  if (same(3, 2) || same(3, 4)) return ['no', 'Le B ne contraste pas', 'C’est un autre air : donnez-lui sa couleur. Retirez la batterie, ou ajoutez une nappe.'];
+  if (n[4] < Math.max(...n)) return ['no', 'Le dernier A retombe', 'C’est le retour attendu : faites-en le moment le plus plein.'];
+  if (n[5] >= n[4]) return ['no', 'La fin ne se pose pas', 'Allégez la dernière section pour que l’on sente l’arrivée.'];
+  return ['ok', 'La chanson raconte quelque chose', 'Elle s’ouvre légère, contraste au milieu, culmine au dernier A, puis se pose. Essayez maintenant un autre style.'];
+}
+function grid() {
+  let now = -1; const g = el('<div class="game"></div>'), gr = el('<div class="gridA"></div>'), tip = el('<div class="tip" role="status"></div>'), go = el('<button type="button" class="btn main go"></button>');
+  const start = (i) => play({ count: 6, at: (k) => ({ air: SEC[k][1], on: G.on[k], style: G.style, harm: G.harm }) }, i, (k) => { now = k; paint(); });
+  const paint = () => {
+    const f = document.activeElement?.dataset?.f;
+    gr.replaceChildren(el('<span>Intensité</span>'), ...G.on.map((x) => el(`<div class="nrj"><i style="height:${x.length / 6 * 100}%"></i></div>`)), el('<span></span>'), ...SEC.map(([n], i) => { const b = el(`<button type="button" class="sec ${i === now ? 'now' : ''}" data-f="s${i}" aria-label="Écouter à partir de la section ${i + 1}, ${n}">${n}</button>`); b.onclick = () => start(i); return b; }),
+      ...KEYS.flatMap((k, j) => [el(`<span>${TR[k][0]}</span>`), ...SEC.map(([n], i) => { const b = el(`<button type="button" class="cell t${j} ${i === now ? 'now' : ''}" data-f="${k}${i}" aria-pressed="${G.on[i].includes(k)}" aria-label="${TR[k][0]}, section ${i + 1}, ${n}"></button>`); b.onclick = () => { const x = G.on[i]; if (x.includes(k)) x.splice(x.indexOf(k), 1); else x.push(k); paint(); }; return b; })]));
+    const [c, t, x] = advice(); tip.className = `tip ${c}`; tip.innerHTML = `<strong>${t}</strong>${x}`; go.textContent = now >= 0 ? 'Arrêter' : 'Écouter la chanson'; if (f) $(`[data-f=${f}]`, g)?.focus({ preventScroll: true });
+  };
+  const harm = el('<div class="seg" role="group" aria-label="Harmonie"><button type="button">Accords simples</button><button type="button">Accords enrichis</button></div>'), hp = () => [...harm.children].forEach((b, i) => { b.setAttribute('aria-pressed', G.harm === ['simple', 'riche'][i]); b.onclick = () => { G.harm = ['simple', 'riche'][i]; hp(); }; }); hp();
+  go.onclick = () => { if (now >= 0 || timer) { quiet(); now = -1; paint(); } else start(0); };
+  g.append(styles(G.style, (k) => { G.style = k; if (now >= 0) start(now); }), harm, gr, tip, go); show(bar('Arranger une chanson', menu), g); paint();
+}
+
+/* ---------- Jeux : deux écoutes à comparer ---------- */
+function compare(title, ask, make, end) {
+  const total = 4; let q = 0, good = 0;
+  const next = () => {
+    const { ans, choices, pair, why } = make(q), g = el(`<div class="game"><h2>${ask}</h2><p class="note">Question ${q + 1} sur ${total}</p><div class="turn"><span>1</span><span>2</span></div><button type="button" class="btn again">Réécouter</button><div class="pickI"></div><p class="lead say" role="status"></p><button type="button" class="btn main go" style="visibility:hidden">Suivant</button></div>`), box = $('.pickI', g), go = $('.go', g), dots = g.querySelectorAll('.turn span');
+    const sound = () => play({ count: 2, beats: 8, gap: .7, at: (i) => pair[i] }, 0, (i) => dots.forEach((d, k) => d.classList.toggle('now', k === i)));
+    choices.forEach(([id, t], j) => { const b = el(`<button type="button" class="t${[0, 4, 2, 3][j]}" data-k="${id}">${t}</button>`); b.onclick = () => { const ok = id === ans; if (ok) good++; [...box.children].forEach((x) => { x.disabled = true; if (x.dataset.k === ans) x.classList.add('right'); }); if (!ok) b.classList.add('wrong'); $('.say', g).textContent = `${ok ? (kid ? 'Oui !' : 'Juste.') : 'Pas tout à fait.'} ${why}`; go.style.visibility = ''; go.textContent = q < total - 1 ? 'Suivant' : 'Terminer'; }; box.append(b); });
+    $('.again', g).onclick = sound; go.onclick = () => { if (++q < total) next(); else { const e = el(`<div class="game"><div class="end"><h2>${good} sur ${total}</h2><p class="lead">${end}</p><button type="button" class="btn main">Recommencer</button></div></div>`); $('.btn', e).onclick = () => compare(title, ask, make, end); show(bar(title, menu), e); } }; show(bar(title, menu), g); g.dataset.ans = ans; sound();
+  };
+  next();
+}
+function same() {
+  const order = shuffle([1, 1, 0, 0]);
+  compare('Même air ou autre air ?', 'Les deux wagons jouent le même air ?', (q) => { const s = order[q], a = q % 2 ? 'B' : 'A', other = a === 'A' ? 'B' : 'A'; return { ans: s ? 'o' : 'n', choices: [['o', 'Même air'], ['n', 'Autre air']], pair: [{ air: a, on: ['mel', 'basse'], style: 'pop', harm: 'simple' }, { air: s ? a : other, on: ['mel', 'piano', 'basse', 'bat'], style: 'pop', harm: 'simple' }], why: s ? 'C’est le même air, avec plus de musiciens.' : 'La mélodie a changé.' }; }, 'Tu sais écouter la mélodie, même quand les musiciens changent.');
+}
+function changed() {
+  const base = { air: 'A', on: ['mel', 'piano', 'bat'], style: 'pop', harm: 'simple' }, X = { harm: ['Les accords', { harm: 'riche' }, 'Mélodie identique, accords différents dessous : c’est une réharmonisation.'], style: ['Le style', { style: 'bossa' }, 'Le rythme de la batterie et du piano est passé en bossa.'], basse: ['Une basse', { on: [...base.on, 'basse'] }, 'Le grave s’est rempli.'], voix: ['Une 2e voix', { on: [...base.on, 'voix'] }, 'Un violon double la mélodie, un peu plus bas.'] }, order = shuffle(Object.keys(X));
+  compare('Qu’est-ce qui a changé ?', 'Qu’est-ce qui change la deuxième fois ?', (q) => { const a = order[q]; return { ans: a, choices: Object.entries(X).map(([k, x]) => [k, x[0]]), pair: [base, { ...base, ...X[a][1] }], why: X[a][2] }; }, 'Comparer couche par couche, c’est déjà penser en arrangeur.');
+}
+const mode = () => $('#mode').replaceChildren(...[['Enfant', true], ['Adulte', false]].map(([t, v]) => { const b = el(`<button type="button" aria-pressed="${kid === v}">${t}</button>`); b.onclick = () => { kid = v; document.body.className = v ? 'enfant' : 'adulte'; mode(); menu(); }; return b; }));
+mode(); menu();
+}
+</script></body></html>

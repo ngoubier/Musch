@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Une publication plus récente remplace toujours la précédente.
+concurrency:
+  group: publier-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tester:
     name: Tests (${{ matrix.partie }})
@@ -37,9 +42,6 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploiement.outputs.page_url }}

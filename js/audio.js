@@ -152,15 +152,16 @@ let hall = null;
 function hallBus() {
   if (hall) return hall;
   const c = audio();
-  const gain = c.createGain(), tone = c.createBiquadFilter(), room = c.createConvolver(), wet = c.createGain();
+  const gain = c.createGain(), tone = c.createBiquadFilter(), room = c.createConvolver(), wet = c.createGain(), trim = c.createGain();
   tone.type = 'lowpass';
   tone.frequency.value = 16000;
   const n = Math.round(c.sampleRate * 1.4), ir = c.createBuffer(2, n, c.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
   room.buffer = ir;
   wet.gain.value = 0.22;
-  gain.connect(tone).connect(master);
-  tone.connect(room).connect(wet).connect(master);
+  trim.gain.value = 0.75; // marge : un tutti joué fort ne doit pas saturer
+  gain.connect(tone).connect(trim).connect(master);
+  tone.connect(room).connect(wet).connect(trim);
   return (hall = { gain, tone });
 }
 // v : 1 = normal, 0 = très doux. Jouer doux assombrit aussi le son.

@@ -20,8 +20,8 @@ export const members = () => Math.min(MEMBERS[state.mode], lessonsDone());
 
 /* ---------- Missions ---------- */
 const PRACTICE = {
-  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes'], ['son', 'Invente une voix'], ['orchestre', 'Dirige l’orchestre']],
-  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau'], ['son', 'Sculpter un son'], ['orchestre', 'Orchestrer']],
+  enfant: [['oreille', 'Un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson'], ['lecture', 'Lis des notes'], ['son', 'Invente une voix'], ['orchestre', 'Dirige l’orchestre'], ['arrangement', 'Conduis le train']],
+  adulte: [['oreille', 'Oreille'], ['rythme', 'Rythme'], ['lecture', 'Lecture'], ['piano', 'Un morceau'], ['son', 'Sculpter un son'], ['orchestre', 'Orchestrer'], ['arrangement', 'Arranger']],
 };
 export function missions(next = true) {
   const list = PRACTICE[state.mode];
@@ -55,6 +55,7 @@ const BADGES = {
     ['Inventeur', '5 créatures gardées', 'n5', () => state.sons.length >= 5],
     ['Détective', 'Une voix retrouvée du premier coup', 'n0', () => best('son/voix')],
     ['Petit chef', 'Reconnaître 4 instruments sans faute', 'n4', () => best('orchestre/qui')],
+    ['Chef de train', 'Un wagon bleu plein de surprises', 'n9', () => best('arrangement/train')],
     ['Grand orchestre', 'Inviter les 10 musiciens', 'n11', () => members() === MEMBERS.enfant],
   ],
   adulte: [
@@ -66,6 +67,7 @@ const BADGES = {
     ['Sculpteur', 'Un son retrouvé du premier coup', 'n5', () => best('son/modele') || best('son/modele2')],
     ['Banque complète', '5 sons à vous', 'n4', () => state.sons.length >= 5],
     ['Orchestrateur', 'Un orchestre équilibré, avec une doublure', 'n7', () => best('orchestre/melodie')],
+    ['Conteur', 'Une chanson qui grandit, contraste, puis se pose', 'n0', () => best('arrangement/chanson')],
     ['Morceau complet', 'Les 11 pistes réunies', 'n2', () => members() === MEMBERS.adulte],
   ],
 };

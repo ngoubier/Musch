@@ -36,6 +36,7 @@ const PATHS = {
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3M8.500 21h7"/>',
   wave: '<path d="M2 12c2.500-10 5.500-10 8 0s5.500 10 8 0q1.500-6 4-7"/>',
   baton: '<path d="M6 18L19 5"/><circle cx="5.500" cy="18.500" r="2.500" fill="currentColor"/><path d="M13 19.500c4 0 7-3 7-7M4.500 11c0-4 3-7 7-7"/>',
+  blocks: '<path d="M3 20h18"/><rect x="4" y="13" width="4" height="4" rx="1" fill="currentColor"/><rect x="10" y="9" width="4" height="8" rx="1" fill="currentColor"/><rect x="16" y="4" width="4" height="13" rx="1" fill="currentColor"/>',
   medal: '<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3h4l2 4 2-4h4l-3 7"/>',
   check: '<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
@@ -78,6 +79,7 @@ const LESSON_OF = {
   'chant/sirene': 'respire-chante', 'chant/attrape': 'respire-chante', 'chant/perroquet': 'respire-chante',
   'chant/voix': 'attaquer-juste', 'chant/tenue': 'attaquer-juste', 'chant/phrase': 'attaquer-juste', 'chant/interv': 'intervalle',
   'orchestre/dirige': 'melodie-basse', 'orchestre/qui': 'familles', 'orchestre/melodie': 'roles', 'orchestre/porte': 'timbres',
+  'arrangement/train': 'peu-beaucoup', 'arrangement/air': 'meme-air', 'arrangement/chanson': 'couches', 'arrangement/change': 'reharmoniser',
   'son/voix': 'rond-piquant', 'son/modele': 'filtre', 'son/modele2': 'mouvement',
 };
 // Une seule colonne quand les réponses sont longues ou dessinées.

@@ -7,6 +7,7 @@ import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, r
 import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
 import { loadOrchestra, playPatch } from './audio.js';
 import { picture, solo, tone } from './orchestra.js';
+import { excerpt } from './arrange.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks } from './notation.js';
@@ -352,6 +353,17 @@ const KID = [
         'La mélodie, c’est l’air qu’on chante. La basse, grave et lente, porte tout le monde.'),
       quiz('Mélodie ou basse ?', [C('m', 'La mélodie', 'n4'), C('b', 'La basse', 'n9')], (q) => { const ans = 'bmb'[q]; return { ans, sound: () => (ans === 'm' ? solo('violon', 'mel', { beats: 8 }) : solo(q ? 'cor' : 'cello', 'bas', { beats: 8 })) }; }, { m: 'On pouvait chanter cet air.', b: 'C’était grave et lent.' }),
     ], retenir: 'La mélodie chante, la basse porte.' }]],
+  ['Arrangement', [
+    { id: 'meme-air', titre: 'L’air qui revient', exo: '#arrangement/air', orc: true, steps: [
+      listen('Dans une chanson, un air revient souvent.', '', [{ label: 'Air 1', c: 'n4', sound: () => excerpt({ air: 'A' }, 16) }, { label: 'Air 2', c: 'n9', sound: () => excerpt({ air: 'B' }, 16) }],
+        'Au clair de la lune, c’est : air 1, air 1, air 2, air 1.'),
+      quiz('Quel air entends-tu ?', [C('A', 'Air 1', 'n4'), C('B', 'Air 2', 'n9')], (q) => { const ans = 'BAB'[q]; return { ans, sound: () => excerpt({ air: ans, on: [['mel'], ['mel', 'basse'], ['mel', 'piano', 'bat']][q] }) }; }, { A: 'C’est l’air du début : « Au clair de la lune ».', B: 'C’est l’autre air, celui du milieu.' }),
+    ], retenir: 'L’air 1 revient, l’air 2 fait la surprise.' },
+    { id: 'peu-beaucoup', titre: 'Peu ou beaucoup de musiciens', exo: '#arrangement/train', orc: true, steps: [
+      listen('Le même air, avec plus ou moins de musiciens.', '', [{ label: 'Tout seul', c: 'n7', sound: () => excerpt({}) }, { label: 'À deux', c: 'n2', sound: () => excerpt({ on: ['mel', 'basse'] }) }, { label: 'Tous ensemble', c: 'n0', sound: () => excerpt({ on: ['mel', 'voix', 'nappe', 'piano', 'basse', 'bat'] }) }],
+        'Avec peu de musiciens, c’est calme. Avec beaucoup, c’est la fête !'),
+      quiz('Un seul musicien, ou plusieurs ?', [C('u', 'Un seul', 'n7'), C('p', 'Plusieurs', 'n0')], (q) => { const ans = 'pup'[q]; return { ans, sound: () => excerpt({ air: 'ABB'[q], on: ans === 'u' ? ['mel'] : ['mel', 'piano', 'basse', 'bat'] }) }; }, { u: 'La flûte jouait toute seule.', p: 'Plusieurs musiciens jouaient ensemble.' }),
+    ], retenir: 'Changer de musiciens, c’est déjà arranger.' }]],
 ];
 
 const ADULT = [
@@ -520,6 +532,25 @@ const ADULT = [
       facts('Équilibrer', '', [['Mélodie', 'l’instrument le plus présent, au-dessus des autres'], ['Contre-chant', 'une ligne discrète, qui bouge quand la mélodie se pose'], ['Harmonie', 'des notes tenues, sans éclat'], ['Basse', 'un instrument grave, seul en bas'], ['Doublure', 'deux instruments sur la même ligne, pour une couleur nouvelle']]),
       quiz('Quel rôle manque ?', [C('mel', 'Mélodie', 'n4'), C('har', 'Harmonie', 'n2'), C('bas', 'Basse', 'n9')], (q) => { const ans = ['bas', 'mel', 'har'][q]; return { ans, sound: () => [['violon', 'mel'], ['cor', 'har'], ['cello', 'bas']].filter(([, r]) => r !== ans).flatMap(([k, r]) => solo(k, r, { beats: 8 })) }; }, { bas: 'Sans basse, l’ensemble flotte.', mel: 'Il ne restait que l’accompagnement.', har: 'Il y avait un vide entre la mélodie et la basse.' }),
     ], retenir: 'Mélodie devant, basse en bas, harmonie au milieu, contre-chant entre les phrases.' }]],
+  ['Arrangement', [
+    { id: 'forme', titre: 'La forme d’une chanson', exo: '#arrangement/chanson', orc: true, steps: [
+      listen('Repérez les deux airs', 'Au clair de la lune tient en deux phrases de quatre mesures.', [{ label: 'A', c: 'n4', sound: () => excerpt({ air: 'A', on: ['mel', 'basse'] }, 16) }, { label: 'B', c: 'n9', sound: () => excerpt({ air: 'B', on: ['mel', 'basse'] }, 16) }],
+        'La chanson enchaîne A, A, B, A : on présente, on répète, on s’éloigne, on revient.'),
+      facts('Le vocabulaire', '', [['Intro', 'installe le tempo et la couleur'], ['Couplet', 'même air, paroles différentes'], ['Refrain', 'revient à l’identique, souvent plus intense'], ['Pont', 'le contraste, comme le B ici'], ['Fin', 'fait sentir l’arrivée']]),
+      quiz('A ou B ?', [C('A', 'A', 'n4'), C('B', 'B', 'n9')], (q) => { const ans = 'BAB'[q]; return { ans, sound: () => excerpt({ air: ans, on: ['mel', 'piano', 'bat'], style: ['pop', 'bossa', 'ballade'][q] }) }; }, { A: 'L’air part du do et y revient.', B: 'L’air part du ré et descend jusqu’au sol.' }),
+    ], retenir: 'A présente, B contraste, A revient.' },
+    { id: 'couches', titre: 'Doser les couches', exo: '#arrangement/chanson', orc: true, steps: [
+      listen('Le même air, de plus en plus plein', 'Écoutez l’espace que prend chaque couche.', [{ label: '1 piste', c: 'n7', sound: () => excerpt({}) }, { label: '3 pistes', c: 'n4', sound: () => excerpt({ on: ['mel', 'piano', 'basse'] }) }, { label: '6 pistes', c: 'n0', sound: () => excerpt({ on: ['mel', 'voix', 'nappe', 'piano', 'basse', 'bat'] }) }],
+        'L’intensité vient du nombre de couches, pas seulement du volume.'),
+      facts('Construire une courbe', '', [['Au début', 'gardez des pistes en réserve'], ['À chaque reprise', 'ajoutez ou retirez quelque chose'], ['Au B', 'changez de couleur'], ['Au dernier A', 'le moment le plus plein'], ['À la fin', 'allégez']]),
+      quiz('Quelle piste a disparu ?', [C('basse', 'La basse', 'n9'), C('bat', 'La batterie', 'n0'), C('mel', 'La mélodie', 'n4')], (q) => { const ans = ['bat', 'mel', 'basse'][q]; return { ans, sound: () => excerpt({ on: ['mel', 'piano', 'basse', 'bat'].filter((k) => k !== ans) }) }; }, { basse: 'Le grave était vide.', bat: 'Plus rien ne marquait les temps.', mel: 'Il ne restait que l’accompagnement.' }),
+    ], retenir: 'Arranger, c’est surtout choisir qui se tait.' },
+    { id: 'reharmoniser', titre: 'Style et harmonie', exo: '#arrangement/change', orc: true, steps: [
+      listen('La même mélodie, trois habits', '', [{ label: 'Pop', c: 'n4', sound: () => excerpt({ on: ['mel', 'piano', 'basse', 'bat'] }) }, { label: 'Bossa', c: 'n7', sound: () => excerpt({ on: ['mel', 'piano', 'basse', 'bat'], style: 'bossa' }) }, { label: 'Pop, accords enrichis', c: 'n11', sound: () => excerpt({ on: ['mel', 'piano', 'basse', 'bat'], harm: 'riche' }) }],
+        'Le style vient du rythme de l’accompagnement. L’harmonie change la couleur sans toucher à la mélodie.'),
+      facts('Réharmoniser', 'Un autre accord convient s’il contient la note de la mélodie.', [['Sur do', 'do majeur, ou la mineur'], ['Sur mi', 'do majeur, ou fa majeur 7'], ['Sur ré', 'sol majeur, ou ré mineur']]),
+      quiz('Accords simples ou enrichis ?', [C('simple', 'Simples', 'n4'), C('riche', 'Enrichis', 'n11')], (q) => { const ans = ['riche', 'simple', 'riche'][q]; return { ans, sound: () => excerpt({ on: ['mel', 'piano', 'basse'], harm: ans, style: ['pop', 'pop', 'ballade'][q] }) }; }, { simple: 'Do restait en place, puis sol.', riche: 'La mineur et fa majeur 7 coloraient la mélodie.' }),
+    ], retenir: 'Même mélodie, autres accords : une autre émotion.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);

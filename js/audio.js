@@ -19,7 +19,11 @@ export function audio() {
     limiter.release.value = 0.15;
     master = ctx.createGain();
     master.gain.value = 0.85;
-    master.connect(limiter).connect(ctx.destination);
+    // Le compresseur laisse passer les attaques très brèves : au-dessus de 0,7, on arrondit au lieu de saturer.
+    const half = ctx.createGain(), round = ctx.createWaveShaper();
+    half.gain.value = 0.5; // la courbe couvre ainsi de -2 à 2
+    round.curve = Float32Array.from({ length: 4097 }, (_, i) => { const x = (i / 2048 - 1) * 2, a = Math.abs(x); return a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27)); });
+    master.connect(limiter).connect(half).connect(round).connect(ctx.destination);
 
     noiseBuffer = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);

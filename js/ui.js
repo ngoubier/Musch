@@ -59,15 +59,17 @@ const LESSON_OF = {
   'oreille/monte': 'grave-aigu', 'oreille/nuances': 'fort-doux', 'oreille/durees': 'long-court', 'oreille/humeur': 'joyeux-triste', 'oreille/couleurs': 'couleurs',
   'rythme/pas': 'battement', 'rythme/cours': 'marche-cours', 'rythme/chut': 'silence',
   'lecture/couleurs': 'couleurs', 'lecture/portee': 'portee',
-  'rythme/croches': 'pulsation', 'rythme/silences': 'figures', 'rythme/syncopes': 'syncope',
+  'rythme/croches': 'pulsation', 'rythme/silences': 'silences', 'rythme/syncopes': 'syncope',
+  'lecture/premiere': 'petite-partition', 'lecture/partition': 'partition', 'lecture/intervalles': 'intervalle-portee',
+  'oreille/sauts': 'pas-sauts',
   'lecture/cle': 'cle-de-sol', 'lecture/cle2': 'cle-de-sol', 'lecture/alterations': 'alterations',
-  'oreille/int1': 'intervalle', 'oreille/int2': 'intervalle', 'oreille/gammes': 'gamme-majeure',
+  'oreille/int1': 'intervalle', 'oreille/int2': 'intervalles-noms', 'oreille/gammes': 'gamme-majeure',
   'oreille/acc1': 'majeur-mineur', 'oreille/renv': 'renversements', 'oreille/cadences': 'cadence',
   'chant/sirene': 'respire-chante', 'chant/attrape': 'respire-chante', 'chant/perroquet': 'respire-chante',
   'chant/voix': 'attaquer-juste', 'chant/tenue': 'attaquer-juste', 'chant/phrase': 'attaquer-juste', 'chant/interv': 'intervalle',
 };
 // Une seule colonne quand les réponses sont longues ou dessinées.
-export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 11))) ? ' col' : ''}`;
+export const choiceGrid = (choices) => `choices k${choices.length}${choices.some((c) => c.score || c.draw || (choices.length > 2 && (c.label || '').split(/[ -]/).some((w) => w.length > 11))) ? ' col' : ''}`;
 export const reminder = (exo) => LESSON_OF[exo] && h('a', { class: 'btn quiet small rappel', href: `#lecons/${LESSON_OF[exo]}` }, kid() ? 'Revoir la leçon' : 'Rappel');
 
 /* Consignes parlées, en mode enfant. */

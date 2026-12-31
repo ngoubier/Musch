@@ -43,6 +43,9 @@ const SCALES = { maj: [0, 2, 4, 5, 7, 9, 11, 12], min: [0, 2, 3, 5, 7, 8, 10, 12
 const LEVELS = {
   enfant: [
     melody('monte', true),
+    pair('sauts', 'Petit pas ou grand saut ?', 'Deux notes voisines, ou loin l’une de l’autre', 'Est-ce un petit pas, ou un grand saut ?',
+      [{ id: 'pas', label: 'Petit pas', c: 'n5' }, { id: 'saut', label: 'Grand saut', c: 'n2' }],
+      (c) => { const r = rnd(62, 68); const d = (c === 'pas' ? 2 : rnd(7, 10)) * (Math.random() < 0.5 ? 1 : -1); return seq(r, r + d); }),
     pair('nuances', 'Fort ou doux ?', 'La même note, deux façons', 'Est-ce fort, ou est-ce doux ?',
       [{ id: 'fort', label: 'Fort', c: 'n0' }, { id: 'doux', label: 'Doux', c: 'n9' }],
       (c) => { const r = rnd(60, 69); return (t) => [0, 4, 7].forEach((s, i) => playNote(r + s, { when: t + i * 0.4, duration: 0.5, velocity: c === 'fort' ? 1 : 0.16 })); }),

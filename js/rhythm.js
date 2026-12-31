@@ -5,7 +5,7 @@ import { calibrationPanel } from './calibration.js';
 
 // Cellules rythmiques : longueur en temps et position des frappes.
 const CELLS = {
-  q: { len: 1, on: [0] }, h: { len: 2, on: [0] }, r: { len: 1, on: [] },
+  q: { len: 1, on: [0] }, h: { len: 2, on: [0] }, r: { len: 1, on: [] }, R: { len: 2, on: [] }, P: { len: 4, on: [] },
   ee: { len: 1, on: [0, 0.5] }, re: { len: 1, on: [0.5] }, er: { len: 1, on: [0] },
   eqe: { len: 2, on: [0, 0.5, 1.5] },
   ssss: { len: 1, on: [0, 0.25, 0.5, 0.75] }, ess: { len: 1, on: [0, 0.5, 0.75] }, sse: { len: 1, on: [0, 0.25, 0.5] },
@@ -14,11 +14,11 @@ const LEVELS = {
   enfant: [
     { id: 'pas', nom: 'Je marche', desc: 'Des frappes régulières', bpm: 76, bars: ['q q q q', 'h q q', 'q q h', 'h h'] },
     { id: 'cours', nom: 'Je cours', desc: 'Lent et rapide', bpm: 76, bars: ['q q ee q', 'ee q q q', 'q ee q q', 'ee ee q q', 'q q ee ee'] },
-    { id: 'chut', nom: 'Chut !', desc: 'Attention aux silences', bpm: 76, bars: ['q r q q', 'q q r q', 'q r q r', 'ee q r q', 'q q q r'] },
+    { id: 'chut', nom: 'Chut !', desc: 'Attention aux silences', bpm: 76, bars: ['q r q q', 'q q r q', 'q r q r', 'ee q r q', 'q q q r', 'q q R'] },
   ],
   adulte: [
     { id: 'croches', nom: 'Noires et croches', desc: 'Une croche dure un demi-temps.', bpm: 90, bars: ['q ee q ee', 'ee ee q q', 'q q ee q', 'ee q ee q', 'h ee q'] },
-    { id: 'silences', nom: 'Silences', desc: 'Le silence se compte comme une note.', bpm: 90, bars: ['q r ee q', 'ee r q ee', 'r q q ee', 'q er q er', 'ee q r q'] },
+    { id: 'silences', nom: 'Silences', desc: 'Le silence se compte comme une note.', bpm: 90, bars: ['q r ee q', 'ee r q ee', 'r q q ee', 'q er q er', 'ee q r q', 'q R q', 'ee q R'] },
     { id: 'syncopes', nom: 'Contretemps et syncopes', desc: 'La frappe tombe entre deux temps.', bpm: 84, bars: ['re re re q', 'eqe q q', 'q re eqe', 'eqe eqe', 'q re q re', 'ee re q q'] },
     { id: 'doubles', nom: 'Doubles croches', desc: 'Quatre frappes par temps.', bpm: 72, bars: ['ssss q ssss q', 'ess q ess q', 'sse ee q q', 'q ssss ee q', 'ess sse q ee'] },
   ],
@@ -46,6 +46,9 @@ export function notation(bar) {
     const xs = c.on.map((o) => X(c.at + o));
     xs.forEach((x) => { s += head(x, c.k === 'h') + stem(x); });
     if (c.k === 'r') s += rest4(X(c.at));
+    // Des tracés et non des rectangles : posée sur la ligne, ou suspendue dessous.
+    if (c.k === 'R') s += `<path d="M${X(c.at + 0.5) - 20} 54h40" stroke="currentColor" stroke-width="1.300"/><path d="M${X(c.at + 0.5) - 9} 46h18v8h-18z" fill="currentColor"/>`;
+    if (c.k === 'P') s += `<path d="M${X(1.5) - 20} 40h40" stroke="currentColor" stroke-width="1.300"/><path d="M${X(1.5) - 9} 40h18v8h-18z" fill="currentColor"/>`;
     if (c.k === 're') s += rest8(X(c.at)) + flag(xs[0]);
     if (c.k === 'er') s += flag(xs[0]) + rest8(X(c.at + 0.5));
     if (c.k === 'eqe') s += flag(xs[0]) + flag(xs[2]);
@@ -57,8 +60,8 @@ export function notation(bar) {
   return s;
 }
 export function blocks(bar) {
-  return bar.cells.map((c) => (c.k === 'r'
-    ? `<text x="${X(c.at) + 31}" y="52" text-anchor="middle" font-size="19" class="shh">chut</text>`
+  return bar.cells.map((c) => (!c.on.length
+    ? `<text x="${X(c.at) - 14 + c.len * 45}" y="52" text-anchor="middle" font-size="19" class="shh">${c.len > 1 ? 'chuuut' : 'chut'}</text>`
     : c.on.map((o, i) => {
       const w = ((c.on[i + 1] ?? c.len) - o) * 90 - 8;
       return `<rect x="${X(c.at + o) - 10}" y="24" width="${w}" height="42" rx="12" class="${w > 60 ? 'long' : 'short'}"/>`;

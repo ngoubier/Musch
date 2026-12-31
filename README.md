@@ -6,12 +6,12 @@ Application pour apprendre la musique en jouant, avec un mode enfant et un mode 
 
 ## Ce que contient le prototype
 
-- **Leçons** : 10 pour l'enfant, 11 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
-- **Lecture** : reconnaître les notes sur la portée.
+- **Leçons** : 13 pour l'enfant, 15 pour l'adulte, de deux minutes chacune, suivies d'un exercice.
+- **Lecture** : reconnaître les notes et les intervalles sur la portée, retrouver la partition d'une mesure entendue.
 - **Jeu** : chaque leçon ajoute un musicien ou une piste à un morceau. Missions du jour, défi, niveaux et badges. On ne perd jamais rien.
 - **Piano** : jeu libre et trois morceaux guidés.
 - **Batterie** : pads et métronome.
-- **Oreille** : 6 jeux pour l'enfant, 8 exercices pour l'adulte.
+- **Oreille** : 7 jeux pour l'enfant, 8 exercices pour l'adulte.
 - **Rythme** : écouter une mesure puis la frapper, avec mesure du retard du son de l'appareil.
 - **Chant** : l'application écoute au micro et montre si la voix est trop haute ou trop basse. 3 jeux pour l'enfant, 4 exercices pour l'adulte.
 

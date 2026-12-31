@@ -78,3 +78,76 @@ export function staff(notes, { colored = false, width = 300 } = {}) {
   return h('div', { class: 'staff', html: `<svg viewBox="0 0 ${width} 132" role="img" aria-label="Portée en clé de sol, ${notes.length} note${notes.length > 1 ? 's' : ''}">${lines}<path d="${CLEF}" transform="translate(16 26)" fill="currentColor"/>${heads}</svg>` });
 }
 const ledger = (x, y) => `<path d="M${x - 14} ${y}h28" stroke="currentColor" stroke-width="1.500"/>`;
+
+/* ---------- Petite partition ----------
+   Une note = position sur la portée + durée : « 0q 2q 4h | 4e 5e rq 0h ». Durées : w ronde, h blanche, q noire, e croche. r = silence.
+   Les parties portent une classe (p-cle, p-chiffrage…) pour être montrées une à une. */
+const LEN = { w: 4, h: 2, q: 1, e: 0.5 };
+export function parseSheet(text, beats = 4) {
+  let at = 0;
+  const list = text.split('|').flatMap((bar) => bar.trim().split(/\s+/).map((k) => {
+    const n = { rest: k[0] === 'r', d: Number(k.slice(0, -1)), dur: k.at(-1), at };
+    at += LEN[n.dur];
+    return n;
+  }));
+  return { list, bars: at / beats, beats };
+}
+const REST = {
+  w: (x) => `<path d="M${x - 8} 54h16v7h-16z" fill="currentColor"/>`,
+  h: (x) => `<path d="M${x - 8} 59h16v7h-16z" fill="currentColor"/>`,
+  q: (x) => `<path d="M${x - 4} 47l8 11c-6 5-5 9 1 16-7-3-10 1-5 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  e: (x) => `<circle cx="${x - 3}" cy="58" r="3.500" fill="currentColor"/><path d="M${x - 3} 61c4 1 8-1 10-5l-6 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>`,
+};
+// Un silence seul, agrandi, sur un morceau de portée.
+export const restSign = (dur) => `<svg viewBox="0 0 100 60" aria-hidden="true"><g transform="translate(0 -36)">${[42, 54, 66, 78, 90].map((y) => `<path d="M6 ${y}h88" stroke="currentColor" stroke-width="1.200" opacity=".6"/>`).join('')}${REST[dur](50)}</g></svg>`;
+
+export function sheet(text, { beats = 4, colored = false, nuance = '', repeat = false, small = false } = {}) {
+  const { list, bars } = parseSheet(text, beats);
+  const W = 360, x0 = small ? 66 : 92, k = (W - 14 - x0) / (bars * beats);
+  const X = (n) => x0 + (n.at + (n.rest && n.dur !== 'e' ? LEN[n.dur] / 2 - 0.25 : 0) + 0.25) * k;
+  const part = (name, s) => `<g class="p p-${name}">${s}</g>`;
+  const line = (d, w = 2) => `<path d="${d}" stroke="currentColor" stroke-width="${w}"/>`;
+  let s = part('portee', [42, 54, 66, 78, 90].map((y) => `<path d="M6 ${y}H${W - 6}" stroke="currentColor" stroke-width="1.300" opacity=".6"/>`).join(''));
+  s += part('cle', `<path d="${CLEF}" transform="translate(12 26)" fill="currentColor"/>`);
+  if (!small) s += part('chiffrage', `<g font-size="28" font-weight="800" text-anchor="middle" fill="currentColor"><text x="66" y="65">${beats}</text><text x="66" y="89">4</text></g>`);
+  let b = '';
+  for (let i = 1; i < bars; i++) { const x = x0 + i * beats * k - k * 0.12; b += line(`M${x} 42V90`, 1.6); }
+  s += part('barre', b);
+  s += part('fin', repeat ? `${line(`M${W - 14} 42V90`, 1.6)}${line(`M${W - 8} 42V90`, 4)}<circle cx="${W - 21}" cy="60" r="2.800" fill="currentColor"/><circle cx="${W - 21}" cy="72" r="2.800" fill="currentColor"/>` : `${line(`M${W - 13} 42V90`, 1.6)}${line(`M${W - 8} 42V90`, 4)}`);
+  if (nuance) s += part('nuance', `<text x="${x0 + 4}" y="124" font-size="24" font-weight="800" font-style="italic" fill="currentColor">${nuance}</text>`);
+  let notes = '';
+  list.forEach((n, i) => {
+    const x = X(n);
+    if (n.rest) { notes += `<g class="n" data-i="${i}">${REST[n.dur](x)}</g>`; return; }
+    const y = yOf(n.d);
+    // Deux croches d'un même temps partagent une barre.
+    const first = n.dur === 'e' && n.at % 1 === 0, mate = n.dur === 'e' ? list[first ? i + 1 : i - 1] : null;
+    const pair = mate && !mate.rest && mate.dur === 'e' && Math.floor(mate.at) === Math.floor(n.at) ? mate : null;
+    const up = pair ? n.d + pair.d < 12 : n.d < 6;
+    const sx = up ? x + 7 : x - 7;
+    const tip = up ? Math.min(y, pair ? yOf(pair.d) : y) - 34 : Math.max(y, pair ? yOf(pair.d) : y) + 34;
+    let g = '';
+    for (let l = 0; l >= n.d; l -= 2) g += ledger(x, yOf(l));
+    for (let l = 12; l <= n.d; l += 2) g += ledger(x, yOf(l));
+    const open = n.dur === 'w' || n.dur === 'h';
+    const color = colored ? `class="${noteClass(midiOf(n))} notehead${open ? ' open' : ''}"` : open ? 'fill="none" stroke="currentColor" stroke-width="2.400"' : 'fill="currentColor"';
+    g += `<ellipse cx="${x}" cy="${y}" rx="7.500" ry="5.500" transform="rotate(-20 ${x} ${y})" ${color}/>`;
+    if (n.dur !== 'w') g += line(`M${sx} ${y + (up ? -2 : 2)}V${tip}`);
+    if (pair && first) g += line(`M${sx - 1} ${tip}H${X(pair) + (up ? 8 : -6)}`, 5);
+    if (n.dur === 'e' && !pair) g += up ? `<path d="M${sx} ${tip}c2 9 12 10 8 24 0-8-4-11-8-13z" fill="currentColor"/>` : `<path d="M${sx} ${tip}c2-9 12-10 8-24 0 8-4 11-8 13z" fill="currentColor"/>`;
+    notes += `<g class="n" data-i="${i}">${g}</g>`;
+  });
+  s += part('notes', notes);
+  const el = h('div', { class: `staff sheet${small ? ' small' : ''}`, html: `<svg viewBox="0 ${small ? 14 : 0} ${W} ${small ? 104 : 134}" role="img" aria-label="Partition de ${bars} mesure${bars > 1 ? 's' : ''}">${s}</svg>` });
+  el.show = (name) => el.querySelectorAll('.p').forEach((g) => g.classList.toggle('dim', !!name && !g.classList.contains(`p-${name}`)));
+  // Les sons, avec la note jouée mise en valeur.
+  el.sounds = (bpm = 84) => {
+    const beat = 60 / bpm;
+    return list.flatMap((n, i) => [
+      ...(n.rest ? [] : [N(midiOf(n), n.at * beat, LEN[n.dur] * beat * 0.95)]),
+      [n.at * beat, (t) => { setTimeout(() => { el.querySelectorAll('.n').forEach((g) => g.classList.toggle('on', Number(g.dataset.i) === i)); }, Math.max(0, (t - now()) * 1000)); }],
+    ]).concat([[bars * beats * beat, () => { el.querySelectorAll('.n').forEach((g) => g.classList.remove('on')); }]]);
+  };
+  el.seconds = (bpm = 84) => (bars * beats * 60) / bpm;
+  return el;
+}

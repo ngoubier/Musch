@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette des profils</title>
+<meta name="claude:search" content="Maquette cliquable des profils d'une application de musique. Au lancement, on choisit qui joue. Chaque profil a son nom, son image, son mode enfant ou adulte et sa propre progression. On peut ajouter, modifier ou supprimer un profil.">
+<style>
+/*APPCSS*/
+[hidden] { visibility: hidden; }
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+.phone .game { padding-bottom: 22px; }
+
+
+.phone { color: var(--ink); } .bar button { border: 0; background: none; }
+.who { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 30px 18px 22px; }
+.who h1 { font-size: 2.5rem; font-weight: 800; letter-spacing: -.045em; line-height: 1; }
+.pros { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pro { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 196px; padding: 14px 8px; border: 0; border-radius: 24px; background: #2b4067; color: #f5f1e6; line-height: 1.2; }
+.pro.k { background: #cfeaf3; color: #17324a; }
+.pro strong { font-size: 1.3rem; font-weight: 750; letter-spacing: -.02em; max-width: 100%; overflow-wrap: anywhere; } .pro > span:not(.face, .pen, .plus) { font-size: .86rem; opacity: .85; }
+.pro.add { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+.face { display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--k); color: var(--kt); font-size: 2.6rem; font-weight: 800; } .face svg { width: 80%; height: 80%; }
+.face.s { width: 48px; height: 48px; font-size: 1.4rem; }
+.pro > .plus { font-size: 3rem; font-weight: 500; line-height: 92px; }
+.pen { position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-size: .8rem; font-weight: 700; }
+.me { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 4px 16px 4px 4px; border: 0; border-radius: 99px; background: var(--surface); font-weight: 750; text-align: left; line-height: 1.15; } .me small { display: block; font-size: .78rem; font-weight: 550; color: var(--soft); }
+.hometop { display: flex; justify-content: space-between; align-items: center; }
+.field { display: grid; gap: 8px; } .field > strong { font-size: 1rem; }
+input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100%; padding: 8px 16px; border: 0; border-radius: var(--r); background: var(--surface); color: var(--ink); }
+.picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .picks button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: var(--k); color: var(--kt); font-weight: 800; font-size: 1.3rem; display: grid; place-items: center; } .picks svg { width: 78%; } .picks [aria-pressed=true] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--ink); }
+.go { margin-top: auto; width: 100%; } .warn { color: var(--ko); }
+.stage .mus svg { width: 46px; }
+.ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="phone" id="phone"></div>
+  <section class="ask"><h2>À valider</h2><ol>
+    <li>Au lancement, l’application demande qui joue. Avec un seul profil, elle s’ouvre directement.</li>
+    <li>Le mode enfant ou adulte se choisit à la création du profil. Le bouton Enfant / Adulte disparaît de l’accueil.</li>
+    <li>Chaque profil garde ses leçons, son orchestre et ses points. On change de joueur en touchant son image, en haut de l’accueil.</li></ol></section>
+</div>
+<script>
+{
+const A = [['ours', '#a8693b', 'r'], ['grenouille', '#7fbf3f', 'y'], ['souris', '#b9c5da', 'R'], ['éléphant', '#8fa3c4', 'E'], ['renard', '#f0862b', 'p'], ['oiseau', '#e5484d', 'b'], ['lapin', '#f5e6d3', 'l'], ['chat', '#f3c62f', 'p'], ['hibou', '#b765d3', 'h'], ['cochon', '#f3a0b5', 'c']];
+const DRESS = [
+  '<path d="M35 27L50-15 65 27z" fill="#e5484d"/><circle cx="50" cy="-12" r="6" fill="#f3c62f"/>',
+  '<path d="M50 92L29 81v21zM50 92l21-11v21z" fill="#e5484d"/><circle cx="50" cy="92" r="5" fill="#fff"/>',
+  '<g fill="#4a7fe0" fill-opacity=".35" stroke="#fff" stroke-width="4"><circle cx="34" cy="50" r="13"/><circle cx="66" cy="50" r="13"/><path d="M47 50h6"/></g>',
+  '<path d="M29 27L26 0l14 13L50-6l10 19L74 0l-3 27z" fill="#f3c62f"/>',
+  '<path d="M19 80q31 20 62 0l3 11q-34 21-68 0zM64 88l12-3 4 20H68z" fill="#1fa38a"/>',
+];
+function animal(i, dressed) {
+  const [, c, e] = A[i], d = '#17324a';
+  const ears = { r: `<circle cx="26" cy="28" r="13"/><circle cx="74" cy="28" r="13"/>`, R: `<circle cx="22" cy="28" r="19"/><circle cx="78" cy="28" r="19"/>`, y: `<circle cx="32" cy="26" r="14"/><circle cx="68" cy="26" r="14"/>`, E: `<ellipse cx="12" cy="52" rx="16" ry="25"/><ellipse cx="88" cy="52" rx="16" ry="25"/>`, p: `<path d="M18 48L20 8l26 20zM82 48L80 8 54 28z"/>`, l: `<ellipse cx="36" cy="18" rx="9" ry="25"/><ellipse cx="64" cy="18" rx="9" ry="25"/>`, b: `<path d="M50 24q-12-18 2-20 0 8 10 6-2 10-6 14z"/>`, c: `<path d="M20 44L18 18l24 12zM80 44l2-26-24 12z"/>`, h: `<path d="M20 40L16 12l24 14zM80 40l4-28-24 14z"/>` }[e];
+  const nose = e === 'E' ? `<path d="M50 60q-4 20 8 28" stroke="${c}" stroke-width="15" fill="none" stroke-linecap="round"/><path d="M43 66h12M44 74h12" stroke="${d}" stroke-width="2" opacity=".4"/>` : 'bh'.includes(e) ? `<path d="M42 60h16l-8 13z" fill="#f3c62f" stroke="${d}" stroke-width="2"/>` : e === 'c' ? `<ellipse cx="50" cy="66" rx="15" ry="11" fill="#e2768f"/><circle cx="44" cy="66" r="3" fill="${d}"/><circle cx="56" cy="66" r="3" fill="${d}"/>` : e === 'y' ? `<path d="M30 66q20 16 40 0" stroke="${d}" stroke-width="4" fill="none" stroke-linecap="round"/>` : `<ellipse cx="50" cy="70" rx="17" ry="13" fill="#fffdf6"/><ellipse cx="50" cy="64" rx="6" ry="4.500" fill="${d}"/><path d="M42 73q8 7 16 0" stroke="${d}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const ey = e === 'y' ? 26 : 50, ex = e === 'y' ? 18 : 15;
+  return `<svg viewBox="-6 -18 112 124" aria-hidden="true"><g fill="${c}">${ears}<circle cx="50" cy="57" r="36"/></g>${e === 'h' ? '<circle cx="35" cy="50" r="13" fill="#fff"/><circle cx="65" cy="50" r="13" fill="#fff"/>' : ''}${nose}<circle cx="${50 - ex}" cy="${ey}" r="6" fill="${d}"/><circle cx="${50 + ex}" cy="${ey}" r="6" fill="${d}"/><circle cx="${52 - ex}" cy="${ey - 2}" r="2" fill="#fff"/><circle cx="${52 + ex}" cy="${ey - 2}" r="2" fill="#fff"/>${dressed ? DRESS[i % 5] : ''}</svg>`;
+}
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const safe = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const phone = $('#phone'), HUES = ['n0', 'n2', 'n4', 'n5', 'n7', 'n9', 'n11', 'n0', 'n5', 'n9'], AD = ['n4', 'n7', 'n9', 'n0', 'n11'];
+const NAMES = A.map((a) => a[0]);
+let P = [{ nom: 'Léa', kid: true, pic: 6, got: 6, pts: 184 }, { nom: 'Tom', kid: true, pic: 1, got: 2, pts: 41 }, { nom: 'Alex', kid: false, pic: 1, got: 5, pts: 640 }];
+let editing = false;
+const face = (p, s = '') => `<span class="face ${s} ${(p.kid ? HUES : AD)[p.pic]}">${p.kid ? animal(p.pic) : safe((p.nom.trim() || '?')[0].toUpperCase())}</span>`;
+const show = (cls, ...x) => { document.body.className = cls; phone.replaceChildren(...x); if (phone.getBoundingClientRect().top < 0) scrollTo(0, 0); };
+const progress = (p) => (p.kid ? `${p.got} musicien${p.got > 1 ? 's' : ''}` : `Niveau ${Math.floor(p.pts / 200) + 1}`);
+
+function who() {
+  const g = el(`<div class="who"><h1>${editing ? 'Quel profil modifier ?' : 'Qui joue ?'}</h1><div class="pros"></div><button type="button" class="btn quiet go">${editing ? 'Terminé' : 'Modifier les profils'}</button></div>`);
+  P.forEach((p) => { const b = el(`<button type="button" class="pro ${p.kid ? 'k' : ''}">${face(p)}<strong>${safe(p.nom)}</strong><span>${p.kid ? 'Enfant' : 'Adulte'}, ${progress(p).toLowerCase()}</span>${editing ? '<span class="pen">Modifier</span>' : ''}</button>`); b.onclick = () => (editing ? form(p) : home(p)); $('.pros', g).append(b); });
+  if (!editing) { const a = el('<button type="button" class="pro add"><span class="plus" aria-hidden="true">+</span><strong>Nouveau profil</strong></button>'); a.onclick = () => form(null); $('.pros', g).append(a); }
+  $('.go', g).onclick = () => { editing = !editing; who(); };
+  show('', g);
+}
+
+function form(p) {
+  const d = p ? { ...p } : { nom: '', kid: true, pic: 0, got: 0, pts: 0 };
+  let sure = false;
+  const g = el(`<div class="game"><div class="field"><strong>Prénom</strong><input type="text" maxlength="14" autocomplete="off" aria-label="Prénom" placeholder="Prénom ou surnom"></div>
+    <div class="field"><strong>Mode</strong><div class="switch" style="justify-self:start"><button type="button">Enfant</button><button type="button">Adulte</button></div><p class="note why"></p></div>
+    <div class="field"><strong>Image</strong><div class="picks"></div></div><button type="button" class="btn main go"></button>${p ? '<button type="button" class="btn quiet warn">Supprimer ce profil</button>' : ''}</div>`);
+  const input = $('input', g), [k, a] = g.querySelectorAll('.switch button'), go = $('.go', g);
+  input.value = d.nom;
+  const paint = () => {
+    document.body.className = d.kid ? 'enfant' : 'adulte';
+    k.setAttribute('aria-pressed', d.kid); a.setAttribute('aria-pressed', !d.kid);
+    $('.why', g).textContent = d.kid ? 'De 6 à 11 ans : couleurs, consignes lues à voix haute, orchestre d’animaux.' : 'Notation, intervalles, accords et mesures précises.';
+    $('.picks', g).replaceChildren(...(d.kid ? HUES : AD).map((c, i) => { const b = el(`<button type="button" class="${c}" aria-label="${d.kid ? NAMES[i] : `Couleur ${i + 1}`}" aria-pressed="${d.pic === i}">${d.kid ? animal(i) : safe((d.nom.trim() || '?')[0].toUpperCase())}</button>`); b.onclick = () => { d.pic = i; paint(); }; return b; }));
+    go.disabled = !d.nom.trim(); go.style.opacity = go.disabled ? .5 : 1; go.textContent = p ? 'Enregistrer' : d.nom.trim() ? `C’est parti, ${d.nom.trim()} !` : 'Écrivez un prénom';
+  };
+  input.oninput = () => { d.nom = input.value; paint(); };
+  const mode = (v) => { if (d.kid !== v) { d.kid = v; d.pic = 0; } paint(); };
+  k.onclick = () => mode(true); a.onclick = () => mode(false);
+  go.onclick = () => { d.nom = d.nom.trim(); if (p) { Object.assign(p, d); editing = false; who(); } else { P.push(d); home(d); } };
+  const del = $('.warn', g);
+  if (del) del.onclick = () => { if (!sure) { sure = true; del.textContent = `Effacer ${p.nom} et toute sa progression ?`; return; } P = P.filter((x) => x !== p); editing = false; who(); };
+  const h = el(`<header class="bar"><button type="button" class="iconbtn" aria-label="Retour"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><h2 style="flex:1">${p ? 'Modifier le profil' : 'Nouveau profil'}</h2></header>`);
+  $('button', h).onclick = who;
+  show('', h, g); paint();
+}
+
+const TRACK = ['Grosse caisse', 'Caisse claire', 'Charleston', 'Basse', 'Piano', 'Mélodie', 'Arpège'], TC = ['n0', 'n2', 'n4', 'n9', 'n11', 'n7', 'n5'];
+const PLAY = ['Tambour', 'Tac-tac', 'Maracas', 'Tuba', 'Piano', 'Flûte', 'Guitare', 'Violon', 'Clochettes', 'Chorale'];
+function home(p) {
+  const kid = p.kid, M = kid ? ['Lis des notes', 'Termine une leçon', 'Joue au défi des notes'] : ['Un exercice de lecture', 'Terminer une leçon', 'Défi du jour : 45 secondes'];
+  const g = el(`<div class="game" style="padding-top:14px"><div class="hometop"><button type="button" class="me" aria-label="Changer de profil">${face(p, 's')}<span>${safe(p.nom)}<small>Changer de joueur</small></span></button></div>
+    <section class="stage"><h2>${kid ? 'Ton orchestre' : 'Votre morceau'}</h2>${kid ? `<div class="band">${A.map((_, i) => `<span class="mus ${i < p.got ? '' : 'wait'}">${animal(i, i < Math.floor(p.pts / 50))}<span>${i < p.got ? PLAY[i] : '?'}</span></span>`).join('')}</div>` : `<div class="lanes">${TRACK.map((t, i) => `<span class="laneb ${TC[i]} ${i < p.got ? '' : 'wait'}"><span>${i < p.got ? t : 'À gagner'}</span><b></b></span>`).join('')}</div>`}</section>
+    <section class="missions"><h2>${kid ? 'Tes missions' : 'Aujourd’hui'}</h2>${M.map((t) => `<a><i></i><span>${t}</span></a>`).join('')}</section></div>`);
+  $('.me', g).onclick = who;
+  show(kid ? 'enfant' : 'adulte', g);
+}
+who();
+}
+</script>
+</body>
+</html>

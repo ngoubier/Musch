@@ -3,7 +3,7 @@ import { h, header } from './ui.js';
 import { state, save, kid, starsFor, onResult } from './store.js';
 
 export const STEP = { enfant: 50, adulte: 200 };
-export const MEMBERS = { enfant: 10, adulte: 11 }; // un par leçon
+export const MEMBERS = { enfant: 10, adulte: 11 }; // un par leçon, jusqu'au complet
 export const RANKS = ['Débutant', 'Apprenti', 'Choriste', 'Accompagnateur', 'Soliste', 'Arrangeur', 'Chef d’orchestre'];
 const WEEK_GOAL = 4;
 
@@ -23,7 +23,7 @@ const PRACTICE = {
   enfant: [['oreille', 'Joue à un jeu d’oreille'], ['rythme', 'Tape un rythme'], ['piano', 'Joue une chanson au piano'], ['lecture', 'Lis des notes']],
   adulte: [['oreille', 'Un exercice d’oreille'], ['rythme', 'Un exercice de rythme'], ['lecture', 'Un exercice de lecture'], ['piano', 'Un morceau au piano']],
 };
-export function missions() {
+export function missions(next = true) {
   const list = PRACTICE[state.mode];
   const now = new Date();
   const [id, text] = list[Math.round(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 864e5) % list.length];
@@ -31,7 +31,7 @@ export function missions() {
   const more = lessonsDone() < MEMBERS[state.mode];
   return [
     { id, text, href: `#${id}`, gain: kid() ? '+ étoiles' : '+ points' },
-    { id: 'lecons', text: more ? (kid() ? 'Termine une leçon' : 'Terminer une leçon') : kid() ? 'Refais une leçon' : 'Revoir une leçon', gain: more ? (kid() ? '+ 1 musicien' : '+ 1 piste') : kid() ? '+ étoiles' : '+ points' },
+    { id: 'lecons', text: next ? (kid() ? 'Termine une leçon' : 'Terminer une leçon') : kid() ? 'Refais une leçon' : 'Revoir une leçon', gain: more ? (kid() ? '+ 1 musicien' : '+ 1 piste') : kid() ? '+ étoiles' : '+ points' },
     { id: 'defi', text: kid() ? 'Joue au défi des notes' : 'Défi du jour : 45 secondes', href: '#defi', gain: kid() ? '+ étoiles' : '+ points' },
   ].map((m) => ({ ...m, done: !!done[m.id] }));
 }

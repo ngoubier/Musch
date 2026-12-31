@@ -3,7 +3,7 @@ import { h, fill, header, button, icon, stars, speak, choiceGrid } from './ui.js
 import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
 import { audioReady, playNote, playTone, playDrum, loadPiano, heardAt } from './audio.js';
-import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf } from './parts.js';
+import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, restSign } from './parts.js';
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks, matchTap } from './rhythm.js';
@@ -83,6 +83,34 @@ const findKeys = (lo, hi, asks, wrong) => ({ box, go }) => {
   show();
 };
 
+// Montrer une à une les parties d'une partition. items : [[classe, nom, explication]]
+const explore = (title, text, make, items) => ({ box, go }) => {
+  const page = make();
+  const seen = new Set();
+  const info = h('p', { class: 'lead', role: 'status' }, kid() ? 'Touche chaque mot.' : 'Touchez chaque mot.');
+  const btns = items.map(([name, label, why], i) => button(label, () => {
+    page.show(name);
+    btns.forEach((b, k) => b.classList.toggle('on', k === i));
+    btns[i].classList.add('seen');
+    info.textContent = why;
+    speak(why);
+    seen.add(i);
+    if (seen.size === items.length) go();
+  }, { kind: 'small' }));
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), page, h('div', { class: 'row explore' }, btns), info);
+  speak(`${title} ${text}`);
+};
+// Suivre des yeux la partition pendant qu'elle joue.
+const follow = (title, text, make, bpm) => ({ box, go }) => {
+  const page = make();
+  fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), page, button('Écouter', () => {
+    run(page.sounds(bpm));
+    setTimeout(() => { if (box.isConnected) go(); }, page.seconds(bpm) * 1000);
+  }, { ic: 'play', kind: 'play' }));
+  speak(`${title} ${text}`);
+};
+const rest = (dur) => h('div', { class: 'staff restview', html: restSign(dur) });
+
 // Respirer avec le cercle : inspirer, puis souffler longtemps.
 const breathe = (title, text, inn = 3, out = 5) => ({ box, go }) => {
   const word = h('span', { role: 'status' }, kid() ? 'Touche pour commencer' : 'Toucher pour commencer');
@@ -90,7 +118,7 @@ const breathe = (title, text, inn = 3, out = 5) => ({ box, go }) => {
     if (b.disabled) return;
     b.disabled = true;
     for (let i = 0; i < 3; i++) {
-      for (const [cls, w, d] of [['in', kid() ? 'Inspire' : 'Inspirez', inn], ['out', kid() ? 'Souffle « sss »' : 'Soufflez « sss »', out]]) {
+      for (const [cls, w, d] of [['in', kid() ? 'Inspire' : 'Inspirez', inn], ['out', kid() ? 'Souffle « sss »' : 'Soufflez « sss »', out]]) {
         if (!box.isConnected) return;
         b.className = `breath ${cls}`; word.textContent = w;
         await new Promise((r) => setTimeout(r, d * 1000));
@@ -102,7 +130,7 @@ const breathe = (title, text, inn = 3, out = 5) => ({ box, go }) => {
   fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), b);
   speak(`${title} ${text}`);
 };
-// Une note de repère au piano, puis une « voix » : off en demi-tons, from pour une attaque par-dessous.
+// Une note de repère au piano, puis une « voix » : off en demi-tons, from pour une attaque par-dessous.
 const T = (m, t, d, to) => [t, (at) => playTone(m, { when: at, duration: d, to })];
 const sung = (m, off = 0) => [T(m, 0, 1), T(m + off, 1.3, 1.4)];
 
@@ -191,7 +219,7 @@ const quiz = (question, choices, draw, why, total = 3) => ({ box, go, result }) 
     const info = h('div', { class: 'feedback', role: 'status' });
     const play = () => { run(sound()); again?.classList.remove('ping'); void again?.offsetWidth; again?.classList.add('ping'); };
     const again = sound && h('button', { type: 'button', class: 'listen', 'aria-label': 'Réécouter', onclick: play }, icon('voice'));
-    const btns = choices.map((c) => h('button', { type: 'button', class: `choice ${c.c || ''}`, 'data-id': c.id, 'aria-label': c.score ? c.aria : null, onclick: (e) => {
+    const btns = choices.map((c) => h('button', { type: 'button', class: `choice ${c.c || ''}${c.draw ? ' drawn' : ''}`, 'data-id': c.id, 'aria-label': c.aria || null, onclick: (e) => {
       const ok = c.id === ans;
       if (ok) good++;
       btns.forEach((b) => { b.disabled = true; if (b.dataset.id === ans) b.classList.add('right'); });
@@ -199,7 +227,7 @@ const quiz = (question, choices, draw, why, total = 3) => ({ box, go, result }) 
       const w = typeof why === 'function' ? why(ans, q) : why[ans];
       fill(info, h('span', {}, `${ok ? (kid() ? 'Oui !' : 'Juste.') : 'Pas tout à fait.'} ${w || ''}`),
         button(q < total - 1 ? 'Suivant' : 'Continuer', () => { q++; if (q < total) next(); else end(); }, { kind: 'main small' }));
-    } }, c.score ? score(c.score) : c.label));
+    } }, c.draw ? c.draw() : c.score ? score(c.score) : c.label));
     fill(box, h('h2', {}, question), h('p', { class: 'note' }, `Question ${q + 1} sur ${total}`), again, view, h('div', { class: choiceGrid(choices) }, btns), info);
     if (q === 0) speak(question).then(() => { if (sound && info.isConnected && !info.textContent) play(); }); else if (sound) play();
   };
@@ -269,19 +297,42 @@ const KID = [
     { id: 'silence', titre: 'Le silence, ça se joue', exo: '#rythme/chut', steps: [
       listen('Écoute bien le trou.', '', [{ label: 'Sans silence', c: 'n7', score: 'q q q q', sound: () => bars(['q q q q'], { bpm: 76 }) }, { label: 'Avec un silence', c: 'n9', score: 'q q r q', sound: () => bars(['q q r q'], { bpm: 76 }) }],
         'Pendant le silence, on ne joue pas, mais on compte dans sa tête.'),
-      tapAlong('Ne tape pas pendant « chut ».', 'Compte : un, deux, chut, quatre.', 'q q r q', 72),
+      tapAlong('Ne tape pas pendant « chut ».', 'Compte : un, deux, chut, quatre.', 'q q r q', 72),
       quiz('Où est le silence ?', [{ id: 'a', score: 'q r q q', aria: 'Le silence est en deuxième' }, { id: 'b', score: 'q q q r', aria: 'Le silence est à la fin' }], (q) => { const ans = 'aba'[q]; return { ans, sound: () => bars([ans === 'a' ? 'q r q q' : 'q q q r'], { bpm: 76 }) }; }, { a: 'Le silence était en deuxième.', b: 'Le silence était à la fin.' }),
-    ], retenir: 'Un silence se compte comme une note.' }]],
+    ], retenir: 'Un silence se compte comme une note.' },
+    { id: 'signes-silence', titre: 'Les signes du silence', exo: '#rythme/chut', steps: [
+      listen('Le silence a ses dessins.', 'Touche chaque signe et compte dans ta tête.', [
+        { label: 'Le soupir : 1 temps', c: 'n5', art: restSign('q'), sound: () => bars(['q r q q'], { bpm: 80 }) }, { label: 'La demi-pause : 2 temps', c: 'n4', art: restSign('h'), sound: () => bars(['q R q'], { bpm: 80 }) }],
+      'La demi-pause est un petit chapeau posé sur la ligne. Elle dure deux fois plus longtemps.'),
+      tapAlong('Tape, puis fais un grand chut.', 'Un, deux, chut, chut.', 'q q R', 76),
+      quiz('Combien de temps on se tait ?', [C('1', '1 temps', 'n5'), C('2', '2 temps', 'n4')], (q) => { const ans = '212'[q]; return { ans, view: rest(ans === '2' ? 'h' : 'q') }; }, { 1: 'C’est le soupir.', 2: 'C’est la demi-pause.' }),
+    ], retenir: 'Soupir : un temps. Demi-pause : deux temps.' }]],
   ['Notes', [
     { id: 'couleurs', titre: 'Les notes en couleurs', exo: '#piano/clair-de-lune', steps: [
       stairs('Sept notes, sept couleurs.', 'Après si, on retrouve do, plus aigu.', [60, 62, 64, 65, 67, 69, 71, 72], 6),
       findKeys(60, 72, [{ title: 'Trouve le do.', target: 60, ok: 'Oui, le do rouge !' }, { title: 'Trouve le sol.', target: 67, ok: 'Oui, le sol !' }, { title: 'Trouve le mi.', target: 64, ok: 'Oui, le mi jaune !' }]),
       quiz('Quelle note vient juste après ?', [C('mi', 'mi', 'n4'), C('la', 'la', 'n9'), C('fa', 'fa', 'n5')], from([{ ans: 'mi', view: h('p', { class: 'big' }, 'do, ré, …') }, { ans: 'fa', view: h('p', { class: 'big' }, 'ré, mi, …') }, { ans: 'la', view: h('p', { class: 'big' }, 'fa, sol, …') }]), { mi: 'do, ré, mi.', fa: 'ré, mi, fa.', la: 'fa, sol, la.' }),
     ], retenir: 'do, ré, mi, fa, sol, la, si… et on recommence !' },
+    { id: 'pas-sauts', titre: 'Petit pas, grand saut', exo: '#oreille/sauts', steps: [
+      listen('La musique marche, ou elle saute.', '', [
+        { label: 'Petits pas', c: 'n5', sound: () => melody([60, 62, 64, 65, 67], 0.4) }, { label: 'Grands sauts', c: 'n2', sound: () => melody([60, 67, 60, 72], 0.5) }],
+      'La distance entre deux notes s’appelle un intervalle.'),
+      findKeys(60, 72, [
+        { title: 'Fais un petit pas vers le haut.', text: 'Pars du do marqué.', marks: [60], target: 62, ok: 'Oui, do puis ré !', then: () => melody([60, 62], 0.6) },
+        { title: 'Encore un petit pas.', text: 'Pars du ré marqué.', marks: [62], target: 64, ok: 'Oui, ré puis mi !', then: () => melody([62, 64], 0.6) },
+        { title: 'Un grand saut, jusqu’au sol !', text: 'Pars du do marqué.', marks: [60], target: 67, ok: 'Hop ! De do à sol.', then: () => melody([60, 67], 0.6) }]),
+      quiz('Petit pas, ou grand saut ?', [C('p', 'Petit pas', 'n5'), C('s', 'Grand saut', 'n2')], (q) => { const ans = 'psp'[q]; return { ans, sound: () => melody([[64, 65], [60, 69], [67, 65]][q], 0.7) }; }, { p: 'Les deux notes sont voisines.', s: 'Les deux notes sont loin.' }),
+    ], retenir: 'Un intervalle, c’est la distance entre deux notes.' },
     { id: 'portee', titre: 'La portée, une maison à 5 lignes', exo: '#lecture/portee', steps: [
       readStaff('Les notes habitent sur les lignes et entre les lignes.', 'Plus la note est haute, plus le son est aigu.', [{ d: 0, dit: 'Le do a sa petite ligne à lui, sous la maison.' }, { d: 1, dit: 'Le ré est juste sous la première ligne.' }, { d: 2, dit: 'Le mi est sur la première ligne.' }, { d: 3, dit: 'Le fa est entre deux lignes.' }, { d: 4, dit: 'Le sol est sur la deuxième ligne.' }]),
       quiz('Quelle est cette note ?', [C('do', 'do'), C('mi', 'mi'), C('sol', 'sol')], (q) => { const n = [{ d: 4 }, { d: 0 }, { d: 2 }][q]; return { ans: ['sol', 'do', 'mi'][q], view: staff([n], { width: 220 }) }; }, { do: 'Il a sa petite ligne.', mi: 'Il est sur la première ligne.', sol: 'Il est sur la deuxième ligne.' }),
-    ], retenir: 'En bas : grave. En haut : aigu.' }]],
+    ], retenir: 'En bas : grave. En haut : aigu.' },
+    { id: 'petite-partition', titre: 'Ma première partition', exo: '#lecture/premiere', steps: [
+      follow('La musique se lit comme un livre.', 'De gauche à droite. Suis la note qui s’allume.', () => sheet('0q 1q 2q 0q | 2q 3q 4h', { colored: true }), 88),
+      explore('Regarde bien la page.', '', () => sheet('0q 1q 2q 0q | 2q 3q 4h', { colored: true }), [
+        ['cle', 'La clé', 'La clé ouvre la maison, tout au début.'], ['chiffrage', 'Le 4', 'Le 4 du haut dit qu’on compte jusqu’à quatre.'], ['barre', 'La barre', 'La barre sépare deux mesures. On recommence à compter un.'], ['notes', 'Les notes', 'Une note vide dure plus longtemps qu’une note pleine.'], ['fin', 'La fin', 'La double barre veut dire : c’est fini !']]),
+      quiz('Quelle partition entends-tu ?', [{ id: 'm', aria: 'Les notes montent', draw: () => sheet('0q 1q 2q 4q', { colored: true, small: true }) }, { id: 'd', aria: 'Les notes descendent', draw: () => sheet('4q 2q 1q 0q', { colored: true, small: true }) }], (q) => { const ans = 'dmd'[q]; return { ans, sound: () => melody(ans === 'm' ? [60, 62, 64, 67] : [67, 64, 62, 60], 0.6) }; }, { m: 'Les notes montaient.', d: 'Les notes descendaient.' }),
+    ], retenir: 'On lit de gauche à droite, mesure après mesure.' }]],
   ['Chant', [
     { id: 'respire-chante', titre: 'Je respire, je chante', exo: '#chant/sirene', steps: [
       breathe('On gonfle le ventre comme un ballon.', 'Pose une main sur ton ventre. Il gonfle quand tu inspires, sans lever les épaules.'),
@@ -312,14 +363,23 @@ const ADULT = [
       listen('Trois figures à connaître', 'Touchez chaque mesure pour l’entendre.', [
         { label: 'Noires : 1 temps', score: 'q q q q', sound: () => bars(['q q q q']) }, { label: 'Croches : un demi-temps', score: 'ee ee ee ee', sound: () => bars(['ee ee ee ee']) }, { label: 'Soupirs : 1 temps de silence', score: 'q r q r', sound: () => bars(['q r q r']) }]),
       facts('Chaque figure a son silence', 'Le silence dure exactement comme la note qu’il remplace.', [['Blanche, 2 temps', 'demi-pause'], ['Noire, 1 temps', 'soupir'], ['Croche, un demi-temps', 'demi-soupir']]),
-      tapAlong('Comptez le silence', 'Dites « un, deux, trois-et, quatre » et taisez-vous sur le deuxième temps.', 'q r ee q', 80),
+      tapAlong('Comptez le silence', 'Dites « un, deux, trois-et, quatre » et taisez-vous sur le deuxième temps.', 'q r ee q', 80),
       quiz('Quelle mesure entendez-vous ?', [{ id: 'a', score: 'q r ee q', aria: 'Noire, soupir, deux croches, noire' }, { id: 'b', score: 'ee q r q', aria: 'Deux croches, noire, soupir, noire' }], (q) => { const ans = 'bab'[q]; return { ans, sound: () => bars([ans === 'a' ? 'q r ee q' : 'ee q r q']) }; }, { a: 'Le silence est sur le deuxième temps.', b: 'Le silence est sur le troisième temps.' }),
     ], retenir: 'Un silence se compte aussi précisément qu’une note.' },
+    { id: 'silences', titre: 'Lire les silences', exo: '#rythme/silences', steps: [
+      listen('Quatre signes, quatre durées', 'Touchez chaque signe. Le clic continue pendant le silence.', [
+        { label: 'Pause : 4 temps', art: restSign('w'), sound: () => bars(['q q q q', 'P', 'q'], { bpm: 108 }) }, { label: 'Demi-pause : 2 temps', art: restSign('h'), sound: () => bars(['q q R', 'q'], { bpm: 100 }) },
+        { label: 'Soupir : 1 temps', art: restSign('q'), sound: () => bars(['q r q q']) }, { label: 'Demi-soupir : un demi-temps', art: restSign('e'), sound: () => bars(['re q re q']) }],
+      'Chaque signe vaut la moitié du précédent.'),
+      facts('Ne plus confondre pause et demi-pause', 'Les deux sont de petits rectangles. Seule leur place change.', [['Pause', 'suspendue sous la 4e ligne'], ['Demi-pause', 'posée sur la 3e ligne'], ['Pause, cas particulier', 'une mesure entière, même à 3 temps']]),
+      tapAlong('Comptez pendant la demi-pause', 'Frappez sur « un » et « quatre ». Dites « deux, trois » sans frapper.', 'q R q', 84),
+      quiz('Combien dure ce silence ?', [C('4', '4 temps'), C('2', '2 temps'), C('1', '1 temps'), C('d', 'Un demi-temps')], (q) => { const ans = ['2', 'd', '4'][q]; return { ans, view: rest({ 4: 'w', 2: 'h', d: 'e' }[ans]) }; }, { 4: 'Pause : elle pend sous la ligne.', 2: 'Demi-pause : elle est posée sur la ligne.', 1: '', d: 'Demi-soupir : un seul crochet.' }),
+    ], retenir: 'Pause, demi-pause, soupir, demi-soupir : 4, 2, 1, un demi.' },
     { id: 'syncope', titre: 'La syncope', exo: '#rythme/syncopes', steps: [
       listen('Sur le temps, ou entre les temps', '', [{ label: 'Sur le temps', score: 'q q q q', sound: () => bars(['q q q q', 'q q q q']) }, { label: 'Syncope', score: 'eqe eqe', sound: () => bars(['eqe eqe', 'eqe eqe']) }],
         'La syncope commence sur une partie faible et se prolonge sur la partie forte. L’appui semble déplacé.'),
       facts('Syncope ou contretemps ?', 'Les deux jouent avec l’attente de l’auditeur.', [['Contretemps', 'on joue entre les temps, avec un silence sur le temps'], ['Syncope', 'la note tenue passe par-dessus le temps']], { label: 'Écouter un contretemps', sound: () => bars(['re re re re', 're re re q']) }),
-      tapAlong('Croche, noire, croche', 'Comptez « un et deux et » : frappez sur « un », « et », puis le second « et ».', 'eqe q q', 72),
+      tapAlong('Croche, noire, croche', 'Comptez « un et deux et » : frappez sur « un », « et », puis le second « et ».', 'eqe q q', 72),
       quiz('Syncope, ou tout sur le temps ?', [C('s', 'Syncope', 'n4'), C('t', 'Sur le temps', 'n9')], (q) => { const ans = 'sts'[q]; return { ans, sound: () => bars(ans === 's' ? ['eqe q q', 'eqe q q'] : ['q ee q q', 'q q ee q']) }; }, { s: 'La noire part entre deux temps.', t: 'Chaque temps est frappé.' }),
     ], retenir: 'Gardez la pulsation dans le corps : la syncope s’appuie contre elle.' }]],
   ['Notes', [
@@ -335,7 +395,14 @@ const ADULT = [
         { title: 'Jouez si♭', text: 'Partez de si, descendez d’un demi-ton.', marks: [71], target: 70, ok: 'Oui, la touche noire à gauche du si.' },
         { title: 'Jouez sol♭', text: 'Partez de sol, descendez d’un demi-ton.', marks: [67], target: 66, ok: 'C’est la même touche que fa♯ : deux noms, un seul son au piano.' }]),
       quiz('Combien de demi-tons ?', [C('1', '1'), C('2', '2')], (q) => ({ ans: ['1', '2', '1'][q], view: h('p', { class: 'big' }, ['de mi à fa', 'de fa à sol', 'de si à do'][q]), sound: () => melody([[64, 65], [65, 67], [71, 72]][q], 0.7) }), (a, q) => ['Aucune touche noire entre mi et fa.', 'fa♯ se trouve entre les deux.', 'Aucune touche noire entre si et do.'][q]),
-    ], retenir: 'mi-fa et si-do sont les deux demi-tons naturels.' }]],
+    ], retenir: 'mi-fa et si-do sont les deux demi-tons naturels.' },
+    { id: 'partition', titre: 'Lire une partition', exo: '#lecture/partition', steps: [
+      explore('Avant de jouer, parcourez la page', 'Ces repères se lisent toujours dans le même ordre.', () => sheet('2q 2q 3q 4q | 4q 3q 2h', { nuance: 'mf', repeat: true }), [
+        ['cle', 'Clé', 'Clé de sol : la deuxième ligne est un sol.'], ['chiffrage', 'Chiffrage', '4/4 : quatre noires par mesure.'], ['nuance', 'Nuance', 'mf, mezzo forte : moyennement fort. p est doux, f est fort.'], ['barre', 'Barre de mesure', 'Elle sépare deux mesures. Le temps qui la suit est le plus appuyé.'], ['notes', 'Notes', 'Lisez d’abord le rythme, puis les hauteurs. Une tête vide avec une queue est une blanche : 2 temps.'], ['fin', 'Reprise', 'Deux points avant la double barre : on rejoue depuis le début.']]),
+      follow('Suivez des yeux', 'La note jouée s’allume. Essayez de regarder une note en avance.', () => sheet('2q 2q 3q 4q | 4q 3q 2h', { nuance: 'mf' }), 92),
+      follow('Avec des croches et un silence', 'Deux croches reliées par une barre tiennent dans un temps.', () => sheet('0q 2e 4e 7q rq | 5q 4e 3e 0h', {}), 80),
+      quiz('Quelle partition entendez-vous ?', [{ id: 'a', aria: 'Première partition', draw: () => sheet('0q 2q 4h', { small: true }) }, { id: 'b', aria: 'Deuxième partition', draw: () => sheet('0q 2e 4e 4h', { small: true }) }], (q) => { const ans = 'bab'[q]; return { ans, sound: () => sheet(ans === 'a' ? '0q 2q 4h' : '0q 2e 4e 4h', { small: true }).sounds(88) }; }, { a: 'Deux noires, puis une blanche.', b: 'Le deuxième temps contient deux croches.' }),
+    ], retenir: 'Clé, chiffrage, nuance, rythme, puis hauteurs.' }]],
   ['Chant', [
     { id: 'attaquer-juste', titre: 'Respirer et attaquer juste', exo: '#chant/tenue', steps: [
       breathe('Le souffle porte la note', 'Une main sur le ventre : il se gonfle à l’inspiration, les épaules restent basses. Puis soufflez lentement, d’un débit égal.', 3, 6),
@@ -361,7 +428,23 @@ const ADULT = [
         { title: 'La quinte au-dessus de do', text: '7 demi-tons.', marks: [60], target: 67, ok: 'Oui, sol.' }, { title: 'La tierce majeure au-dessus de fa', text: '4 demi-tons.', marks: [65], target: 69, ok: 'Oui, la.' }, { title: 'La quinte au-dessus de ré', text: '7 demi-tons.', marks: [62], target: 69, ok: 'Oui, encore la.' }],
       (m, a) => `${demi(Math.abs(m - a.marks[0]))}. Cherchez encore.`),
       quiz('Quel intervalle entendez-vous ?', [C('t', 'Tierce majeure'), C('q', 'Quinte juste'), C('o', 'Octave')], (q) => { const ans = 'qot'[q]; const r = [60, 57, 62][q]; return { ans, sound: () => melody([r, r + { t: 4, q: 7, o: 12 }[ans]], 0.8) }; }, { t: '4 demi-tons.', q: '7 demi-tons.', o: '12 demi-tons, la même note plus haut.' }),
-    ], retenir: 'Le nom vient des notes comptées, la qualité vient des demi-tons.' }]],
+    ], retenir: 'Le nom vient des notes comptées, la qualité vient des demi-tons.' },
+    { id: 'intervalles-noms', titre: 'Nommer tous les intervalles', exo: '#oreille/int2', steps: [
+      facts('Deux familles', 'Le nombre vient des notes comptées. Le qualificatif dépend de la famille.', [['Quarte, quinte, octave', 'justes : 5, 7 et 12 demi-tons'], ['Seconde', 'mineure 1, majeure 2'], ['Tierce', 'mineure 3, majeure 4'], ['Sixte', 'mineure 8, majeure 9'], ['Septième', 'mineure 10, majeure 11']], { label: 'De la seconde mineure à l’octave', sound: () => [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12].flatMap((n, i) => [N(60, i * 1.1, 0.5), N(60 + n, i * 1.1 + 0.45, 0.6)]) }),
+      listen('Retenez-les par une mélodie', 'Le début d’un air connu donne l’intervalle.', [
+        { label: 'Seconde majeure : Frère Jacques', c: 'n5', sound: () => melody([60, 62, 64, 60], 0.5) }, { label: 'Quarte juste : La Marseillaise', c: 'n9', sound: () => [N(67, 0, 0.3), N(67, 0.4, 0.15), N(67, 0.6, 0.35), N(72, 1, 0.5), N(72, 1.5, 0.5), N(74, 2, 0.5), N(74, 2.5, 0.5), N(79, 3, 0.9)] },
+        { label: 'Quinte juste : Ah ! vous dirai-je, maman', c: 'n7', sound: () => melody([60, 60, 67, 67, 69, 69, 67], 0.45) }, { label: 'Sixte majeure : My Bonnie', c: 'n2', sound: () => [N(60, 0, 0.45), N(69, 0.5, 0.7), N(67, 1.25, 0.25), N(65, 1.5, 0.5), N(67, 2, 0.5), N(65, 2.5, 0.5), N(62, 3, 0.5), N(60, 3.5, 0.8)] }],
+      'Dans La Marseillaise, la quarte est le saut vers « enfants ».'),
+      findKeys(60, 74, [
+        { title: 'La quarte juste au-dessus de ré', text: '5 demi-tons.', marks: [62], target: 67, ok: 'Oui, sol.' }, { title: 'La sixte majeure au-dessus de do', text: '9 demi-tons.', marks: [60], target: 69, ok: 'Oui, la.' }, { title: 'La septième mineure au-dessus de do', text: '10 demi-tons.', marks: [60], target: 70, ok: 'Oui, si♭ : do à si compte sept noms.' }],
+      (m, a) => `${demi(Math.abs(m - a.marks[0]))}. Cherchez encore.`),
+      quiz('Quel intervalle entendez-vous ?', [C('2', 'Seconde majeure'), C('4', 'Quarte juste'), C('5', 'Quinte juste'), C('6', 'Sixte majeure')], (q) => { const ans = ['4', '2', '6'][q]; const r = [60, 65, 58][q]; return { ans, sound: () => melody([r, r + { 2: 2, 4: 5, 5: 7, 6: 9 }[ans]], 0.8) }; }, { 2: '2 demi-tons, comme Frère Jacques.', 4: '5 demi-tons, comme La Marseillaise.', 5: '7 demi-tons.', 6: '9 demi-tons, comme My Bonnie.' }),
+    ], retenir: 'Quarte, quinte et octave sont justes. Les autres sont majeures ou mineures.' },
+    { id: 'intervalle-portee', titre: 'Voir un intervalle sur la portée', exo: '#lecture/intervalles', steps: [
+      readStaff('Comptez les places', 'On compte les lignes et les interlignes, note de départ comprise.', [{ d: 2, dit: 'mi : première ligne, on part d’ici. C’est 1.' }, { d: 3, dit: 'fa : l’interligne juste au-dessus. Une seconde.' }, { d: 4, dit: 'sol : la ligne suivante. Une tierce.' }, { d: 6, dit: 'si : deux lignes plus haut. Une quinte.' }]),
+      facts('Le coup d’œil qui évite de compter', 'Regardez si les deux notes sont de même nature.', [['Ligne et ligne, ou interligne et interligne', 'tierce, quinte, septième'], ['Ligne et interligne', 'seconde, quarte, sixte, octave']]),
+      quiz('Quel intervalle voyez-vous ?', [C('2', 'Seconde'), C('3', 'Tierce'), C('4', 'Quarte'), C('5', 'Quinte')], (q) => { const ans = ['3', '5', '4'][q]; const lo = [4, 2, 3][q]; return { ans, view: staff([{ d: lo }, { d: lo + Number(ans) - 1 }], { width: 220 }), sound: () => melody([midiOf({ d: lo }), midiOf({ d: lo + Number(ans) - 1 })], 0.7) }; }, { 2: '', 3: 'Deux lignes voisines.', 4: 'Un interligne, puis une ligne : intervalle pair.', 5: 'Deux lignes, avec une ligne entre elles.' }),
+    ], retenir: 'Même nature : 3, 5, 7. Nature différente : 2, 4, 6, 8.' }]],
   ['Accords', [
     { id: 'majeur-mineur', titre: 'Majeur ou mineur', exo: '#oreille/acc1', steps: [
       listen('Écoutez ces deux accords', 'Une seule note les sépare.', [{ label: 'Do majeur', c: 'n4', sound: () => chordAt(on(60, MAJ)) }, { label: 'Do mineur', c: 'n9', sound: () => chordAt(on(60, MIN)) }],

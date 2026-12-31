@@ -77,7 +77,7 @@ function level() {
 function missionList() {
   const { next } = lessonProgress();
   return h('section', { class: 'missions' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'),
-    missions().map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons') },
+    missions(!!next).map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons') },
       h('i', {}, m.done && icon('check')), h('span', {}, m.text), h('em', {}, m.done ? 'Fait' : m.gain))));
 }
 

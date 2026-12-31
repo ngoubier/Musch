@@ -31,6 +31,8 @@ const shots = path.join(__dirname, 'captures');
             const ch = q('.choices .choice:not(:disabled)'); if (ch) { ch.click(); return 1; }
             if (q('.breath:not(:disabled)')) { q('.breath').click(); return 0; }
             if (q('.stair')) { all('.stair').forEach(down); return 1; }
+            const ex = q('.explore .btn:not(.seen)'); if (ex) { ex.click(); return 1; }
+            if (q('.step > .play')) { if (!q('.step > .play.lance')) { q('.step > .play').classList.add('lance'); q('.step > .play').click(); } return 0; }
             if (q('.names')) { all('.names .choice').forEach((x) => x.click()); return 1; }
             if (q('.tap')) { down(q('.tap')); return 0; }
             const on = q('.step .row .btn:not(.on)'); if (on) { on.click(); return 1; }
@@ -51,9 +53,9 @@ const shots = path.join(__dirname, 'captures');
       }
     }));
     // lecture : tous les niveaux
-    await Promise.all((m === 'kid' ? ['couleurs', 'portee'] : ['cle', 'cle2', 'alterations']).map(async (l) => {
+    await Promise.all((m === 'kid' ? ['couleurs', 'portee', 'premiere'] : ['cle', 'cle2', 'alterations', 'intervalles', 'partition']).map(async (l) => {
       const p = await open(`#lecture/${l}`); await p.waitForSelector('.staff'); await p.screenshot({ path: `${shots}/lecture-${l}.png` });
-      for (let i = 0; i < 40 && !(await p.$('.end')); i++) { await p.evaluate(() => { const q = document.querySelector('.feedback .btn') || document.querySelector('.names .choice:not(:disabled)'); if (q) q.click(); else document.querySelector('.key')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }); await p.waitForTimeout(350); }
+      for (let i = 0; i < 70 && !(await p.$('.end')); i++) { await p.evaluate(() => { const q = document.querySelector('.feedback .btn') || document.querySelector('.choice:not(:disabled)'); if (q) q.click(); else document.querySelector('.key')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); }); await p.waitForTimeout(350); if (i === 0) await p.screenshot({ path: `${shots}/lecture-${l}-reponse.png` }); }
       ok(await p.$('.end'), `lecture ${l} terminée`);
     }));
   }

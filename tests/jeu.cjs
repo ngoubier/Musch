@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
     const total = kid ? 10 : 11, item = kid ? '.mus' : '.laneb';
     const clean = async (w) => ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && !/\b(undefined|null|NaN|false)\b|=>/.test(document.body.innerText)), `${n} écran propre ${w}`);
     const shot = (w) => p.screenshot({ path: path.join(__dirname, 'captures', `jeu-${mode}-${tag}-${w}.png`), fullPage: true });
-    ok(ids.length === total, `${n} autant de leçons que de places`);
+    ok(ids.length >= total, `${n} assez de leçons pour toutes les places`);
     ok(await p.$$eval(`${item}:not(.wait)`, (e) => e.length) === lessons, `${n} ${lessons} places prises`);
     await clean('accueil');
     if (lessons) {

@@ -114,6 +114,8 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
   const first = child ? 'Écoute un tour, puis tape avec le tambour.' : 'Écoutez un tour, puis frappez avec le modèle.';
   let lane = makeLane(motifs[0]);
   let motif = 0, won = 0, tol = 0, drum = true, light = true;
+  const zero = () => ({ tries: 0, grades: [], devs: [], extras: 0 });
+  let score = zero(); // bilan de tout le niveau, gardé pendant les pauses
   let play = null, act = null, wake = 0, raf = 0, token = 0;
 
   const info = h('p', { class: 'lead', role: 'status' });
@@ -167,12 +169,12 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
   async function start() {
     halt(); hush();
     const my = token;
-    show(0);
+    show(motif);
     pad.className = 'tap'; pad.textContent = '…';
     await audioReady();
     if (my !== token || !el.isConnected) return;
-    // bars[k] : frappes de la mesure k. since : première mesure du motif en cours. swap : mesure où arrive le suivant.
-    play = { t0: now() + 0.3, bars: {}, since: 1, swap: 0, half: 0, bar: 0, judged: 0, tries: 0, grades: [], devs: [], extras: 0, early: -1, lost: new Set() };
+    // bars[k] : frappes de la mesure k.
+    play = { t0: now() + 0.3, bars: {}, half: 0, bar: 0, judged: 1, early: -1, lost: new Set() };
     stopper.style.visibility = '';
     info.textContent = first;
     frame();
@@ -182,12 +184,11 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     while (play.t0 + (play.half / 2) * beat < now() + 0.2) {
       const b = play.half / 2, p = b % 4, k = Math.floor(b / 4), t = play.t0 + b * beat;
       if (Number.isInteger(b)) playDrum(p ? 'tick' : 'tock', t, k ? 0.5 : 1);
-      const onsets = play.swap && k >= play.swap ? parseBar(motifs[motif + 1]).onsets : lane.onsets;
-      if (k && drum) for (const o of onsets) if (o >= p && o < p + 0.5) playDrum('snare', t + (o - p) * beat, 0.6);
+      if (k && drum) for (const o of lane.onsets) if (o >= p && o < p + 0.5) playDrum('snare', t + (o - p) * beat, 0.6);
       play.half++;
     }
   }
-  const joined = (k) => k > play.since && !!play.bars[k - 1]; // la personne jouait déjà à la mesure d'avant
+  const joined = (k) => !!play.bars[k - 1]; // la personne jouait déjà à la mesure d'avant
   function frame() {
     if (!el.isConnected) { stop(); return; }
     sound();
@@ -198,10 +199,10 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     } else {
       if (k !== play.bar) {
         play.bar = k;
-        if (play.swap && k >= play.swap) { show(motif + 1); play.since = k; play.swap = 0; say('Nouveau motif ! Écoute, puis tape.', 'Nouveau motif. Écoutez, puis frappez.'); } else lane.wipe(play.early);
+        lane.wipe(play.early);
         play.early = -1;
       }
-      if (k > play.since && !play.swap && p > 0.2 && play.judged < k) { play.judged = k; judge(k - 1); if (!play) return; }
+      if (p > 0.2 && play.judged < k) { play.judged = k; judge(k - 1); if (!play) return; }
       const t = play.bars[k];
       // Une note passée sans frappe est loupée, seulement si la personne a commencé à jouer.
       if (t || joined(k)) lane.onsets.forEach((o, i) => { if (p > o + tol && t?.hit[i] === undefined && !play.lost.has(`${k}-${i}`) && (joined(k) || o >= t.from)) { play.lost.add(`${k}-${i}`); mark(i, 3); } });
@@ -218,18 +219,23 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     const t = play.bars[k];
     if (!t) return;
     if (!joined(k) && t.from > lane.onsets[0]) { say('C’est parti, continue !', 'C’est parti, continuez.'); return; }
-    lane.onsets.forEach((o, i) => { const d = t.hit[i]; play.grades.push(d === undefined ? 3 : grade(d, child)); if (d !== undefined) play.devs.push(d); });
-    play.extras += t.extra;
+    lane.onsets.forEach((o, i) => { const d = t.hit[i]; score.grades.push(d === undefined ? 3 : grade(d, child)); if (d !== undefined) score.devs.push(d); });
+    score.extras += t.extra;
     const missed = lane.onsets.some((o, i) => t.hit[i] === undefined);
     if (!missed && !t.extra) { won++; say('Oui, encore une fois !', 'Mesure réussie, encore une.'); }
     else if (t.extra) say('Une frappe en trop. Ça tourne, continue !', 'Une frappe en trop. La boucle continue.');
     else say('Presque ! Ça tourne, continue !', 'Il manque une frappe. La boucle continue.');
     paint();
-    tried(++play.tries);
+    tried(++score.tries);
     if (won < NEED) return;
-    if (motif < motifs.length - 1) { play.swap = k + 2; say('Bravo ! Un nouveau motif arrive.', 'Motif acquis. Le suivant arrive au prochain tour.'); return; }
-    const r = finish(summary(play));
-    idle(r.msg, r.label, r.act);
+    // La musique s'arrête entre deux motifs : on découvre le suivant, et on relance quand on est prêt.
+    if (motif < motifs.length - 1) { show(motif + 1); idle(child ? 'Bravo ! Regarde le nouveau rythme, puis lance-le.' : 'Motif acquis. Prenez le temps de lire le suivant.', 'Motif suivant'); }
+    else {
+      const r = finish(summary(score));
+      show(0); won = NEED; score = zero();
+      idle(r.msg, r.label, r.act);
+      motif = motifs.length - 1; paint(); motif = 0;
+    }
     // Les dernières frappes ne doivent pas lancer la suite par erreur.
     wake = performance.now() + 1300;
     pad.classList.add('pause');
@@ -245,8 +251,8 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     const b = (heardAt(e.timeStamp || performance.now()) - state.offset - play.t0) / beat;
     let k = Math.floor(b / 4), p = b - k * 4;
     // Une frappe juste avant la barre compte pour la mesure qui commence.
-    if (p > 4 - tol && lane.onsets[0] === 0) { if (play.swap === k + 1) return; k++; p -= 4; }
-    if (k < play.since) return;
+    if (p > 4 - tol && lane.onsets[0] === 0) { k++; p -= 4; }
+    if (k < 1) return;
     const t = (play.bars[k] ||= { hit: [], extra: 0, from: p - tol });
     const i = nearest(lane.onsets, t.hit, p, tol);
     if (i < 0) { t.extra++; return; }

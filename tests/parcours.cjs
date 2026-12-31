@@ -40,7 +40,9 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   await p.goto(U+'#rythme/'+(K?'pas':'noires'));await p.waitForSelector('.tap.ready');await p.screenshot({path:S('rythme-pret-'+m),fullPage:true});
   await p.click('.tap');await p.waitForSelector('.tap.count');ok(/^[43]$/.test(await pad()),m+' compte à rebours '+await pad());
   await p.waitForSelector('.pips .ok',{timeout:20000});await p.screenshot({path:S('rythme-jeu-'+m),fullPage:true});
-  await p.waitForSelector('.loop .row >> text=Motif 4 sur 4',{timeout:45000});await p.waitForSelector('.tap.ready',{timeout:20000});ok(await p.$('.loop .stars[aria-label^="3"]'),m+' niveau bien joué = 3 étoiles');console.log('  ',await p.innerText('.loop .lead'));await p.screenshot({path:S('rythme-fin-'+m),fullPage:true});
+  // Entre deux motifs, la musique s'arrête jusqu'à ce qu'on relance.
+  for(let i=2;i<5;i++){await p.waitForSelector('.tap.ready >> text=Motif suivant',{timeout:20000});ok((await p.innerText('.loop .row')).includes(`Motif ${i} sur 4`),m+` pause avant le motif ${i}`);if(i===2){await p.screenshot({path:S('rythme-pause-'+m),fullPage:true});await p.waitForTimeout(1800);ok(await p.$('.tap.ready')&&!(await p.$('.loop .lit')),m+' rien ne repart tout seul')}else await p.waitForTimeout(1350);await p.click('.tap');await p.waitForSelector('.tap.count')}
+  await p.waitForSelector('.tap.ready',{timeout:20000});ok(await p.$('.loop .stars[aria-label^="3"]'),m+' niveau bien joué = 3 étoiles');console.log('  ',await p.innerText('.loop .lead'));await p.screenshot({path:S('rythme-fin-'+m),fullPage:true});
   ok(await p.evaluate(()=>{const f=JSON.parse(localStorage['ecole-de-musique:v1']).profils[0];return Object.values(f.jeu)[0].records.rythme<50}),m+' record d’écart gardé');
   await p.click('.tap',{force:true});await p.waitForTimeout(200);const h1=await p.evaluate(()=>location.hash);await p.waitForTimeout(1400);await p.click('.tap');await p.waitForTimeout(200);ok(h1!==await p.evaluate(()=>location.hash),m+' la suite attend un vrai geste, puis mène au niveau suivant');ok(await p.$('.lv .fini'),m+' niveau marqué réussi');
   await c.close();
@@ -57,7 +59,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   await p.evaluate(K=>{window.D=K?[0,85,150,null]:[0,75,130,null];let was=null;const f=()=>{const all=[...document.querySelectorAll('.loop ellipse,.loop .long,.loop .short')],l=all.find(x=>x.classList.contains('lit'))||null;if(l&&l!==was){const d=window.D[all.indexOf(l)];if(d!==null&&d!==undefined)setTimeout(()=>document.querySelector('.tap')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true})),d)}was=l;requestAnimationFrame(f)};f()},K);
   await p.waitForFunction(()=>['m0','m1','m2','m3'].every(c=>document.querySelector('.lane .'+c)),0,{timeout:20000,polling:20}).then(()=>ok(true,m+' quatre couleurs'),()=>ok(false,m+' quatre couleurs'));await p.screenshot({path:S('rythme-couleurs-'+m),fullPage:true});
   await p.waitForTimeout(1200);ok(!(await p.$('.pips .ok')),m+' une note loupée : mesure non comptée');
-  await p.click('.stop');ok((await p.innerText('.tap'))==='Commencer',m+' arrêt');
+  await p.click('.stop');ok((await p.innerText('.tap'))==='Commencer'&&(await p.innerText('.loop .row')).includes('Motif 1'),m+' arrêt');
   await p.setViewportSize({width:740,height:360});await over(p,m+' horizontal');ok(await p.evaluate(()=>{const a=document.querySelector('.tap').getBoundingClientRect(),b=document.querySelector('.loop .lane').getBoundingClientRect();return a.bottom<=innerHeight&&b.top>=0&&a.height>100}),m+' horizontal : portée et bouton visibles ensemble');await p.screenshot({path:S('rythme-h-'+m)});
   await p.keyboard.press('Space');await p.waitForSelector('.tap.count');ok(true,m+' la barre d’espace démarre');await p.click('.bar a');await p.waitForSelector('.levels');
   await c.close();}

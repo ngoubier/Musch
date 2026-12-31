@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette du module Chant</title>
+<meta name="claude:search" content="Maquette cliquable d'un module pour apprendre à chanter juste, dans une application de musique. On choisit le mode enfant ou adulte, un exercice et une voix simulée, puis on voit la voix suivre des notes colorées. Interface mobile, bleu clair pour l'enfant et bleu nuit pour l'adulte.">
+<link rel="stylesheet" href="../../css/style.css">
+<style>
+.shell { display: grid; gap: 18px; justify-content: center; padding: 14px; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; width: min(100%, 420px); margin: 0 auto; font-size: 15px; }
+.ctl .switch button { padding: 4px 12px; font-size: 15px; }
+.ctl span { flex-basis: 100%; }
+.phone { width: min(100vw - 28px, 420px); min-height: 700px; margin: 0 auto; display: flex; flex-direction: column; border-radius: 30px; overflow: hidden; background: var(--bg); box-shadow: 0 0 0 2px var(--line); }
+[hidden] { visibility: hidden; }
+.phone .game { padding-bottom: 22px; }
+canvas { display: block; width: 100%; height: 300px; border-radius: var(--r); background: var(--surface); }
+.live { min-height: 2.6em; display: flex; align-items: center; justify-content: center; font-size: 1.35em; font-weight: 750; text-align: center; }
+.sing { margin-top: auto; }
+.res { display: grid; gap: 8px; width: 100%; text-align: left; }
+.res div { display: grid; grid-template-columns: 3.2em 1fr 8.5em; gap: 10px; align-items: center; }
+.res b { height: 12px; border-radius: 9px; background: var(--k); min-width: 4px; }
+.res i { font-style: normal; color: var(--soft); font-size: .88em; }
+.voice { display: flex; height: 92px; gap: 2px; margin-top: 8px; }
+.voice i { flex: 1; border-radius: 0 0 5px 5px; background: #fbf8ef; opacity: .28; }
+.voice i.in { opacity: 1; background: var(--sol); }
+.ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; }
+.ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+@media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; } .phone { grid-row: 1 / 3; } }
+</style>
+</head>
+<body class="enfant">
+<div class="shell">
+  <div class="phone" id="phone"></div>
+  <div class="ctl">
+    <span>Mode</span><div class="switch" id="mode"></div>
+    <span>Voix simulée (la maquette n’utilise pas le micro)</span><div class="switch" id="sim"></div>
+  </div>
+  <section class="ask"><h2>À valider</h2>
+    <ol>
+      <li>La voix monte et descend sur les notes colorées. Est-ce assez clair ?</li>
+      <li>L’application dit « plus haut » ou « plus bas » pendant le chant. Est-ce utile, ou gênant ?</li>
+      <li>Les quatre exercices adulte et les trois jeux enfant : lequel garder en premier ?</li>
+    </ol></section>
+</div>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+const NOMS = ['do', 'do♯', 'ré', 'ré♯', 'mi', 'fa', 'fa♯', 'sol', 'sol♯', 'la', 'la♯', 'si'];
+const COUL = ['#e5484d', '#e5484d', '#f0862b', '#f0862b', '#f3c62f', '#7fbf3f', '#7fbf3f', '#1fa38a', '#1fa38a', '#4a7fe0', '#4a7fe0', '#b765d3'];
+const nom = (m) => NOMS[((m % 12) + 12) % 12];
+const phone = $('#phone');
+let mode = 'enfant', sim = 'juste', stop = () => {}, ac = null;
+
+const EX = {
+  enfant: [
+    { id: 'sirene', nom: 'La sirène', desc: 'Fais glisser ta voix', dire: 'Fais comme une sirène !', notes: [[60, 1.6, 72], [72, 1.6, 60], [60, 1.6, 67]] },
+    { id: 'attrape', nom: 'Attrape la note', desc: 'Tiens la note longtemps', dire: 'Chante « la » et garde la note.', notes: [[64, 2], [67, 2], [62, 2]] },
+    { id: 'perroquet', nom: 'Le perroquet', desc: 'Répète la petite chanson', dire: 'Écoute, puis chante pareil.', notes: [[60, .7], [60, .7], [60, .7], [62, .7], [64, 1.2], [62, 1.2]] },
+  ],
+  adulte: [
+    { id: 'voix', nom: 'Trouver votre voix', desc: 'Votre note la plus grave et la plus aiguë. Les exercices s’y adaptent.' },
+    { id: 'tenue', nom: 'Tenir une note', desc: 'Attaquer juste, puis garder la hauteur.', dire: 'Chantez « la » et tenez la note.', notes: [[53, 3], [57, 3], [50, 3]] },
+    { id: 'interv', nom: 'Chanter un intervalle', desc: 'La seconde note se prépare dans la tête.', dire: 'Chantez les deux notes.', notes: [[50, 1.4], [57, 1.8], [50, 1.4], [54, 1.8]] },
+    { id: 'phrase', nom: 'Suivre une phrase', desc: 'Début de « Au clair de la lune ».', dire: 'Chantez la phrase.', notes: [[50, .7], [50, .7], [50, .7], [52, .7], [54, 1.3], [52, 1.3], [50, .7], [54, .7], [52, .7], [52, .7], [50, 1.6]] },
+  ],
+};
+const DEV = { juste: () => 0.1, basse: () => -0.85, hesite: (t) => 0.75 * Math.sin(t * 2.1) + 0.35 * Math.sin(t * 5) };
+const SIMS = { juste: 'Juste', basse: 'Trop basse', hesite: 'Hésitante' };
+
+function tone(m, dur, type = 'triangle', vol = .22) {
+  if (!ac) return null;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.value = 440 * 2 ** ((m - 69) / 12);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .03); g.gain.setTargetAtTime(0, t + dur - .06, .04);
+  o.connect(g).connect(ac.destination); o.start(); o.stop(t + dur + .3);
+  return o;
+}
+function switches() {
+  const fillSwitch = (box, items, cur, set) => { box.replaceChildren(...Object.entries(items).map(([k, v]) => { const b = el(`<button type="button" aria-pressed="${k === cur}">${v}</button>`); b.onclick = () => set(k); return b; })); };
+  fillSwitch($('#mode'), { enfant: 'Enfant', adulte: 'Adulte' }, mode, (k) => { mode = k; document.body.className = k; switches(); menu(); });
+  fillSwitch($('#sim'), SIMS, sim, (k) => { sim = k; switches(); });
+}
+const head = (t, back) => {
+  const h = el(`<header class="bar"><button type="button" class="iconbtn" style="border:0;background:none" aria-label="Retour" ${back ? '' : 'hidden'}><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></span></button><h2 style="flex:1;padding-left:6px">${t}</h2></header>`);
+  if (back) $('button', h).onclick = back; return h;
+};
+const starSvg = (n) => `<span class="stars" role="img" aria-label="${n} étoiles sur 3">${[1, 2, 3].map((i) => `<span class="icon ${i <= n ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.700 5.800 6.300.8-4.600 4.400 1.200 6.300L12 17.200 6.400 20.300l1.200-6.300L3 9.600l6.300-.8z"/></svg></span>`).join('')}</span>`;
+
+function menu() {
+  stop();
+  const kid = mode === 'enfant';
+  const g = el(`<div class="game"><p class="lead">${kid ? 'On chante ! Choisis un jeu.' : 'Écoutez, chantez, puis voyez où votre voix s’écarte.'}</p><div class="levels"></div></div>`);
+  for (const x of EX[mode]) {
+    const b = el(`<button type="button" class="level"><strong>${x.nom}</strong><span>${x.desc}</span></button>`);
+    b.onclick = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); x.id === 'voix' ? range() : play(x); };
+    $('.levels', g).append(b);
+  }
+  phone.replaceChildren(head('Chant'), g);
+}
+
+function range() {
+  stop();
+  let step = 0;
+  const g = el('<div class="game"><h2></h2><p class="lead"></p><div class="voice" aria-hidden="true"></div><div class="live" role="status"></div><button type="button" class="btn main sing"></button></div>');
+  const LO = 40, HI = 72, keys = [];
+  for (let m = LO; m <= HI; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) { const i = el('<i></i>'); i.dataset.m = m; keys.push(i); }
+  $('.voice', g).append(...keys);
+  const T = [['Votre note la plus grave', 'Descendez doucement, sans forcer.', 'Chanter'], ['Votre note la plus aiguë', 'Montez doucement, sans crier.', 'Chanter'], ['Votre voix va de la à ré', 'Une octave et demie. Les exercices resteront dans cette zone.', 'Continuer']];
+  const paint = (a, b) => keys.forEach((k) => k.classList.toggle('in', +k.dataset.m >= a && +k.dataset.m <= b));
+  const show = () => { $('h2', g).textContent = T[step][0]; $('.lead', g).textContent = T[step][1]; $('.sing', g).textContent = T[step][2]; };
+  let timer = 0;
+  stop = () => clearInterval(timer);
+  $('.sing', g).onclick = () => {
+    if (step === 2) { menu(); return; }
+    let m = 55; const end = step ? 62 : 45, dir = step ? 1 : -1;
+    $('.sing', g).disabled = true;
+    timer = setInterval(() => {
+      m += dir; tone(m, .3, 'sine', .15);
+      step ? paint(45, m) : paint(m, 55);
+      $('.live', g).textContent = nom(m);
+      if (m === end) { clearInterval(timer); step++; $('.sing', g).disabled = false; $('.live', g).textContent = ''; show(); }
+    }, 300);
+  };
+  phone.replaceChildren(head('Trouver votre voix', menu), g); show(); paint(0, 0);
+}
+
+function play(x) {
+  stop();
+  const kid = mode === 'enfant', tol = kid ? .5 : .3;
+  let t = 0;
+  const N = x.notes.map(([m, d, to]) => { const n = { m, to: to ?? m, a: t, b: t + d, hit: 0, sum: 0, c: 0 }; t += d; return n; });
+  const end = t, lo = Math.min(...N.map((n) => Math.min(n.m, n.to))) - 3, hi = Math.max(...N.map((n) => Math.max(n.m, n.to))) + 3;
+  const g = el(`<div class="game"><div class="cue" role="status">Écoute</div><canvas aria-label="Hauteur de la voix par rapport aux notes"></canvas><div class="live" role="status">${x.dire}</div><button type="button" class="btn quiet small sing">Arrêter</button></div>`);
+  phone.replaceChildren(head(x.nom, menu), g);
+  $('.sing', g).onclick = menu;
+  const cv = $('canvas', g), cx = cv.getContext('2d'), W = cv.clientWidth, H = 300, r = Math.min(3, devicePixelRatio || 1);
+  cv.width = W * r; cv.height = H * r; cx.scale(r, r);
+  const css = getComputedStyle(document.body), ink = css.getPropertyValue('--ink'), line = css.getPropertyValue('--line'), okc = css.getPropertyValue('--ok');
+  const Y = (m) => H - 16 - (m - lo) / (hi - lo) * (H - 32), nowX = W * .3, PX = 82;
+  const at = (n, s) => n.m + (n.to - n.m) * Math.min(1, Math.max(0, (s - n.a) / (n.b - n.a)));
+  const trace = []; let phase = 'demo', t0 = performance.now() + 700, raf = 0, played = -1, osc = null, word = '', wordAt = 0;
+  stop = () => { cancelAnimationFrame(raf); try { osc?.stop(); } catch { /* fini */ } osc = null; stop = () => {}; };
+
+  function frame() {
+    const s = (performance.now() - t0) / 1000;
+    const i = N.findIndex((n) => s >= n.a && s < n.b), n = N[i];
+    if (phase === 'demo') {
+      if (n && i !== played) { played = i; const o = tone(n.m, n.b - n.a); if (o && n.to !== n.m) o.frequency.exponentialRampToValueAtTime(440 * 2 ** ((n.to - 69) / 12), ac.currentTime + n.b - n.a); }
+      if (s > end + .3) { phase = 'voix'; t0 = performance.now() + 1100; $('.cue', g).textContent = kid ? 'À toi !' : 'À vous'; g.classList.add('mine'); }
+    } else {
+      if (n) {
+        const want = at(n, s), from = i ? N[i - 1].to : n.m, glide = Math.min(1, (s - n.a) / .14);
+        const v = from + (want - from) * glide + DEV[sim](s) + .07 * Math.sin(s * 33), d = v - want, ok = Math.abs(d) <= tol;
+        trace.push({ s, v, ok });
+        n.c++; if (glide === 1) { n.sum += d; } if (ok) n.hit++;
+        if (!osc && ac) { osc = ac.createOscillator(); const gn = ac.createGain(); gn.gain.value = .09; osc.type = 'sine'; osc.connect(gn).connect(ac.destination); osc.start(); }
+        osc?.frequency.setTargetAtTime(440 * 2 ** ((v - 69) / 12), ac.currentTime, .01);
+        const w = ok ? (kid ? 'Oui, comme ça !' : 'Juste') : d < 0 ? 'Un peu plus haut' : 'Un peu plus bas';
+        if (w !== word && s - wordAt > .5) { word = w; wordAt = s; $('.live', g).textContent = w; }
+      }
+      if (s > end + .4) { result(x, N, kid); return; }
+    }
+    cx.clearRect(0, 0, W, H);
+    cx.strokeStyle = line; cx.globalAlpha = .5; cx.lineWidth = 1;
+    for (let m = lo; m <= hi; m++) if (![1, 3, 6, 8, 10].includes(m % 12)) { cx.beginPath(); cx.moveTo(0, Y(m)); cx.lineTo(W, Y(m)); cx.stroke(); }
+    cx.globalAlpha = 1;
+    const thick = Math.max(kid ? 24 : 14, Y(0) - Y(2 * tol));
+    cx.lineCap = 'round'; cx.font = `700 ${kid ? 15 : 13}px Bricolage, sans-serif`; cx.textBaseline = 'middle';
+    for (const k of N) {
+      const xa = nowX + (k.a - s) * PX + thick / 2, xb = nowX + (k.b - s) * PX - thick / 2 - 3;
+      if (xb < -40 || xa > W + 40) continue;
+      cx.strokeStyle = COUL[k.m % 12]; cx.lineWidth = thick; cx.globalAlpha = k === n ? 1 : .6;
+      cx.beginPath(); cx.moveTo(xa, Y(k.m)); cx.lineTo(Math.max(xa, xb), Y(k.to)); cx.stroke(); cx.globalAlpha = 1;
+      cx.fillStyle = ink; cx.fillText(nom(k.m), xa - 6, Y(k.m) - thick / 2 - 11);
+    }
+    cx.strokeStyle = ink; cx.globalAlpha = .35; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(nowX, 6); cx.lineTo(nowX, H - 6); cx.stroke(); cx.globalAlpha = 1;
+    cx.lineWidth = 4; cx.lineJoin = 'round'; cx.strokeStyle = ink; cx.beginPath();
+    trace.forEach((p, k) => { const X = nowX + (p.s - s) * PX; k ? cx.lineTo(X, Y(p.v)) : cx.moveTo(X, Y(p.v)); }); cx.stroke();
+    const p = trace.at(-1);
+    if (p && phase === 'voix' && n) kid ? bird(nowX, Y(p.v), p.ok, s) : dot(nowX, Y(p.v), p.ok);
+    raf = requestAnimationFrame(frame);
+  }
+  function dot(X, y, ok) { cx.fillStyle = ok ? okc : '#ff9f57'; cx.strokeStyle = ink; cx.lineWidth = 3; cx.beginPath(); cx.arc(X, y, 9, 0, 7); cx.fill(); cx.stroke(); }
+  function bird(X, y, ok, s) {
+    cx.save(); cx.translate(X, y); cx.lineWidth = 0;
+    cx.fillStyle = '#17324a'; cx.beginPath(); cx.moveTo(-16, 0); cx.lineTo(-32, -7); cx.lineTo(-30, 7); cx.fill();
+    cx.beginPath(); cx.ellipse(0, 0, 19, 15, 0, 0, 7); cx.fill();
+    cx.fillStyle = ok ? '#7fbf3f' : '#b9cbd6'; cx.beginPath(); cx.ellipse(-4, 1, 11, 6 + 4 * Math.sin(s * 14), -.4, 0, 7); cx.fill();
+    cx.fillStyle = '#f0862b'; cx.beginPath(); cx.moveTo(17, -6); cx.lineTo(32, -1 - (ok ? 5 : 0)); cx.lineTo(17, 0); cx.moveTo(17, 0); cx.lineTo(29, 5); cx.lineTo(15, 6); cx.fill();
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(8, -5, 4.5, 0, 7); cx.fill(); cx.fillStyle = '#17324a'; cx.beginPath(); cx.arc(9.500, -5, 2.200, 0, 7); cx.fill();
+    cx.restore();
+  }
+  raf = requestAnimationFrame(frame);
+}
+
+function result(x, N, kid) {
+  stop();
+  const pc = Math.round(100 * N.reduce((a, n) => a + n.hit, 0) / Math.max(1, N.reduce((a, n) => a + n.c, 0)));
+  const st = pc >= 80 ? 3 : pc >= 55 ? 2 : pc >= 30 ? 1 : 0;
+  const cents = N.map((n) => Math.round(100 * n.sum / Math.max(1, n.c)));
+  const seen = new Set(), rows = N.map((n, i) => ({ n, c: cents[i], p: Math.round(100 * n.hit / Math.max(1, n.c)) })).filter((q) => !seen.has(q.n.m) && seen.add(q.n.m));
+  const g = el(`<div class="game"><div class="end" style="width:100%">${starSvg(st)}<h2>${kid ? (st === 3 ? 'Quelle belle voix !' : st ? 'Bien chanté !' : 'On écoute encore, et on réessaie ?') : `Juste ${pc} % du temps`}</h2>
+    ${kid ? '' : `<div class="res">${rows.map((q) => `<div><strong>${nom(q.n.m)}</strong><b style="width:${q.p}%;--k:${COUL[q.n.m % 12]}"></b><i>${Math.abs(q.c) < 15 ? 'bien centré' : `${Math.abs(q.c)} cents trop ${q.c < 0 ? 'bas' : 'haut'}`}</i></div>`).join('')}</div>`}
+    <div class="row center"><button type="button" class="btn main">${kid ? 'Encore !' : 'Recommencer'}</button><button type="button" class="btn quiet">Autres exercices</button></div></div></div>`);
+  $('.main', g).onclick = () => play(x); $('.quiet', g).onclick = menu;
+  phone.replaceChildren(head(x.nom, menu), g);
+}
+switches(); menu();
+}
+</script>
+</body>
+</html>

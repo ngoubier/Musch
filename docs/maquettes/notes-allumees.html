@@ -29,10 +29,10 @@
 .enfant .lane .shh { opacity: .5; } .enfant .lane .shh.lit { opacity: 1; font-size: 26px; fill: var(--ink); }
 .glow { fill: #9ec1ff; opacity: .28; } .ring { fill: none; stroke: #9ec1ff; stroke-width: 2.5; } .dur { fill: #9ec1ff; } .durb { fill: var(--line); } .cnt { font-size: 15px; font-weight: 700; fill: var(--soft); text-anchor: middle; } .cnt.lit { fill: var(--ink); font-size: 19px; }
 .rst { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 5; }
-.tap { min-height: 170px; max-height: none; flex: 1; } .tap.now { box-shadow: inset 0 0 0 6px #6f9cf0; }
+.tap { min-height: 170px; max-height: none; flex: 1; } .tap.ready { background: var(--accent); color: var(--on-accent); } .tap.pause { opacity: .5; } .stop { align-self: center; } .tap.now { box-shadow: inset 0 0 0 6px #6f9cf0; }
 .tap { min-height: 150px; } .tap span.big { font-size: 6rem; font-weight: 800; line-height: 1; } .tap span.mid { font-size: 1.9rem; font-weight: 750; }
 .ball { fill: #e5484d; } .aids { display: flex; gap: 8px; } .aid { flex: 1; min-height: 44px; border: 0; border-radius: 99px; background: var(--surface); font-weight: 650; display: flex; align-items: center; justify-content: center; gap: 8px; } .aid i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--soft); } .aid[aria-pressed=true] i { background: var(--ok); box-shadow: none; } .aid[aria-pressed=false] { color: var(--soft); }
-.row2 .note { white-space: nowrap; } .row2 { gap: 8px; display: flex; align-items: center; justify-content: space-between; } .pips { display: flex; gap: 8px; } .pips i { width: 34px; height: 14px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); } .pips .ok { background: var(--ok); box-shadow: none; } .phone .lead { min-height: 3em; }
+.row2 .note { white-space: nowrap; } .row2 { gap: 8px; display: flex; align-items: center; justify-content: space-between; } .pick3 .fini:not([aria-pressed=true]) { color: var(--ok); } .pick3 .fini::after { content: ' ✓'; font-size: .8em; } .lvln { margin: 0; font-size: 1.1rem; } .pips { display: flex; gap: 8px; } .pips i { width: 34px; height: 14px; border-radius: 9px; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); } .pips .ok { background: var(--ok); box-shadow: none; } .phone .lead { min-height: 3em; }
 .ctl { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 10px; } .ctl .switch button { padding: 4px 14px; font-size: 15px; } .ctl p { margin: 0; } .ctl .switch { justify-self: start; }
 .ask { width: min(100%, 420px); margin: 0 auto; display: grid; gap: 8px; } .ask ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 @media (min-width: 900px) { .shell { grid-template-columns: 420px 360px; align-items: start; padding: 28px; column-gap: 48px; grid-template-rows: auto 1fr; } .phone { grid-row: 1 / 3; } }
@@ -41,9 +41,9 @@
   <div class="phone" id="phone"></div>
   <div class="ctl"><div class="switch" id="mode"></div></div>
   <section class="ask"><h2>À valider</h2><ol>
-    <li>Le départ : un compte à rebours s’affiche en grand, 4, 3, 2, 1, puis « Tape ! ».</li>
-    <li>La mesure tourne en boucle. On écoute autant de tours qu’on veut, et on entre quand on est prêt.</li>
-    <li>Quatre mesures réussies terminent l’exercice. Une mesure est réussie si aucune note n’est rouge.</li>
+    <li>Le départ : un seul gros bouton sert à commencer, puis à taper. Un compte à rebours s’affiche en grand, 4, 3, 2, 1, puis « Tape ! ».</li>
+    <li>Cinq niveaux pour l’enfant, sept pour l’adulte. Chacun ajoute une seule difficulté et propose quatre motifs différents.</li>
+    <li>Le motif tourne en boucle. Deux mesures réussies, et le motif suivant s’enchaîne sans arrêter la musique. Une mesure est réussie si aucune note n’est rouge.</li>
     <li>On peut couper le tambour ou la lumière pendant que ça tourne, pour essayer sans aide.</li>
     <li>Les notes s’allument au moment de taper, le temps de leur durée.</li>
     <li>Chaque frappe colore sa note : vert parfait, jaune presque, orange pas tout à fait, rouge loupé. Un signe accompagne la couleur. La note à jouer s’allume en bleu.</li></ol></section>
@@ -54,8 +54,14 @@
 const $ = (s, r = document) => r.querySelector(s), el = (t) => { const x = document.createElement('template'); x.innerHTML = t.trim(); return x.content.firstChild; };
 const NS = 'http://www.w3.org/2000/svg', S = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
 let kid = true, model = true, lights = true, ac = null, noise = null, raf = 0, nodes = [], token = 0;
-const BARS = { k: [['Je marche', 'q q h', 72], ['Je cours', 'q q ee q', 72], ['Chut !', 'q q r q', 72], ['Grand chut', 'q q R', 72]], a: [['Durées', 'q ee h', 84], ['Soupir', 'q r ee q', 84], ['Demi-soupir', 'q er q er', 80], ['Demi-pause', 'ee q R', 84]] };
-let which = 2;
+// Chaque niveau ajoute une seule difficulté ; quatre motifs différents par niveau.
+const BARS = {
+  k: [['Je marche', 72, ['q q q q', 'h q q', 'q q h', 'h h']], ['Chut !', 72, ['q q r q', 'q r q r', 'r q q q', 'h r q']], ['Je cours', 72, ['q q ee q', 'ee q ee q', 'ee ee q q', 'h ee q']],
+    ['Je cours, et chut !', 72, ['ee q r q', 'q r ee q', 'r ee q r', 'ee q R']], ['Grand mélange', 80, ['ee ee ee q', 'h ee ee', 'ee r ee r', 'r ee r ee']]],
+  a: [['Noires et blanches', 80, ['q q q q', 'h q q', 'q h q', 'h h']], ['Croches', 84, ['q ee q q', 'ee ee q q', 'q ee ee q', 'h ee ee']], ['Soupirs et demi-pauses', 84, ['q r q ee', 'ee r q q', 'r q r ee', 'ee q R']],
+    ['Demi-soupirs et contretemps', 80, ['q er q er', 'er er q q', 'q re q re', 're re re q']], ['Syncopes', 80, ['eqe q q', 'q eqe q', 'eqe eqe', 're eqe q']], ['Doubles croches', 63, ['ssss q ssss q', 'ess q ess q', 'sse q sse q', 'ess sse ee q']], ['Tout ensemble', 69, ['ssss r ess q', 'eqe ssss q', 'sse re q er', 're ess eqe']]],
+};
+let which = 0; const done = { k: new Set(), a: new Set() };
 function unlock() { if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } if (ac.state !== 'running') return ac.resume(); }
 function blip(t, f, v, d, to = f) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05); nodes.push(o); }
 function drum(t) { blip(t, 230, .5, .2, 120); const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 1500; g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.0008, t + .15); s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + .2); nodes.push(s); }
@@ -93,48 +99,53 @@ function lane(text) {
 }
 function screen() {
   halt(); model = lights = true;
-  const [, text, bpm] = BARS[kid ? 'k' : 'a'][which], beat = 60 / bpm, L = lane(text);
-  const NEED = 4, info = el('<p class="lead" role="status"></p>'), pips = el(`<div class="pips" role="img">${'<i></i>'.repeat(NEED)}</div>`);
-  const pad = el('<button type="button" class="tap"><span></span></button>'), lab = $('span', pad), go = el('<button type="button" class="btn main go"></button>');
-  const g = el('<div class="game"></div>'), menu = el('<div class="pick3" role="group" aria-label="Mesure"></div>'), aids = el('<div class="aids"></div>');
-  BARS[kid ? 'k' : 'a'].forEach(([n], i) => { const b = el(`<button type="button" aria-pressed="${i === which}">${n}</button>`); b.onclick = () => { which = i; screen(); }; menu.append(b); });
+  const key = kid ? 'k' : 'a', [title, bpm, motifs] = BARS[key][which], beat = 60 / bpm; let mot = 0, L = lane(motifs[0]);
+  const NEED = 2, info = el('<p class="lead" role="status"></p>'), pips = el(`<div class="pips" role="img">${'<i></i>'.repeat(NEED)}</div>`);
+  const pad = el('<button type="button" class="tap"><span></span></button>'), lab = $('span', pad), stopb = el('<button type="button" class="btn quiet stop">Arrêter</button>');
+  const g = el('<div class="game"></div>'), menu = el('<div class="pick3" role="group" aria-label="Niveau"></div>'), aids = el('<div class="aids"></div>');
+  BARS[key].forEach(([n], i) => { const b = el(`<button type="button" aria-pressed="${i === which}" aria-label="Niveau ${i + 1}, ${n}${done[key].has(i) ? ', terminé' : ''}" class="${done[key].has(i) ? 'fini' : ''}">${i + 1}</button>`); b.onclick = () => { which = i; screen(); }; menu.append(b); });
   [['Tambour', () => model, (v) => { model = v; }], ['Lumière', () => lights, (v) => { lights = v; }]].forEach(([n, get, set]) => { const b = el(`<button type="button" class="aid" aria-pressed="true"><i></i>${n}</button>`); b.onclick = () => { set(!get()); b.setAttribute('aria-pressed', get()); }; aids.append(b); });
   const NAMES = ['Parfait', 'Presque', 'Pas tout à fait', 'Loupé'], legend = el(`<div class="legend">${NAMES.map((n, i) => `<span><i style="background:var(--m${i})"></i>${n}</span>`).join('')}</div>`);
   const mark = (i, m) => { L.mark(i, m); [...legend.children].forEach((x, k) => x.classList.toggle('last', k === m)); };
-  const TOL = Math.min(.2 / beat, kid ? .3 : .24), STEPS = kid ? [.07, .12] : [.05, .1]; // écarts en secondes
-  let play = null, won = 0;
-  const paint = () => { [...pips.children].forEach((x, i) => { x.className = i < won ? 'ok' : ''; }); pips.setAttribute('aria-label', `${won} mesures réussies sur ${NEED}`); };
-  const rest = (msg, again) => { halt(); play = null; L.clear(); pad.className = 'tap'; lab.className = ''; lab.textContent = kid ? 'Le tambour' : 'Zone de frappe'; go.textContent = again || (kid ? 'Lancer la musique' : 'Lancer la boucle'); info.textContent = msg; };
-  const first = kid ? 'Écoute un tour ou deux, puis tape avec le tambour.' : 'Écoutez un tour ou deux, puis frappez avec le modèle.';
+  const tolOf = () => Math.min(.2 / beat, kid ? .3 : .24, .48 * Math.min(1, ...L.onsets.slice(1).map((o, i) => o - L.onsets[i]))); let TOL = tolOf(); const STEPS = kid ? [.07, .12] : [.05, .1]; // écarts en secondes
+  let play = null, won = 0, wake = 0; // wake : après un niveau réussi, on ignore les dernières frappes
+  const count = el('<strong></strong>'), put = (m) => { mot = m; const n = lane(motifs[m]); L.replaceWith(n); L = n; TOL = tolOf(); L.clear(); won = 0; paint(); };
+  const paint = () => { count.textContent = `Motif ${mot + 1} sur ${motifs.length}`; [...pips.children].forEach((x, i) => { x.className = i < won ? 'ok' : ''; }); pips.setAttribute('aria-label', `${won} mesures réussies sur ${NEED}`); };
+  const rest = (msg, again) => { halt(); play = null; L.clear(); pad.className = 'tap'; lab.className = ''; pad.dataset.next = ''; lab.className = 'mid'; pad.classList.add('ready'); lab.textContent = again || 'Commencer'; stopb.style.visibility = 'hidden'; info.textContent = msg; };
+  const first = kid ? 'Quand ça commence, écoute un tour, puis tape avec le tambour.' : 'Au départ, écoutez un tour, puis frappez avec le modèle.';
   // Une mesure est réussie quand chaque note est frappée, sans frappe en trop.
-  const judge = (k) => { const t = play.taps[k]; if (!t) return; if (t.from > L.onsets[0] + .3 && !play.taps[k - 1]) { info.textContent = kid ? 'C’est parti, continue !' : 'C’est parti, continuez.'; return; } const good = t.hit.filter(Boolean).length === L.onsets.length && !t.extra; if (good) won++; paint(); info.textContent = won >= NEED ? '' : good ? (kid ? 'Oui, continue !' : 'Mesure réussie.') : t.extra ? (kid ? 'Une frappe en trop. Ça tourne, continue !' : 'Une frappe en trop. La boucle continue.') : (kid ? 'Presque ! Ça tourne, continue !' : 'Il manque une frappe. La boucle continue.'); if (won >= NEED) { const m = kid ? 'Bravo, tu tiens le rythme !' : 'Rythme acquis : quatre mesures réussies.'; rest(m, kid ? 'Encore !' : 'Recommencer'); } };
+  const judge = (k) => { const t = play.taps[k]; if (!t) return; if (t.from > L.onsets[0] + .3 && !(k > play.since && play.taps[k - 1])) { info.textContent = kid ? 'C’est parti, continue !' : 'C’est parti, continuez.'; return; } const good = t.hit.filter(Boolean).length === L.onsets.length && !t.extra; if (good) won++; paint(); info.textContent = good ? (kid ? 'Oui, encore une fois !' : 'Mesure réussie, encore une.') : t.extra ? (kid ? 'Une frappe en trop. Ça tourne, continue !' : 'Une frappe en trop. La boucle continue.') : (kid ? 'Presque ! Ça tourne, continue !' : 'Il manque une frappe. La boucle continue.'); if (won < NEED) return;
+    if (mot < motifs.length - 1) { play.swap = k + 2; info.textContent = kid ? 'Bravo ! Un nouveau motif arrive.' : 'Motif acquis. Le suivant arrive au prochain tour.'; return; }
+    done[key].add(which); menu.children[which].classList.add('fini'); const last = which === BARS[key].length - 1; rest(kid ? 'Bravo, niveau réussi !' : 'Niveau réussi.', last ? (kid ? 'Encore !' : 'Recommencer') : 'Niveau suivant'); pad.dataset.next = last ? '' : '1'; wake = performance.now() + 1300; pad.classList.add('pause'); setTimeout(() => pad.classList.remove('pause'), 1300);
+  };
   async function start() {
-    halt(); const my = token; L.clear(); won = 0; paint(); await unlock(); if (my !== token) return;
-    const t0 = ac.currentTime + .25; play = { t0, taps: {} }; go.textContent = 'Arrêter'; info.textContent = first; let plan = 0, last = 0;
+    halt(); const my = token; put(0); await unlock(); if (my !== token) return;
+    const t0 = ac.currentTime + .25; play = { t0, taps: {}, since: 1, swap: 0 }; pad.classList.remove('ready'); stopb.style.visibility = ''; info.textContent = first; let plan = 0, last = 0;
     const frame = () => {
       // Une croche programmée à la fois : couper le tambour agit tout de suite.
-      while (t0 + plan / 2 * beat < ac.currentTime + .12) { const b = plan / 2, p = b % 4, k = Math.floor(b / 4), at = t0 + b * beat; if (Number.isInteger(b)) blip(at, p ? 1500 : 2200, k ? .09 : .2, .05); if (k && model) L.onsets.filter((o) => o >= p && o < p + .5).forEach((o) => drum(at + (o - p) * beat)); plan++; if (nodes.length > 80) nodes = nodes.slice(-40); }
+      while (t0 + plan / 2 * beat < ac.currentTime + .12) { const b = plan / 2, p = b % 4, k = Math.floor(b / 4), at = t0 + b * beat; if (Number.isInteger(b)) blip(at, p ? 1500 : 2200, k ? .09 : .2, .05); if (k && model) (play.swap && k >= play.swap ? parseBar(motifs[mot + 1]) : L).onsets.filter((o) => o >= p && o < p + .5).forEach((o) => drum(at + (o - p) * beat)); plan++; if (nodes.length > 80) nodes = nodes.slice(-40); }
       const b = (heard() - t0) / beat, k = Math.floor(b / 4), p = b - k * 4;
       if (k < 1) { L.at(p - 4, true); if (b >= 0) { lab.className = 'big'; lab.textContent = 4 - Math.floor(p); } }
       else {
-        if (k !== last) { last = k; L.wipe(); } if (k > 1 && p > .2 && !play['j' + k]) { play['j' + k] = 1; judge(k - 1); if (!play) return; }
+        if (k !== last) { last = k; if (play.swap && k >= play.swap) { put(mot + 1); play.since = k; play.swap = 0; info.textContent = kid ? 'Nouveau motif ! Écoute, puis tape.' : 'Nouveau motif. Écoutez, puis frappez.'; } else L.wipe(); }
+        if (k - 1 >= play.since && !play.swap && p > .2 && !play['j' + k]) { play['j' + k] = 1; judge(k - 1); if (!play) return; }
         // Une note passée sans frappe est loupée, seulement si la personne a commencé à jouer.
-        const t = play.taps[k], before = play.taps[k - 1]; if (t || before) L.onsets.forEach((o, i) => { if (p > o + TOL && !t?.hit[i] && !play[`x${k}-${i}`] && (before || o >= t.from)) { play[`x${k}-${i}`] = 1; mark(i, 3); } });
+        const t = play.taps[k], before = k > play.since && play.taps[k - 1]; if (t || before) L.onsets.forEach((o, i) => { if (p > o + TOL && !t?.hit[i] && !play[`x${k}-${i}`] && (before || o >= t.from)) { play[`x${k}-${i}`] = 1; mark(i, 3); } });
         const cur = L.at(p, lights), quiet = lights && cur && !cur.note; lab.className = 'mid'; lab.textContent = quiet ? (kid ? 'Chut…' : 'Silence') : kid ? 'Tape !' : 'Frappez'; pad.classList.toggle('now', !!(lights && cur?.note));
       }
       raf = requestAnimationFrame(frame);
     }; frame();
   }
   const tap = async (e) => {
-    e.preventDefault(); if (!ac || ac.state !== 'running') await unlock(); drum(ac.currentTime); pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); if (!play) return;
+    e.preventDefault(); if (!play) { if (performance.now() < wake) return; if (pad.dataset.next) { which++; screen(); } else start(); return; } if (!ac || ac.state !== 'running') await unlock(); drum(ac.currentTime); pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit'); if (!play) return;
     // Une frappe juste avant la barre compte pour la mesure qui commence.
-    const b = (heard() - play.t0) / beat, tol = TOL; let k = Math.floor(b / 4), p = b - k * 4; if (p > 4 - tol && L.onsets[0] === 0) { k++; p -= 4; L.early = 0; } if (k < 1) return;
+    const b = (heard() - play.t0) / beat, tol = TOL; let k = Math.floor(b / 4), p = b - k * 4; if (p > 4 - tol && L.onsets[0] === 0) { if (play.swap === k + 1) return; k++; p -= 4; L.early = 0; } if (k < 1) return;
     const t = play.taps[k] ||= { hit: [], extra: 0, from: p - TOL }; let best = -1; L.onsets.forEach((o, i) => { const d = Math.abs(p - o); if (!t.hit[i] && d < tol && (best < 0 || d < Math.abs(p - L.onsets[best]))) best = i; });
     if (best >= 0) { t.hit[best] = true; const d = Math.abs(p - L.onsets[best]) * beat; mark(best, d <= STEPS[0] ? 0 : d <= STEPS[1] ? 1 : 2); } else t.extra++;
   };
   pad.onpointerdown = tap; pad.onkeydown = (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) tap(e); };
-  go.onclick = () => (play ? rest(first) : start()); document.onvisibilitychange = () => { if (document.hidden && play) rest(first); };
-  g.append(menu, L, legend, aids, pad, el(`<div class="row2"><span class="note">Mesures réussies</span></div>`), info, go); $('.row2', g).append(pips); paint(); rest(first); phone.replaceChildren(el(`<header class="bar"><h2>${kid ? 'Tape avec le tambour' : 'Frappez la mesure'}</h2></header>`), g);
+  stopb.onclick = () => rest(first); document.onvisibilitychange = () => { if (document.hidden && play) rest(first); };
+  g.append(menu, el(`<h3 class="lvln">${title}</h3>`), L, legend, aids, pad, el(`<div class="row2"></div>`), info, stopb); $('.row2', g).append(count, pips); paint(); rest(first); phone.replaceChildren(el(`<header class="bar"><h2>${kid ? 'Tape avec le tambour' : 'Frappez la mesure'}</h2></header>`), g);
 }
 const phone = $('#phone');
 const sw = (box, list, get, set) => { const paint = () => $(box).replaceChildren(...list.map(([t, v]) => { const b = el(`<button type="button" aria-pressed="${get() === v}">${t}</button>`); b.onclick = () => { set(v); paint(); screen(); }; return b; })); paint(); };

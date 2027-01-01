@@ -21,7 +21,8 @@ import { guitarScreen, bassScreen } from './strings.js';
 import { midiPanel, resumeMidi } from './midi.js';
 import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
-import { awardsScreen, game, missions } from './rewards.js';
+import { awardsScreen, game, missionList } from './rewards.js';
+import { adultHome } from './home.js';
 import { frontScreen, profileScreen, face } from './profiles.js';
 import { calibrationPanel } from './calibration.js';
 import { VERSION } from './version.js';
@@ -60,20 +61,19 @@ function practice(root) {
     }))), tabs('jouer'));
 }
 
-// L'accueil d'un profil : le morceau, la prochaine leçon, les missions.
+// L'accueil d'un enfant : l'orchestre, la séance, les missions. Celui de l'adulte est dans home.js.
 function home(root) {
+  if (!kid()) return adultHome(root);
   const { next } = lessonProgress(), line = sessionLine();
   const { pts } = game();
-  const list = missions(!!next);
   root.append(h('div', { class: 'home first' },
     h('header', { class: 'hometop' },
       h('a', { class: 'me', href: '#joueurs', 'aria-label': `${state.nom}, changer de joueur` }, face(state, 's'), h('span', {}, state.nom, h('small', {}, 'Changer de joueur'))),
-      h('strong', { class: 'score' }, `${pts} ${kid() ? `étoile${pts > 1 ? 's' : ''}` : 'points'}`),
+      h('strong', { class: 'score' }, `${pts} étoile${pts > 1 ? 's' : ''}`),
       h('a', { class: 'iconbtn', href: '#reglages', 'aria-label': 'Réglages' }, icon('gear'))),
     h('div', { class: 'today' }, stage(), h('div', {},
       h('a', { class: 'next1', href: line.done ? '#jouer' : '#seance' }, h('strong', {}, line.title), h('span', {}, line.text), icon('next')),
-      h('section', { class: 'missions' }, h('div', { class: 'head3' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'), h('span', { class: 'note' }, `${list.filter((m) => m.done).length} sur 3`)),
-        h('div', { class: 'tri' }, list.map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons'), 'aria-label': `${m.text}${m.done ? ', fait' : ''}` }, h('i', {}, m.done && icon('check')), m.text)))))),
+      missionList(next))),
     h('p', { class: 'version' }, `v${VERSION}`)), tabs(''));
   return stopBand;
 }
@@ -134,7 +134,7 @@ function eraseButton() {
   return b;
 }
 
-const SCREENS = { piano: pianoScreen, batterie: drumScreen, guitare: guitarScreen, basse: bassScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, improviser: improviseScreen, seance: sessionScreen, revoir: reviewScreen, niveau: placementScreen, parents: parentsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: awardsScreen, reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install), profil: profileScreen };
+const SCREENS = { piano: pianoScreen, batterie: drumScreen, guitare: guitarScreen, basse: bassScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, improviser: improviseScreen, seance: sessionScreen, revoir: reviewScreen, niveau: placementScreen, parents: parentsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: (root) => awardsScreen(root, lessonProgress().next), reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install, TILES.length), profil: profileScreen };
 
 // Le rond rouge apparaît là où l'on joue, pas dans les menus ni les devinettes.
 const NO_REC = /^(guitare\/accords|basse\/notes|orchestre\/(qui|porte)|accords\/(humeur|reconnaitre)|enrichis\/(devine|oreille)|son\/(voix|modele)|arrangement\/(air|change))/;

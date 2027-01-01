@@ -32,7 +32,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
     if (tag !== 'debut') { await c.close(); return; }
 
     // Une vraie leçon jusqu'au musicien.
-    await p.click('.missions a >> nth=1');
+    if (!kid) await p.goto(`${U}#badges`); await p.click('.missions a >> nth=1');
     for (let i = 0; i < 400 && !(await p.$('.arrival')); i++) { await p.evaluate(() => { const q = (s) => document.querySelector(s), down = (e) => e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); const e = q('.go') || q('.card:not(.heard)') || q('.feedback .btn') || q('.choices .choice:not(:disabled)'); if (e) e.click(); else if (q('.stair')) document.querySelectorAll('.stair').forEach(down); else if (q('.tap')) down(q('.tap')); }); await p.waitForTimeout(60); }
     ok(await p.$('.arrival'), `${n} un musicien arrive`); await p.waitForTimeout(500); await clean('arrivée'); await shot('arrivee');
     await p.click('.arrival .btn >> nth=0'); await p.click('.go'); ok(await p.$('a.go'), `${n} puis la pratique`);
@@ -49,10 +49,10 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
     ok(/Missions du jour/.test(await p.innerText('.toast')), `${n} bonus annoncé`); await shot('gain');
     await p.evaluate(async () => { const { recordStars } = await import('./js/store.js'); recordStars('rythme/pas', 3, 15); recordStars('rythme/pas', 3, 25); recordStars('lecture/cle', 3, 1.8); recordStars('chant/tenue', 3, 12); });
     const s3 = await st(); ok(s3.pts === s2.pts + (kid ? 28 : 280), `${n} pas de second bonus`); ok(s3.records.rythme === 15, `${n} le meilleur record reste`);
-    await p.evaluate(() => { location.hash = ''; }); await p.waitForSelector('.missions'); ok(await p.$$eval('.missions .ok', (e) => e.length) === 3, `${n} trois missions faites`);
+    await p.evaluate((h) => { location.hash = h; }, kid ? '' : 'badges'); await p.waitForSelector('.missions'); ok(await p.$$eval('.missions .ok', (e) => e.length) === 3, `${n} trois missions faites`);
     await p.goto(`${U}#badges`); await p.waitForSelector('.badges'); ok(await p.$$eval('.badge.got', (e) => e.length) === (kid ? 1 : 3), `${n} badges gagnés`); await clean('badges'); await shot('badges');
     // Un autre jour : tout est gardé, les missions reviennent.
-    await p.clock.setFixedTime(new Date(Date.now() + 3 * 864e5)); await p.goto(U + '#'); await p.reload(); ok(await p.$$eval('.missions .ok', (e) => e.length) === 0 && (await st()).pts === s3.pts, `${n} trois jours plus tard, rien n'est perdu`);
+    await p.clock.setFixedTime(new Date(Date.now() + 3 * 864e5)); await p.goto(U + (kid ? '#' : '#badges')); await p.reload(); await p.waitForSelector('.missions'); ok(await p.$$eval('.missions .ok', (e) => e.length) === 0 && (await st()).pts === s3.pts, `${n} trois jours plus tard, rien n'est perdu`);
     await c.close();
   };
   const tel = { width: 360, height: 700 };

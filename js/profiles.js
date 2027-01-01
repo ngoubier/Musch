@@ -1,5 +1,6 @@
-// Page d'entrée : sept arcs à jouer, puis « Qui joue ? ». Et la fiche d'un profil.
-import { h, fill, header, button } from './ui.js';
+// Page d'entrée : un clavier à jouer, puis « Qui joue ? ». Et la fiche d'un profil.
+import { h, fill, header, button, icon } from './ui.js';
+import { LESSONS } from './lessons.js';
 import { profiles, pick, addProfile, editProfile, removeProfile } from './store.js';
 import { restoreButton, notice } from './studio.js';
 import { dropTakesOf } from './recorder.js';
@@ -17,50 +18,83 @@ export const face = (p, size = '') => {
   return h('span', { class: `face ${size} ${list[p.pic] || list[0]}`, 'aria-hidden': 'true', html: child ? animal(ANIMALS[p.pic] ? p.pic : 0) : null }, !child && initial(p.nom));
 };
 
-/* ---------- Sept arcs, du do (dehors) au si (au centre) ---------- */
-const SEVEN = [['do', '--do', 60, '#fff'], ['ré', '--re', 62, '#1a1206'], ['mi', '--mi', 64, '#1a1206'], ['fa', '--fa', 65, '#101a06'], ['sol', '--sol', 67, '#03130f'], ['la', '--la', 69, '#fff'], ['si', '--si', 71, '#14051a']];
-// Animal, arc, angle, taille.
-const SEATS = [[0, 0, 130, 60], [2, 2, 146, 50], [6, 2, 112, 50], [7, 0, 50, 60], [1, 5, 70, 46], [8, 0, 90, 54], [3, 2, 40, 52]];
-function hall() {
-  const cx = 195, cy = 330, R = (i) => 182 - i * 22.5;
-  let s = SEVEN.map(([n, c], i) => `<path class="arc" data-i="${i}" role="button" tabindex="0" aria-label="${n}" d="M${cx - R(i)} ${cy}A${R(i)} ${R(i)} 0 0 1 ${cx + R(i)} ${cy}" fill="none" stroke="var(${c})" stroke-width="21.500"/>`).join('');
-  s += SEVEN.map(([n, , , ink], i) => `<text x="${cx - R(i)}" y="${cy - 5}" fill="${ink}" text-anchor="middle">${n}</text>`).join('');
-  s += SEATS.map(([a, ring, angle, w]) => {
-    const t = (angle * Math.PI) / 180, x = cx + R(ring) * Math.cos(t), y = cy - R(ring) * Math.sin(t);
-    return `<g class="an" data-i="${ring}"><svg x="${x - w / 2}" y="${y - w * 0.82}" width="${w}" height="${w * 1.1}" ${animal(a, a % 2 === 0).slice(4)}</g>`;
-  }).join('');
-  const el = h('div', { html: `<svg class="hall" viewBox="0 70 390 260" role="group" aria-label="Sept arcs à jouer, du do au si">${s}</svg>` });
-  const hit = (i) => {
-    playNote(SEVEN[i][2], { duration: 1.1 });
-    for (const e of el.querySelectorAll(`[data-i="${i}"]`)) { e.classList.remove('hit'); e.getBoundingClientRect(); e.classList.add('hit'); }
+/* ---------- Clavier d'entrée ---------- */
+const NAMES = ['do', 'ré', 'mi', 'fa', 'sol', 'la', 'si'], SEMI = [0, 2, 4, 5, 7, 9, 11];
+// L'Ode à la joie, deux phrases : touche, durée en noires.
+const ODE = [[64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [64, 1.5], [62, 0.5], [62, 2], [64, 1], [64, 1], [65, 1], [67, 1], [67, 1], [65, 1], [64, 1], [62, 1], [60, 1], [60, 1], [62, 1], [64, 1], [62, 1.5], [60, 0.5], [60, 2]];
+function clavier() {
+  const keys = new Map();
+  let timers = [];
+  const hit = (m, velocity = 0.8) => {
+    const el = keys.get(m);
+    playNote(m, { duration: 1.4, velocity });
+    el.classList.add('hit');
+    clearTimeout(el.up);
+    el.up = setTimeout(() => el.classList.remove('hit'), 240);
   };
-  el.querySelectorAll('.arc').forEach((p, i) => {
-    p.addEventListener('pointerdown', () => hit(i));
-    p.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(i); } });
+  const key = (m, cls, nom) => {
+    const el = h('button', { type: 'button', class: cls, 'aria-label': nom, onpointerdown: () => { stop(); hit(m); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(m); } } }, cls === 'touche' && h('span', {}, nom));
+    keys.set(m, el);
+    return el;
+  };
+  // Deux octaves ; la seconde n'apparaît que sur un écran large.
+  const row = Array.from({ length: 15 }, (_, i) => {
+    const k = i % 7, m = 60 + 12 * Math.floor(i / 7) + SEMI[k];
+    return h('div', {}, key(m, 'touche', NAMES[k]), ![2, 6].includes(k) && i < 14 && key(m + 1, 'dieze', `${NAMES[k]} dièse`));
   });
-  return el;
+  const label = h('span', {}, 'Écouter');
+  const stop = () => { timers.forEach(clearTimeout); timers = []; label.textContent = 'Écouter'; };
+  const listen = async () => {
+    if (timers.length) { stop(); return; }
+    label.textContent = 'Arrêter';
+    let at = 60;
+    for (const [m, d] of ODE) { timers.push(setTimeout(() => hit(m, 0.65), at)); at += d * 480; }
+    timers.push(setTimeout(stop, at));
+  };
+  return { stop, node: h('div', { class: 'clavier' },
+    h('div', { class: 'laque' }, h('h1', {}, 'École de musique'), h('button', { type: 'button', class: 'ecoute', 'aria-label': 'Écouter l’Ode à la joie', onclick: listen }, icon('play'), label)),
+    h('div', { class: 'touches', role: 'group', 'aria-label': 'Clavier à jouer' }, row)) };
 }
 
-export function frontScreen(root, install) {
+// Présentation, à la première visite seulement.
+const GROUPS = [['piano', 'Instruments', 'Piano, guitare, basse, batterie'], ['staff', 'Écoute et lecture', 'Oreille, rythme, lecture, chant'], ['chain', 'Harmonie et création', 'Accords, accords enrichis, composer, improviser, arrangement, orchestre'], ['wave', 'Son', 'Atelier du son, studio d’enregistrement']];
+const PLAN = [['Réviser', 1], ['Leçon', 3], ['Exercice', 3], ['Morceau', 3]];
+function about(ateliers) {
+  const lecons = Object.values(LESSONS).flat().reduce((a, [, ls]) => a + ls.length, 0);
+  let from = 0;
+  return h('div', { class: 'about' },
+    h('section', {}, h('h2', {}, 'Une séance tient en dix minutes'), h('ol', { class: 'dix' }, PLAN.map(([nom, n]) => { const li = h('li', {}, h('strong', {}, nom), h('i', {}, h('b', { style: `margin-left:${from * 10}%;width:${n * 10}%` })), h('span', {}, `${n} min`)); from += n; return li; }))),
+    h('section', {}, h('h2', {}, `${lecons} leçons et ${ateliers} ateliers`), h('ul', {}, GROUPS.map(([ic, nom, txt]) => h('li', {}, icon(ic), h('div', {}, h('h3', {}, nom), h('p', {}, txt)))))));
+}
+
+const progress = (p) => { const n = Object.entries(p.best || {}).filter(([k, v]) => v && k.startsWith(`${p.mode}/lecons/`)).length; return `${p.mode === 'enfant' ? 'Enfant' : 'Adulte'}, ${n} leçon${n > 1 ? 's' : ''} sur ${LESSONS[p.mode].reduce((a, [, ls]) => a + ls.length, 0)}`; };
+
+export function frontScreen(root, install, ateliers) {
   loadPiano();
   const desk = h('div', { class: 'desk' });
+  const more = h('div');
   const foot = (action) => h('div', { class: 'links' }, h('span', {}, `v${VERSION}`), install && h('button', { type: 'button', onclick: install }, 'Installer l’application'), ...[action].flat());
   const paint = (editing) => {
     const list = profiles();
+    desk.classList.toggle('new', !list.length);
     if (!list.length) {
-      fill(desk, h('h2', {}, 'Apprendre la musique en jouant'),
-        h('p', { class: 'lead' }, 'Des leçons de deux minutes, un piano, une batterie et votre voix. Pour les enfants et les adultes, sans compte.'),
-        h('a', { class: 'btn main start', href: '#profil/nouveau' }, 'Commencer'), restoreButton('Reprendre une sauvegarde', (m, ok) => { notice(m); if (ok) paint(false); }, 'quiet'), foot(h('span', {}, 'Rien n’est envoyé')));
+      fill(desk, h('h2', {}, 'Apprenez la musique en la jouant'),
+        h('div', { class: 'begin' }, h('p', { class: 'lead' }, 'Une courte leçon, puis un exercice et un vrai morceau. Pour les adultes et pour les enfants, sans compte à créer.'),
+          h('a', { class: 'btn start', href: '#profil/nouveau' }, 'Commencer'), restoreButton('Reprendre une sauvegarde', (m, ok) => { notice(m); if (ok) paint(false); }, 'quiet')));
+      fill(more, about(ateliers), h('div', { class: 'desk end' }, foot(h('span', {}, 'Vos données restent sur cet appareil'))));
       return;
     }
+    fill(more);
     fill(desk, h('h2', {}, editing ? 'Quel profil modifier ?' : 'Qui joue ?'),
       h('div', { class: `faces${editing ? ' edit' : ''}` }, list.map((p) => h('button', { type: 'button', onclick: () => { if (editing) go(`#profil/${p.id}`); else { pick(p.id); go(''); } } },
-        face(p), h('span', {}, p.nom, h('small', {}, p.mode === 'enfant' ? 'Enfant' : 'Adulte')))),
-      !editing && h('a', { href: '#profil/nouveau' }, h('span', { class: 'face new', 'aria-hidden': 'true' }, '+'), h('span', {}, 'Ajouter'))),
+        face(p), h('span', {}, p.nom, h('small', {}, progress(p))), icon(editing ? 'pen' : 'next'))),
+      !editing && h('a', { href: '#profil/nouveau' }, h('span', { class: 'face new', 'aria-hidden': 'true' }, '+'), h('span', {}, 'Ajouter un profil', h('small', {}, 'Enfant ou adulte')), icon('next'))),
       foot([list.some((p) => p.mode === 'enfant') && h('a', { href: '#parents' }, 'Espace parents'), h('button', { type: 'button', onclick: () => paint(!editing) }, editing ? 'Terminé' : 'Modifier les profils')]));
   };
   paint(false);
-  root.append(h('div', { class: 'front' }, h('div', { class: 'left' }, h('h1', { html: 'École <br>de musique' }), h('p', { class: 'sub' }, 'Touchez les couleurs, ça joue.'), hall()), desk));
+  const c = clavier();
+  root.append(h('div', { class: 'front' }, c.node, desk, more));
+  return c.stop;
 }
 
 export function profileScreen(root, id) {

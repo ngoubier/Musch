@@ -1,7 +1,7 @@
 // Arrangement. L'enfant remplit les wagons d'un train, l'adulte construit une chanson section par section.
 import { h, fill, header, button, icon, stars, speak, reminder, choiceGrid } from './ui.js';
 import { state, save, kid, starsFor, recordStars } from './store.js';
-import { audioReady, loadOrchestra, loadPiano, now, playDrum, playInstrument, playNote } from './audio.js';
+import { audioReady, loadOrchestra, loadPiano, now, heard, playDrum, playInstrument, playNote } from './audio.js';
 import { silence } from './parts.js';
 import { mySounds, pickSound } from './sound.js';
 import { animal } from './band.js';
@@ -95,7 +95,7 @@ async function play(song, from, onpos) {
   timer = setInterval(pump, 40);
   pump();
   const frame = () => {
-    while (marks.length && marks[0][0] <= now()) { const [, n] = marks.shift(); if (n < 0) timer = 0; onpos(n); if (n < 0 || mine !== token) return; }
+    while (marks.length && marks[0][0] <= heard(performance.now())) { const [, n] = marks.shift(); if (n < 0) timer = 0; onpos(n); if (n < 0 || mine !== token) return; }
     raf = requestAnimationFrame(frame);
   };
   frame();

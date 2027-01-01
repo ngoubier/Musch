@@ -2,7 +2,7 @@
 import { h, fill, button, icon, speak } from './ui.js';
 import { kid } from './store.js';
 import { game, members, MEMBERS, STEP } from './rewards.js';
-import { audioReady, loadPiano, now, playDrum, playNote, playSynth } from './audio.js';
+import { audioReady, loadPiano, now, heard, playDrum, playNote, playSynth } from './audio.js';
 
 /* Animaux : une tête, des oreilles, un museau. */
 const A = [['ours', '#a8693b', 'r'], ['grenouille', '#7fbf3f', 'y'], ['souris', '#b9c5da', 'R'], ['éléphant', '#8fa3c4', 'E'], ['renard', '#f0862b', 'p'], ['oiseau', '#e5484d', 'b'], ['lapin', '#f5e6d3', 'l'], ['chat', '#f3c62f', 'p'], ['hibou', '#b765d3', 'h'], ['cochon', '#f3a0b5', 'c']];
@@ -59,7 +59,7 @@ async function startBand(count, onframe, alive) {
   };
   loop = setInterval(pump, 40);
   pump();
-  const frame = () => { onframe(Math.max(0, (now() - t0) / EIGHTH)); raf = requestAnimationFrame(frame); };
+  const frame = () => { onframe(Math.max(0, (heard(performance.now()) - t0) / EIGHTH)); raf = requestAnimationFrame(frame); };
   frame();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && loop) { stopBand(); document.dispatchEvent(new Event('groupe-arrete')); } });

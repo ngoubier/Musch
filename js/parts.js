@@ -1,7 +1,7 @@
 // Éléments partagés par les leçons et les exercices : clavier, portée, suites de sons.
 import { h } from './ui.js';
 import { isBlack, noteName, noteClass } from './notes.js';
-import { audioReady, loadOrchestra, loadPiano, orchestraPending, stringsPending, playNote, now, schedule } from './audio.js';
+import { audioReady, loadOrchestra, loadPiano, orchestraPending, stringsPending, playNote, now, heard, schedule } from './audio.js';
 
 /* ---------- Suites de sons, interrompues quand on quitte l'écran ---------- */
 let cancel = null;
@@ -26,7 +26,7 @@ export function player() {
   let token = 0, timers = [], tick = 0, ends = [];
   const ready = () => Promise.all([audioReady(), loadPiano(), loadOrchestra()]);
   const quiet = () => { token++; timers.forEach(clearTimeout); clearInterval(tick); ends.forEach(([, stop]) => stop()); timers = []; ends = []; silence(); };
-  const later = (me, f, t) => { timers.push(setTimeout(() => { if (me === token) f(); }, Math.max(0, (t - now()) * 1000))); };
+  const later = (me, f, t) => { timers.push(setTimeout(() => { if (me === token) f(); }, Math.max(0, (t - heard(performance.now())) * 1000))); };
   loadOrchestra();
   return {
     quiet,
@@ -185,7 +185,7 @@ export function sheet(text, { beats = 4, colored = false, nuance = '', repeat = 
     const beat = 60 / bpm;
     return list.flatMap((n, i) => [
       ...(n.rest ? [] : [N(midiOf(n), n.at * beat, LEN[n.dur] * beat * 0.95)]),
-      [n.at * beat, (t) => { setTimeout(() => { el.querySelectorAll('.n').forEach((g) => g.classList.toggle('on', Number(g.dataset.i) === i)); }, Math.max(0, (t - now()) * 1000)); }],
+      [n.at * beat, (t) => { setTimeout(() => { el.querySelectorAll('.n').forEach((g) => g.classList.toggle('on', Number(g.dataset.i) === i)); }, Math.max(0, (t - heard(performance.now())) * 1000)); }],
     ]).concat([[bars * beats * beat, () => { el.querySelectorAll('.n').forEach((g) => g.classList.remove('on')); }]]);
   };
   el.seconds = (bpm = 84) => (bars * beats * 60) / bpm;

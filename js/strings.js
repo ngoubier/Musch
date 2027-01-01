@@ -2,9 +2,9 @@
 import { h, fill, header, button, stars, speak, reminder } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
 import { noteName } from './notes.js';
-import { audioReady, loadStrings, playString, playDrum, playSynth, schedule, now, heardAt } from './audio.js';
+import { audioReady, loadStrings, playString, playDrum, playSynth, schedule, now, heard } from './audio.js';
 import { grade } from './loop.js';
-import { calibrationPanel } from './calibration.js';
+import { calibrationPanel, nudge } from './calibration.js';
 
 export const TUNING = { guitare: [40, 45, 50, 55, 59, 64], basse: [28, 33, 38, 43] };
 const FRETS = { guitare: 4, basse: 5 };
@@ -70,7 +70,7 @@ async function timed({ events, bpm, beats, length, band, onbeat, onmark, onend }
   let extra = 0, on = true, raf = 0, cancel = () => {};
   const me = { press(key, at) {
     if (!on || !t0) return null;
-    const t = heardAt(at) - state.offset;
+    const t = heard(at);
     let best = null;
     events.forEach((e, i) => { const d = t - (t0 + e.at * b); if (e.key === key && !got.has(i) && Math.abs(d) < tol && (!best || Math.abs(d) < Math.abs(best.d))) best = { i, d }; });
     if (!best) { if (t > t0 - 0.2 && t < t0 + length * b - 0.2) extra++; return null; }
@@ -83,13 +83,13 @@ async function timed({ events, bpm, beats, length, band, onbeat, onmark, onend }
     cancel = schedule([...Array.from({ length: beats }, (_, i) => ({ t: from + i * b, play: (t) => playDrum(i ? 'tick' : 'tock', t) })), ...band.map(([at, f]) => ({ t: t0 + at * b, play: (t) => f(t, b) }))]);
     const frame = () => {
       if (!on) return;
-      const t = heardAt(performance.now()), p = (t - t0) / b;
+      const t = heard(performance.now()), p = (t - t0) / b;
       onbeat(p);
-      events.forEach((e, i) => { if (!got.has(i) && t - state.offset > t0 + e.at * b + tol) { got.set(i, 3); onmark(i, 3, VERDICT[3]); } });
+      events.forEach((e, i) => { if (!got.has(i) && t > t0 + e.at * b + tol) { got.set(i, 3); onmark(i, 3, VERDICT[3]); } });
       if (p > length && got.size === events.length) {
         me.stop();
         const r = Math.max(0, [...got.values()].reduce((a, v) => a + WORTH[v], 0) - 0.5 * extra) / events.length, ms = devs.length ? Math.round((1000 * devs.reduce((a, d) => a + d, 0)) / devs.length) : 0;
-        onend({ n: r >= 0.85 ? 3 : r >= 0.65 ? 2 : r >= 0.35 ? 1 : 0, hit: [...got.values()].filter((v) => v < 3).length, total: events.length, trend: !devs.length ? 'Ralentissez, et guettez le premier temps.' : Math.abs(ms) < 15 ? 'Vous êtes bien calé.' : `En moyenne ${Math.abs(ms)} ms trop ${ms < 0 ? 'tôt' : 'tard'}.` });
+        onend({ fix: nudge(devs), n: r >= 0.85 ? 3 : r >= 0.65 ? 2 : r >= 0.35 ? 1 : 0, hit: [...got.values()].filter((v) => v < 3).length, total: events.length, trend: !devs.length ? 'Ralentissez, et guettez le premier temps.' : Math.abs(ms) < 15 ? 'Vous êtes bien calé.' : `En moyenne ${Math.abs(ms)} ms trop ${ms < 0 ? 'tôt' : 'tard'}.` });
         return;
       }
       raf = requestAnimationFrame(frame);
@@ -244,7 +244,7 @@ function strings(root, k, arg) {
       const r = await timed({ events, bpm: s.bpm, beats: 4, length, band, onbeat: light, onmark: (i, v, t) => { cells[i].classList.add(`m${v}`); say.textContent = t; }, onend: (x) => {
         run = null; go.lastChild.textContent = child ? 'Encore !' : 'Recommencer'; light(99); recordStars(`${k}/${s.id}`, x.n);
         const t = child ? (x.n === 3 ? 'Magnifique !' : x.n ? 'Bien joué ! Encore une fois ?' : 'On essaie encore ?') : `${x.hit} sur ${x.total}. ${x.trend}`;
-        fill(say, stars(x.n), h('span', {}, t)); if (child) speak(t);
+        fill(say, ...[stars(x.n), h('span', {}, t), x.fix].filter(Boolean)); if (child) speak(t);
       } });
       if (my !== token) { r.stop(); return; }
       run = r;

@@ -1,17 +1,30 @@
 import { h, button, icon, speak } from './ui.js';
-import { kid, save } from './store.js';
+import { kid, state, save } from './store.js';
 import { audioReady, playDrum, schedule, now, heardAt } from './audio.js';
 
 const CLICKS = 12;
 const BEAT = 0.6;
 
 // Médiane des écarts entre clics et frappes ; null si les frappes sont trop irrégulières.
-export function estimateOffset(devs) {
+export function estimateOffset(devs, loose = 0.06) {
   if (devs.length < 6) return null;
   const s = [...devs].sort((a, b) => a - b);
   const med = s[Math.floor(s.length / 2)];
   const spread = s.map((d) => Math.abs(d - med)).sort((a, b) => a - b)[Math.floor(s.length / 2)];
-  return spread > 0.06 ? null : med;
+  return spread > loose ? null : med;
+}
+
+// Après un exercice : des frappes régulières mais toutes décalées du même écart viennent souvent
+// du téléphone (casque, autre sortie). On propose de corriger, la personne décide. Sinon null.
+export function nudge(devs) {
+  const off = estimateOffset(devs, 0.04);
+  if (off === null || Math.abs(off) < 0.035) return null;
+  const child = kid(), ms = Math.round(Math.abs(off) * 1000);
+  const b = button(child ? 'Régler le son' : `J’étais en rythme : corriger ${ms} ms`, () => {
+    save({ offset: state.offset + off, calibrated: true });
+    b.replaceWith(h('span', { class: 'note', role: 'status' }, child ? 'C’est réglé ! La suite sera plus juste.' : 'Corrigé pour les prochains exercices.'));
+  }, { kind: 'quiet small nudge' });
+  return b;
 }
 
 export function calibrationPanel(done) {
@@ -33,6 +46,7 @@ export function calibrationPanel(done) {
   pad.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     if (!running) { start(); return; }
+    playDrum('snare', 0, 0.8); // le même son que dans les exercices : il influence le geste
     const t = heardAt(e.timeStamp || performance.now());
     pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
     const d = clicks.map((c) => t - c).reduce((a, b) => (Math.abs(b) < Math.abs(a) ? b : a), 9);
@@ -48,6 +62,9 @@ export function calibrationPanel(done) {
     const t0 = now() + 0.7;
     clicks = Array.from({ length: CLICKS }, (_, i) => t0 + i * BEAT);
     pad.lastChild.textContent = child ? 'Tape !' : 'Frappez avec le clic';
+    // L'horloge se stabilise pendant toute la mesure.
+    const watch = () => { if (running && box.isConnected) { heardAt(performance.now()); requestAnimationFrame(watch); } };
+    watch();
     cancel = schedule(clicks.map((t) => ({ t, play: (w) => playDrum('tock', w, 1) })));
     timer = setTimeout(() => {
       if (!box.isConnected) return;

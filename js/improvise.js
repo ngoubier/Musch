@@ -2,7 +2,7 @@
 import { h, fill, header, button, icon, stars, speak, reminder } from './ui.js';
 import { kid, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
-import { playNote, playInstrument, playString, loadStrings, playSynth, playDrum, now, heardAt } from './audio.js';
+import { playNote, playInstrument, playString, loadStrings, playSynth, playDrum, now, heard } from './audio.js';
 import { listenMidi } from './midi.js';
 import { pickSound } from './sound.js';
 import { player } from './parts.js';
@@ -77,7 +77,7 @@ export function improviseScreen(root, arg) {
     const tap = (m, el, v = 0.85) => {
       const cut = sound(m, v);
       el?.classList.remove('hit'); void el?.offsetWidth; el?.classList.add('hit');
-      if (on && bar >= 0) hits.push({ m, t: heardAt(performance.now()) - t0, mine: mine(), round: Math.floor(bar / 4) });
+      if (on && bar >= 0) hits.push({ m, t: heard(performance.now()) - t0, mine: mine(), round: Math.floor(bar / 4) });
       return cut;
     };
     const paint = () => {
@@ -106,7 +106,7 @@ export function improviseScreen(root, arg) {
         return e;
       }, len, (k) => {
         if (!on) return;
-        if (k === 1) t0 = heardAt(performance.now());
+        if (k === 1) t0 = heard(performance.now());
         bar = k - 1;
         if (bar < 0) { say.textContent = child ? 'Prépare-toi…' : 'Un compte…'; return; }
         if (answering && bar >= ROUNDS * 4) { end(); return; }
@@ -115,10 +115,10 @@ export function improviseScreen(root, arg) {
         say.textContent = !answering ? (child ? 'À toi, invente !' : 'À vous. Laissez aussi des silences.') : mine() ? (child ? 'À toi !' : 'À vous.') : child ? 'Écoute…' : 'Écoutez…';
       });
     }
-    const flash = (m, t) => { setTimeout(() => { const el = pads.querySelector(`[data-midi="${m}"]`); if (!on || !el) return; el.classList.add('demo'); setTimeout(() => el.classList.remove('demo'), 260); }, Math.max(0, (t - now()) * 1000)); };
+    const flash = (m, t) => { setTimeout(() => { const el = pads.querySelector(`[data-midi="${m}"]`); if (!on || !el) return; el.classList.add('demo'); setTimeout(() => el.classList.remove('demo'), 260); }, Math.max(0, (t - heard(performance.now())) * 1000)); };
 
     function end() {
-      const played = bar + 1, total = heardAt(performance.now()) - t0;
+      const played = bar + 1, total = heard(performance.now()) - t0;
       halt();
       const own = hits.filter((x) => x.mine);
       if (own.length < 4) { ready(); say.textContent = child ? 'Joue encore quelques notes !' : 'Jouez au moins quelques notes pour avoir un retour.'; return; }

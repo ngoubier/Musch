@@ -1,12 +1,12 @@
 import { h, fill, header, button, icon, stars, speak } from './ui.js';
 import { kid, state, save, starsFor, recordStars, result } from './store.js';
 import { isBlack, noteName, noteClass } from './notes.js';
-import { audioReady, loadPiano, playNote, playDrum, schedule, now, heardAt } from './audio.js';
+import { audioReady, loadPiano, playNote, playDrum, schedule, now, heard } from './audio.js';
 import { listenMidi, midiPanel } from './midi.js';
 import { SONGS } from './songs.js';
 import { drawScore, SIGN } from './score.js';
 import { grade } from './loop.js';
-import { calibrationPanel } from './calibration.js';
+import { calibrationPanel, nudge } from './calibration.js';
 
 /* ---------- Clavier ----------
    onpress(midi) renvoie false pour une fausse note. glide : on peut glisser d'une touche à l'autre. */
@@ -194,7 +194,7 @@ function player(root, s) {
     run.play([...tune(list, when, beat), ...(aids.Accords ? backing(s, range, when, beat) : [])]);
     let last = null;
     run.frames(() => {
-      const p = a + (heardAt(performance.now()) - t0) / beat;
+      const p = a + (heard(performance.now()) - t0) / beat;
       score.at(Math.max(a, Math.min(b, p)));
       const n = list.filter((x) => x.at <= p && p < x.at + x.dur * 0.92).at(-1);
       if (n !== last) { board.demo(n ? n.m : null); last = n; }
@@ -247,7 +247,7 @@ function player(root, s) {
     for (let p = a - lead; p < a - 0.01; p += u) { const first = mod(p + 0.001, s.beats) < 0.01; clicks.push({ t: when(p), play: (t) => playDrum(first ? 'tock' : 'tick', t) }); }
     run.play([...clicks, ...(aids.Mélodie ? tune(list, when, beat, 0.3) : []), ...(aids.Accords ? backing(s, range, when, beat) : [])]);
     session = (m, at) => {
-      const t = heardAt(at) - state.offset;
+      const t = heard(at);
       let best = null;
       list.forEach((n, k) => { if (n.m !== m || got.has(n.i)) return; const d = t - when(n.at); if (Math.abs(d) < tol(n, k) && (!best || Math.abs(d) < Math.abs(best.d))) best = { n, d }; });
       if (!best) { if (t > when(a) - 0.3 && t < when(b) - 0.15) { extra++; return false; } return true; }
@@ -258,13 +258,13 @@ function player(root, s) {
     };
     let shown = '';
     run.frames(() => {
-      const t = heardAt(performance.now()), p = a + (t - t0) / beat;
+      const t = heard(performance.now()), p = a + (t - t0) / beat;
       score.at(p);
       if (p < a) {
         const txt = p < a - lead ? '…' : `${Math.floor(mod(p, s.beats) / u + 0.001) + 1}`;
         if (txt !== shown) { shown = txt; fill(say, h('strong', { class: 'cpt' }, txt), h('span', {}, child ? 'Prépare tes doigts' : 'Préparez-vous')); }
       } else if (shown) { shown = ''; if (!got.size) tell('Joue !', 'Jouez'); board.fingers(null); }
-      list.forEach((n, k) => { if (!got.has(n.i) && t - state.offset > when(n.at) + tol(n, k) + 0.02) { got.set(n.i, 3); score.mark(n.i, 3); } });
+      list.forEach((n, k) => { if (!got.has(n.i) && t > when(n.at) + tol(n, k) + 0.02) { got.set(n.i, 3); score.mark(n.i, 3); } });
       const n = aids.Touches && list.find((x) => !got.has(x.i));
       board.next(n && n.at - p < (child ? 1.2 : 1) ? n.m : null);
       if (p > b + 0.2 && got.size === list.length) finish(list, got, devs, extra);
@@ -288,6 +288,8 @@ function player(root, s) {
     const [worst, lost] = [...loss].sort((x, y) => y[1] - x[1])[0];
     tell(n === 3 ? 'Magnifique !' : n ? 'Bien joué ! Encore une fois ?' : 'On essaie plus lentement ?',
       `${hit} note${hit > 1 ? 's' : ''} sur ${list.length}${extra ? `, ${extra} fausse${extra > 1 ? 's' : ''}` : ''}. ${!devs.length ? 'Essayez plus lentement.' : Math.abs(mean) < 15 ? 'Vous êtes bien calé sur le tempo.' : `En moyenne ${Math.abs(mean)} ms trop ${mean < 0 ? 'tôt' : 'tard'}.`}`, n);
+    const fix = nudge(devs);
+    if (fix) say.append(fix);
     if (child) speak(n === 3 ? 'Magnifique !' : 'Bien joué !');
     const review = [`Revoir la mesure ${worst + 1}`, () => { back = typeof part === 'number' ? part : 0; part = 'mesure'; range = [Math.max(range[0], worst * s.beats), Math.min(range[1], (worst + 1) * s.beats)]; mode = 'pas'; halt(); }, 'main'];
     const more = typeof part === 'number' && part < s.phrases.length - 1;

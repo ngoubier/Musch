@@ -1,7 +1,7 @@
 // Enchaîner les accords : lesquels vont bien ensemble, et ce qu'ils font ressentir.
 import { h, fill, header, button, icon, stars, speak, reminder, choiceGrid } from './ui.js';
 import { state, save, kid, starsFor, recordStars } from './store.js';
-import { audioReady, loadOrchestra, loadPiano, now, playInstrument, playNote } from './audio.js';
+import { audioReady, loadOrchestra, loadPiano, now, heard, playInstrument, playNote } from './audio.js';
 import { run, silence } from './parts.js';
 
 /* ---------- Accords, comptés depuis la tonique ---------- */
@@ -125,7 +125,7 @@ async function play(at, onpos, { loop = false, bpm = 92, tune = false } = {}) {
   timer = setInterval(pump, 40);
   pump();
   const frame = () => {
-    while (marks.length && marks[0][0] <= now()) { const [, n, count] = marks.shift(); onpos(n, count); if (n < 0 || mine !== token) return; }
+    while (marks.length && marks[0][0] <= heard(performance.now())) { const [, n, count] = marks.shift(); onpos(n, count); if (n < 0 || mine !== token) return; }
     raf = requestAnimationFrame(frame);
   };
   frame();

@@ -2,7 +2,7 @@
 import { h, fill, header, button, icon, stars, speak, reminder } from './ui.js';
 import { state, save, kid, starsFor, recordStars, result } from './store.js';
 import { noteName } from './notes.js';
-import { audioReady, loadOrchestra, now, orchestraLevel, playInstrument } from './audio.js';
+import { audioReady, loadOrchestra, now, heard, orchestraLevel, playInstrument } from './audio.js';
 import { run, silence } from './parts.js';
 import { mySounds } from './sound.js';
 import { animal } from './band.js';
@@ -89,7 +89,7 @@ async function loop(parts, onbeat) {
   };
   timer = setInterval(pump, 40);
   pump();
-  const frame = () => { while (marks.length && marks[0][0] <= now()) { const [, k] = marks.shift(); onbeat?.(k); } raf = requestAnimationFrame(frame); };
+  const frame = () => { while (marks.length && marks[0][0] <= heard(performance.now())) { const [, k] = marks.shift(); onbeat?.(k); } raf = requestAnimationFrame(frame); };
   frame();
 }
 

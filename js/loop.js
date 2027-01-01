@@ -1,7 +1,8 @@
 // Motif de rythme en boucle : on écoute, on entre quand on est prêt. Chaque frappe colore sa note.
 import { h, fill, button, hush } from './ui.js';
-import { kid, state } from './store.js';
-import { audioReady, playDrum, now, heardAt } from './audio.js';
+import { kid } from './store.js';
+import { nudge } from './calibration.js';
+import { audioReady, playDrum, now, heard } from './audio.js';
 import { parseBar, notation, blocks, X as place4 } from './notation.js';
 
 const NEED = 2; // mesures réussies pour acquérir un motif
@@ -112,7 +113,7 @@ function makeLane(text) {
 export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {} }) {
   const child = kid();
   const beat = 60 / bpm;
-  const first = child ? 'Écoute un tour, puis tape avec le tambour.' : 'Écoutez un tour, puis frappez avec le modèle.';
+  const first = child ? 'Écoute un tour. Quand tu tapes, le modèle se tait.' : 'Écoutez un tour. Dès que vous frappez, le modèle se tait.';
   let lane = makeLane(motifs[0]);
   let motif = 0, won = 0, tol = 0, drum = true, light = true;
   const zero = () => ({ tries: 0, grades: [], devs: [], extras: 0 });
@@ -127,7 +128,7 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
   const pips = h('div', { class: 'pips', role: 'img' }, Array.from({ length: NEED }, () => h('i')));
   const aid = (name, flip) => h('button', { type: 'button', class: 'aid', 'aria-pressed': 'true', onclick: (e) => e.currentTarget.setAttribute('aria-pressed', String(flip())) }, h('i'), name);
   const el = h('div', { class: `loop${aids ? '' : ' bare'}` }, lane.el, legend,
-    aids && h('div', { class: 'aids' }, aid('Tambour', () => (drum = !drum)), aid('Lumière', () => (light = !light))),
+    aids && h('div', { class: 'aids' }, aid('Modèle', () => (drum = !drum)), aid('Lumière', () => (light = !light))),
     pad, h('div', { class: 'row' }, count, pips), info, stopper);
 
   const say = (a, b) => { info.textContent = child ? a : b; };
@@ -154,7 +155,7 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     pad.className = 'tap ready';
     pad.textContent = label;
     stopper.style.visibility = 'hidden';
-    fill(info, ...[msg].flat());
+    fill(info, ...[msg].flat().filter(Boolean));
   }
   function stop() { halt(); window.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hidden); }
   const hidden = () => { if (document.hidden && play) idle(first); };
@@ -181,13 +182,14 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     frame();
   }
   const sub = () => (lane.ternary ? 3 : 2);
-  // Le son est programmé demi-temps par demi-temps : couper le tambour agit presque tout de suite.
+  // Le son est programmé demi-temps par demi-temps : couper le modèle agit presque tout de suite.
+  // La machine fait des clics, la personne un tambour. Le modèle se tait tant qu'elle joue, et revient si elle s'arrête une mesure.
   function sound() {
     while (play.t0 + (play.half / sub()) * beat < now() + 0.2) {
       const b = play.half / sub(), step = 1 / sub(), p = b % lane.beats, k = Math.floor(b / lane.beats), t = play.t0 + b * beat;
       if (play.half % sub() === 0) playDrum(p > 0.01 ? 'tick' : 'tock', t, k ? 0.5 : 1);
       else if (lane.ternary) playDrum('tick', t, 0.18);
-      if (k && drum) for (const o of lane.onsets) if (o >= p - 0.01 && o < p + step - 0.01) playDrum('snare', t + (o - p) * beat, 0.6);
+      if (k && drum && !play.bars[k] && !joined(k)) for (const o of lane.onsets) if (o >= p - 0.01 && o < p + step - 0.01) playDrum('wood', t + (o - p) * beat, 1);
       play.half++;
     }
   }
@@ -195,7 +197,7 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
   function frame() {
     if (!el.isConnected) { stop(); return; }
     sound();
-    const b = (heardAt(performance.now()) - play.t0) / beat, k = Math.floor(b / lane.beats), p = b - k * lane.beats;
+    const b = (heard(performance.now()) - play.t0) / beat, k = Math.floor(b / lane.beats), p = b - k * lane.beats;
     if (k < 1) {
       lane.at(p - lane.beats, true);
       if (b >= 0) { pad.className = 'tap count'; pad.textContent = lane.beats - Math.floor(p); }
@@ -234,9 +236,9 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
     // La musique s'arrête entre deux motifs : on découvre le suivant, et on relance quand on est prêt.
     if (motif < motifs.length - 1) { show(motif + 1); idle(child ? 'Bravo ! Regarde le nouveau rythme, puis lance-le.' : 'Motif acquis. Prenez le temps de lire le suivant.', 'Motif suivant'); }
     else {
-      const r = finish(summary(score));
+      const r = finish(summary(score)), fix = nudge(score.devs);
       show(0); won = NEED; score = zero();
-      idle(r.msg, r.label, r.act);
+      idle([r.msg, fix].flat(), r.label, r.act);
       motif = motifs.length - 1; paint(); motif = 0;
     }
     // Les dernières frappes ne doivent pas lancer la suite par erreur.
@@ -249,9 +251,9 @@ export function rhythmLoop({ bpm, motifs, aids = false, finish, tried = () => {}
       if (pad.classList.contains('ready') && performance.now() >= wake) { if (act) act(); else start(); }
       return;
     }
-    playDrum(child ? 'floor' : 'wood');
+    playDrum('snare', 0, 0.8);
     pad.classList.remove('hit'); void pad.offsetWidth; pad.classList.add('hit');
-    const b = (heardAt(e.timeStamp || performance.now()) - state.offset - play.t0) / beat;
+    const b = (heard(e.timeStamp || performance.now()) - play.t0) / beat;
     let k = Math.floor(b / lane.beats), p = b - k * lane.beats;
     // Une frappe juste avant la barre compte pour la mesure qui commence.
     if (p > lane.beats - tol && lane.onsets[0] === 0) { k++; p -= lane.beats; }

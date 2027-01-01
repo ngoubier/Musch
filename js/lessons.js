@@ -289,7 +289,7 @@ const KID = [
     { id: 'battement', titre: 'Le battement du cœur', exo: '#rythme/pas', steps: [
       listen('Écoute ces deux tambours.', '', [{ label: 'Régulier', c: 'n7', sound: () => coeur(true) }, { label: 'En désordre', c: 'n0', sound: () => coeur(false) }],
         'Le premier bat comme ton cœur : toujours pareil. C’est la pulsation.'),
-      tapAlong('Tape avec le tambour.', 'Un coup à chaque battement.', 'q q q q', 76),
+      tapAlong('Tape le battement.', 'Un coup à chaque battement.', 'q q q q', 76),
       quiz('C’est régulier, ou en désordre ?', [C('r', 'Régulier', 'n7'), C('d', 'En désordre', 'n0')], (q) => { const ans = 'drd'[q]; return { ans, sound: () => coeur(ans === 'r') }; }, { r: 'Tous les coups sont bien espacés.', d: 'Les coups sont mal rangés.' }),
     ], retenir: 'La pulsation, c’est le cœur de la musique.' },
     { id: 'marche-cours', titre: 'Je marche, je cours', exo: '#rythme/cours', steps: [

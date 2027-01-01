@@ -29,8 +29,8 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   await p.evaluate((LAG)=>{const el=document.querySelector('.calib .tap');const s=A.audio();window.hit(el);const n0=s.currentTime;/* clics à now+0.7+0.6i */ window.t0=n0+0.7;for(let i=0;i<12;i++){const aim=n0+0.7+i*0.6+LAG/1000;const loop=()=>{if(A.heardAt(performance.now())>=aim)hit(el);else setTimeout(loop,2)};loop()}},LAG);
   await p.waitForSelector('.calib .main',{timeout:15000});const off=await p.evaluate(()=>JSON.parse(localStorage['ecole-de-musique:v1']).offset);ok(Math.abs(off-0.07)<0.03,m+' calibrage '+Math.round(off*1000)+' ms pour 70 simulés');
   await p.click('.calib .main');await p.waitForSelector('.loop .lane svg');
-  // Le robot frappe à l'allumage de la note, avec le même retard que la mesure. D : écart ajouté selon la note, null = ne pas frapper.
-  await p.evaluate((LAG)=>{window.D=[0,0,0,0,0,0,0,0,0,0];window.on=true;let was=null;const f=()=>{const all=[...document.querySelectorAll('.loop ellipse,.loop .long,.loop .short')];const l=all.find(x=>x.classList.contains('lit'))||null;if(window.on&&l&&l!==was){const d=window.D[all.indexOf(l)];if(d!==null)setTimeout(()=>{const t=document.querySelector('.tap');if(t)hit(t)},LAG+d)}was=l;requestAnimationFrame(f)};f()},LAG);
+  // Le robot frappe à l'allumage de la note : la lumière suit le retard mesuré. D : écart ajouté selon la note, null = ne pas frapper.
+  await p.evaluate((LAG)=>{window.D=[0,0,0,0,0,0,0,0,0,0];window.on=true;let was=null;const f=()=>{const all=[...document.querySelectorAll('.loop ellipse,.loop .long,.loop .short')];const l=all.find(x=>x.classList.contains('lit'))||null;if(window.on&&l&&l!==was){const d=window.D[all.indexOf(l)];if(d!==null)setTimeout(()=>{const t=document.querySelector('.tap');if(t)hit(t)},d)}was=l;requestAnimationFrame(f)};f()},LAG);
   const pad=()=>p.innerText('.tap'),K=m==='kid';
   // Le premier niveau, du début à la fin.
   await p.goto(U+'#rythme/'+(K?'pas':'noires'));await p.waitForSelector('.tap.ready');await p.screenshot({path:S('rythme-pret-'+m),fullPage:true});

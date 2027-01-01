@@ -1,4 +1,6 @@
 // Moteur sonore : piano échantillonné, batterie synthétisée, horloge « entendue ».
+import { state } from './store.js';
+
 const SAMPLE_NOTES = [47, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
 
 let ctx = null;
@@ -47,16 +49,25 @@ export async function audioReady() {
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export const now = () => audio().currentTime;
 
-// Instant de la partition que l'on ENTEND au moment perfMs (retard de sortie compris).
-export function heardAt(perfMs) {
-  const c = audio();
-  const fallback = c.currentTime - (c.outputLatency || c.baseLatency || 0) - (performance.now() - perfMs) / 1000;
-  if (!c.getOutputTimestamp) return fallback;
-  const ts = c.getOutputTimestamp();
-  if (!ts.performanceTime || !ts.contextTime) return fallback;
-  const t = ts.contextTime + (perfMs - ts.performanceTime) / 1000;
-  return Math.abs(t - fallback) < 0.6 ? t : fallback;
+// Écart entre l'horloge du son et celle de l'écran. Les téléphones la donnent par à-coups :
+// on garde la médiane des deux dernières secondes, pour que les mesures ne tremblent pas.
+let lags = [], source = '';
+function skew() {
+  const c = audio(), p = performance.now() / 1000, plain = c.currentTime - (c.outputLatency || c.baseLatency || 0) - p;
+  const ts = c.getOutputTimestamp?.(), exact = ts?.performanceTime && ts.contextTime ? ts.contextTime - ts.performanceTime / 1000 : null;
+  const good = exact !== null && Math.abs(exact - plain) < 0.6, v = good ? exact : plain, from = good ? 'exact' : 'plain';
+  // Autre source, pause du son ou changement de sortie : l'ancienne mesure ne vaut plus rien.
+  if (from !== source || (lags.length && Math.abs(v - lags.at(-1).v) > 0.2)) lags = [];
+  source = from;
+  lags = lags.filter((x) => p - x.p < 2);
+  if (!lags.length || p - lags.at(-1).p > 0.03) lags.push({ p, v });
+  const sorted = lags.map((x) => x.v).sort((x, y) => x - y);
+  return sorted[sorted.length >> 1];
 }
+// Instant de la partition que l'appareil dit faire entendre au moment perfMs. Sert au calibrage seulement.
+export const heardAt = (perfMs) => perfMs / 1000 + skew();
+// Instant que l'on entend vraiment, retard mesuré compris. Frappes, lumières et partition passent toutes par ici.
+export const heard = (perfMs) => heardAt(perfMs) - state.offset;
 
 export function latencyMs() {
   const c = audio();
@@ -92,6 +103,14 @@ function attackStart(buffer) {
     if (Math.abs(d[i]) > 0.012) return Math.max(0, i / buffer.sampleRate - 0.002);
   }
   return 0;
+}
+
+// Corde pincée : le frottement du doigt précède la note, on part de la note elle-même.
+function pluckStart(buffer) {
+  const d = buffer.getChannelData(0).subarray(0, buffer.sampleRate);
+  let top = 0;
+  for (const v of d) top = Math.max(top, Math.abs(v));
+  return Math.max(0, d.findIndex((v) => Math.abs(v) > top * 0.2) / buffer.sampleRate - 0.004);
 }
 
 export function playNote(midi, { when = 0, velocity = 0.8, duration = null } = {}) {
@@ -216,7 +235,7 @@ export function loadStrings() {
         if (!res.ok) throw new Error(res.status);
         const bytes = await res.arrayBuffer();
         const buffer = await new Promise((ok, ko) => c.decodeAudioData(bytes, ok, ko));
-        (plucked[k] ||= []).push({ note, cents, buffer, start: attackStart(buffer) });
+        (plucked[k] ||= []).push({ note, cents, buffer, start: pluckStart(buffer) });
       } catch (e) { missing++; console.warn('Son de corde indisponible', k, note, e); }
     }))).then(() => { if (missing) pluckedLoading = null; });
   }
@@ -228,7 +247,8 @@ export function playString(k, midi, { when = 0, velocity = 0.8, duration = null 
   const c = audio(), t = Math.max(when, c.currentTime), g = c.createGain(), s = c.createBufferSource();
   s.buffer = near.buffer;
   s.playbackRate.value = 2 ** ((midi - near.note) / 12 - near.cents / 1200);
-  g.gain.setValueAtTime(velocity * (k === 'basse' ? 0.95 : 0.8), t);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(velocity * (k === 'basse' ? 0.95 : 0.8), t + 0.003);
   s.connect(g).connect(master);
   s.start(t, near.start);
   const stop = (at = c.currentTime) => { g.gain.setTargetAtTime(0, Math.max(at, t + 0.02), 0.05); try { s.stop(Math.max(at, t) + 0.4); } catch { /* déjà arrêté */ } };

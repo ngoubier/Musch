@@ -28,6 +28,10 @@ const R = [48, 43, 45, 41], CH = [[60, 64, 67], [59, 62, 67], [60, 64, 69], [60,
 const MEL = [76, 0, 79, 0, 76, 74, 72, 0, 74, 0, 74, 76, 74, 0, 71, 0, 72, 0, 76, 0, 79, 0, 76, 0, 77, 76, 74, 72, 74, 0, 0, 0];
 const COUNTER = [64, 0, 0, 0, 67, 0, 0, 0, 67, 0, 0, 0, 71, 0, 0, 0, 69, 0, 0, 0, 72, 0, 0, 0, 72, 0, 0, 0, 71, 0, 67, 0];
 const soft = (t, m, d, v, cut) => playSynth(m, { when: t, duration: d, type: 'triangle', volume: v, cut });
+// Croches où chaque partie joue, et leur durée, pour dessiner les pistes de l'adulte.
+const each = (f) => Array.from({ length: 32 }, (_, s) => s).filter(f);
+const DRAWN = [[each((s) => s % 4 === 0), .8], [each((s) => s % 4 === 2), .8], [each(() => true), .4], [each((s) => [0, 3, 4, 6].includes(s % 8)), .8], [each((s) => s % 4 === 0), 2], [each((s) => MEL[s]), .8], [each(() => true), .6], [each((s) => s % 8 === 0), 7.6], [each((s) => s % 8 === 4), 1.8], [each((s) => s % 8 === 0), 7.6], [each((s) => COUNTER[s]), 2.6]];
+const lane = (i) => `<svg viewBox="0 0 320 10" preserveAspectRatio="none">${DRAWN[i][0].map((s) => `<path d="M${s * 10} 5h${DRAWN[i][1] * 10}"/>`).join('')}</svg>`;
 // Nom adulte, nom enfant, couleur, jeu de la croche s à l'instant t.
 const PART = [
   ['Grosse caisse', 'Tambour', 'n0', (s, t) => s % 4 === 0 && playDrum('kick', t, 0.6)],
@@ -75,7 +79,8 @@ export function stage() {
     const b = h('button', { type: 'button', class: `${child ? 'mus' : `laneb ${PART[i][2]}`}${has ? '' : ' wait'}`, disabled: !has, 'aria-pressed': has ? String(!off.has(i)) : null,
       'aria-label': has ? `${child ? `${ARRIVAL[i]}, ` : ''}${nom}` : child ? 'Musicien à inviter' : 'Piste à gagner',
       onclick: () => { if (off.has(i)) off.delete(i); else off.add(i); b.classList.toggle('off', off.has(i)); b.setAttribute('aria-pressed', String(!off.has(i))); } },
-      child && h('span', { html: animal(i, has && dressed(i)) }), h('span', {}, nom), !child && h('b'));
+      child && h('span', { html: animal(i, has && dressed(i)) }), h('span', {}, nom), !child && h('b', { html: has ? lane(i) : null }));
+    if (!child && i === got - 1) b.classList.add('last');
     b.classList.toggle('off', off.has(i));
     return b;
   });

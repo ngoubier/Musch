@@ -57,7 +57,7 @@ function wav(b) {
     const load = async (x, content) => x.setInputFiles('input[type=file]', content === undefined ? file : { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(content) });
     await load(q, 'pas du json'); await q.waitForSelector('.toast >> text=pas une sauvegarde'); ok(!await q.$('.faces'), 'fichier étranger refusé');
     await load(q); await q.waitForSelector('.faces'); ok((await q.innerText('.faces')).includes('<i>Ana</i>') && (await q.innerText('.faces')).includes('Léo'), 'profils retrouvés sur un appareil neuf'); await clean(q, 'reprise');
-    await q.click('.faces button >> nth=0'); await q.waitForSelector('.stage'); ok(/120 points/.test(await q.innerText('.score')), 'points retrouvés');
+    await q.click('.faces button >> nth=0'); await q.waitForSelector('.stage'); await q.click('.tabs a >> nth=3'); ok(/120 points/.test(await q.innerText('.lvl')), 'points retrouvés');
     // Progression des deux côtés : on garde le meilleur.
     await p.evaluate(async () => { const s = await import('./js/store.js'); s.pick('adulte'); s.state.best['adulte/lecons/cadence'] = 3; s.state.best['adulte/lecons/silence'] = 1; s.state.jeu.adulte.pts = 500; s.save(); });
     await p.goto(`${U}#jouer`); await p.goto(`${U}#reglages`); await load(p); await p.waitForSelector('text=progressions retrouvées');

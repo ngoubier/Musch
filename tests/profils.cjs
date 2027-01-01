@@ -19,14 +19,15 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
     const add = async (nom, mode, pic) => { await p.fill('input', nom); await p.click(`.field .switch button >> nth=${mode}`); await p.click(`.picks button >> nth=${pic}`); };
 
     await p.goto(U); await clean('première visite'); await shot('premiere');
-    await p.dispatchEvent('.arc >> nth=2', 'pointerdown'); ok(await p.$$eval('.hit', (e) => e.length) === 4, `${tag} toucher le mi fait sauter ses animaux`);
+    await p.dispatchEvent('.touche >> nth=2', 'pointerdown'); ok(await p.$eval('.hit', (e) => e.ariaLabel) === 'mi', `${tag} toucher le mi l'enfonce`); await p.waitForTimeout(350); ok(!await p.$('.hit'), `${tag} la touche remonte`);
+    await p.click('.ecoute'); await p.waitForTimeout(250); ok(await p.$('.touche.hit') && await p.innerText('.ecoute') === 'Arrêter', `${tag} l'Ode à la joie se joue`); await p.click('.ecoute'); await p.waitForTimeout(700); ok(!await p.$('.hit') && await p.innerText('.ecoute') === 'Écouter', `${tag} et s'arrête`);
     await p.click('.start'); ok(await p.isDisabled('.go'), `${tag} prénom obligatoire`); await add('Léa', 0, 6); await clean('création enfant'); await shot('creation');
     await p.click('.go'); await p.waitForSelector('.stage'); await clean('accueil enfant'); await shot('accueil-enfant');
     ok((await p.innerText('.me')).startsWith('Léa') && await p.$('body.enfant'), `${tag} accueil de Léa en mode enfant`);
     if (tag === 'tel') ok(await p.evaluate(() => document.querySelector('.missions').getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top), `${tag} accueil enfant sur un écran`);
     await p.evaluate(async () => { (await import('./js/store.js')).recordStars('lecons/grave-aigu', 3); });
     await p.click('.me'); await p.click('.faces a'); await add('Alexandra-Zoé', 1, 1); await shot('creation-adulte'); await p.click('.go'); await p.waitForSelector('body.adulte .stage'); await clean('accueil adulte'); await shot('accueil-adulte');
-    if (tag === 'tel') ok(await p.evaluate(() => document.querySelector('.missions').getBoundingClientRect().bottom <= document.querySelector('.tabs').getBoundingClientRect().top), `${tag} accueil adulte sur un écran`);
+    if (tag !== 'tel-h') ok(await p.evaluate(() => { const t = document.querySelector('.tabs').getBoundingClientRect(); return document.querySelector('.sheet1 .next1').getBoundingClientRect().bottom <= (t.top > 100 ? t.top : innerHeight); }), `${tag} la séance de l'adulte tient sur un écran`); ok(await p.$$eval('.sheet1 .n', (e) => e.length) > 3, `${tag} début du morceau écrit`);
     let s = await data(); ok(s.profils.length === 2 && s.profils[0].jeu.enfant.pts === 6 && !Object.keys(s.profils[1].best).length, `${tag} progressions séparées`);
     for (let i = 0; i < 4; i++) { await p.click(`.tabs a >> nth=${i}`); await p.waitForTimeout(60); await clean(`onglet ${i}`); ok(await p.$eval(`.tabs a >> nth=${i}`, (e) => e.getAttribute('aria-current') === 'page'), `${tag} onglet ${i} actif`); await shot(`onglet-${i}`); }
 
@@ -44,8 +45,8 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
   const old = async () => {
     const c = await b.newContext({ viewport: { width: 360, height: 700 }, serviceWorkers: 'block' }), p = await c.newPage(); await p.goto(U);
     await p.evaluate((K) => { localStorage[K] = JSON.stringify({ mode: 'adulte', names: 'en', offset: 0.07, calibrated: true, voice: false, range: { lo: 45, hi: 64 }, best: { 'adulte/lecons/cadence': 3, 'enfant/lecons/silence': 2, 'enfant/piano/x': 1 }, errors: {}, jeu: { adulte: { pts: 250, jours: {}, joue: {}, records: { rythme: 15 }, vus: [], bonus: '' } } }); }, KEY);
-    await p.reload(); ok((await p.innerText('.faces')).replace(/\s+/g, ' ').startsWith('Enfant Enfant A Adulte Adulte'), 'ancienne progression : deux profils');
-    await p.click('.faces button >> nth=1'); await p.waitForSelector('.stage'); ok(/250 points/.test(await p.innerText('.score')) && await p.$$eval('.laneb:not(.wait)', (e) => e.length) === 1, 'adulte : points et piste gardés');
+    await p.reload(); ok((await p.innerText('.faces')).replace(/\s+/g, ' ').startsWith('Enfant Enfant, 1 leçon sur 34 A Adulte Adulte, 1 leçon sur 50'), 'ancienne progression : deux profils');
+    await p.click('.faces button >> nth=1'); await p.waitForSelector('.stage'); ok(await p.$$eval('.laneb:not(.wait)', (e) => e.length) === 1, 'adulte : piste gardée'); await p.click('.tabs a >> nth=3'); ok(/250 points/.test(await p.innerText('.lvl')), 'adulte : points gardés, avec les badges');
     await p.goto(`${U}#reglages`); await p.click('text=C D E'); const s = await p.evaluate((K) => JSON.parse(localStorage[K]), KEY);
     ok(s.offset === 0.07 && s.calibrated && s.profils[1].range.lo === 45 && s.profils[1].jeu.adulte.records.rythme === 15, 'réglages, voix et records gardés'); ok(s.profils[0].best['enfant/lecons/silence'] === 2 && Object.keys(s.profils[0].best).length === 2, 'enfant : leçons gardées');
     await c.close();

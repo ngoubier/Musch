@@ -1,5 +1,5 @@
 // Règles du jeu : points, missions du jour, badges, records. Rien ne se perd jamais.
-import { h, header, tabs } from './ui.js';
+import { h, header, tabs, icon } from './ui.js';
 import { state, save, kid, starsFor, onResult } from './store.js';
 
 export const STEP = { enfant: 50, adulte: 200 };
@@ -38,7 +38,7 @@ export function missions(next = true) {
   ].map((m) => ({ ...m, done: !!done[m.id] }));
 }
 
-function week() {
+export function week() {
   const d = new Date();
   const now = (d.getDay() + 6) % 7;
   const days = Array.from({ length: 7 }, (_, i) => dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - now + i)));
@@ -144,7 +144,7 @@ function level() {
   const top = n >= (kid() ? MEMBERS.enfant : RANKS.length - 1);
   return h('div', { class: 'lvl' },
     h('strong', {}, kid() ? `${pts} étoile${pts > 1 ? 's' : ''}` : `Niveau ${Math.min(n + 1, RANKS.length)}, ${RANKS[Math.min(n, RANKS.length - 1)]}`),
-    h('span', { class: 'note' }, top ? (kid() ? 'Tous les costumes sont gagnés !' : `${pts} points`) : kid() ? `Encore ${left} pour le prochain costume` : `${left} points avant ${RANKS[n + 1]}`),
+    h('span', { class: 'note' }, top ? (kid() ? 'Tous les costumes sont gagnés !' : `${pts} points`) : kid() ? `Encore ${left} pour le prochain costume` : `${pts} points, encore ${left} avant ${RANKS[n + 1]}`),
     h('div', { class: 'meter' }, h('b', { style: `width:${top ? 100 : ((pts % step) / step) * 100}%` })));
 }
 function weekRow() {
@@ -154,11 +154,18 @@ function weekRow() {
     h('div', { class: 'week', role: 'img', 'aria-label': `${n} jours d’entraînement cette semaine` }, days.map((d, i) => h('div', { class: `${d ? 'on' : ''}${i === now ? ' now' : ''}` }, h('b'), 'LMMJVSD'[i]))));
 }
 
-export function awardsScreen(root) {
+// Les trois missions : sur l'accueil de l'enfant, avec les badges pour l'adulte.
+export function missionList(next) {
+  const list = missions(!!next);
+  return h('section', { class: 'missions' }, h('div', { class: 'head3' }, h('h2', {}, kid() ? 'Tes missions' : 'Aujourd’hui'), h('span', { class: 'note' }, `${list.filter((m) => m.done).length} sur 3`)),
+    h('div', { class: 'tri' }, list.map((m) => h('a', { class: m.done ? 'ok' : '', href: m.href || (next ? `#lecons/${next.id}` : '#lecons'), 'aria-label': `${m.text}${m.done ? ', fait' : ''}` }, h('i', {}, m.done && icon('check')), m.text))));
+}
+
+export function awardsScreen(root, next) {
   const g = game();
   const kept = Object.entries(RECORDS).filter(([k]) => g.records[k] !== undefined);
   root.append(header(kid() ? 'Mes médailles' : 'Badges et records', null), h('div', { class: 'game' },
-    level(), !kid() && weekRow(),
+    level(), !kid() && weekRow(), !kid() && missionList(next),
     h('p', { class: 'lead' }, kid() ? 'Une médaille pour chaque chose que tu sais faire.' : 'Chaque badge correspond à une compétence mesurée, pas à du temps passé.'),
     h('div', { class: 'badges' }, BADGES[state.mode].map(([nom, desc, c, won]) => { const ok = won(); return h('div', { class: `badge ${ok ? `got ${c}` : ''}` }, h('strong', {}, nom), h('span', {}, `${ok ? 'Gagné. ' : ''}${desc}`)); })),
     !kid() && h('h2', {}, 'Vos records'),

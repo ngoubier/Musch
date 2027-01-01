@@ -1,4 +1,5 @@
 // Accords enrichis : diminués, augmentés, suspendus, 7e, 9e, 11e et 13e. Pour l'enfant, une tour de notes.
+import { nameClass } from './notes.js';
 import { h, fill, header, button, icon, stars, speak, reminder, choiceGrid } from './ui.js';
 import { state, save, kid, starsFor, recordStars } from './store.js';
 import { playInstrument, playNote } from './audio.js';
@@ -98,7 +99,7 @@ const kept = (id) => (Array.isArray(state.enrichis?.[id]) ? state.enrichis[id] :
 function heard(id, x) { const l = kept(id); if (!l.includes(x)) save({ enrichis: { ...state.enrichis, [id]: [...l, x] } }); return kept(id).length; }
 const chips = (k, pc, onclick) => tones(k).map((x, i) => {
   const n = spell(pc, x.deg, x.semi), double = /♭♭|♯♯/.test(n) && spell((pc + x.semi) % 12, 1, 0);
-  return h(onclick ? 'button' : 'div', { type: onclick && 'button', class: `r${x.deg === 4 ? 3 : x.deg}`, 'data-f': `t${i}`, onclick: onclick && (() => onclick(x)) }, n, double && h('em', {}, ` (${double})`), h('small', {}, x.role));
+  return h(onclick ? 'button' : 'div', { type: onclick && 'button', class: nameClass(n), 'data-f': `t${i}`, onclick: onclick && (() => onclick(x)) }, n, double && h('em', {}, ` (${double})`), h('small', {}, x.role));
 });
 
 export function colorsScreen(root, place) {
@@ -163,7 +164,7 @@ export function colorsScreen(root, place) {
       let to = Math.max(r + t.at(-1).semi, from + 16);
       while (!white(to)) to++;
       for (let m = from; m <= to; m++) if (white(m)) W.push(m);
-      const key = (tag, m, style) => { const i = t.findIndex((x) => r + x.semi === m); return h(tag, { class: i < 0 ? '' : `on r${t[i].deg === 4 ? 3 : t[i].deg}`, 'data-i': i < 0 ? null : String(i), style }); };
+      const key = (tag, m, style) => { const i = t.findIndex((x) => r + x.semi === m); return h(tag, { class: i < 0 ? '' : `on ${nameClass(spell(pc, t[i].deg, t[i].semi))}`, 'data-i': i < 0 ? null : String(i), style }); };
       fill(keys, ...W.map((m) => key('i', m)), ...W.slice(0, -1).map((m, i) => !white(m + 1) && key('u', m + 1, `left:calc(4px + (100% - 8px) * ${(i + 1) / W.length} - ${32 / W.length}%);width:${64 / W.length}%`)));
       redraw(list, chips(k, pc, (x) => snd.hit([[0, (at) => playNote(r + x.semi, { when: at, duration: 0.7, velocity: 0.7 })]])));
       fill(text, h('strong', {}, `${feel}. `), why);
@@ -228,7 +229,7 @@ export function colorsScreen(root, place) {
     function paint() {
       const [, ids, moods] = SHAPES[shape], [f, t] = moods[n - 3];
       tw.className = `tower ${shape}`;
-      redraw(tw, ids.slice(0, n).map((id, i) => h('button', { type: 'button', 'data-f': `e${i}`, class: `r${T[id][0]}`, onclick: () => snd.hit([[0, (at) => playNote(60 + T[id][1], { when: at, duration: 0.7, velocity: 0.7 })]]) }, id === 'd7' ? spell(9, 1, 0) : spell(0, T[id][0], T[id][1]))), h('span', { html: mood(f) }));
+      redraw(tw, ids.slice(0, n).map((id, i) => h('button', { type: 'button', 'data-f': `e${i}`, class: id === 'd7' ? 'n9' : nameClass(spell(0, T[id][0], T[id][1])), onclick: () => snd.hit([[0, (at) => playNote(60 + T[id][1], { when: at, duration: 0.7, velocity: 0.7 })]]) }, id === 'd7' ? spell(9, 1, 0) : spell(0, T[id][0], T[id][1]))), h('span', { html: mood(f) }));
       info.textContent = t;
       const step = (d, name, on) => h('button', { type: 'button', class: 'btn', 'data-f': `s${d}`, disabled: !on, onclick: () => { n += d; paint(); sing(); } }, name);
       redraw(two, step(-1, 'Enlever un étage', n > 3), step(1, 'Ajouter un étage', n < ids.length));

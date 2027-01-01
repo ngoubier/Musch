@@ -1,7 +1,7 @@
 // Petites leçons : écouter, comprendre, essayer, trois questions, pratiquer.
 import { h, fill, header, tabs, button, icon, stars, speak, choiceGrid, onReminder } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
-import { noteName, noteClass } from './notes.js';
+import { answerClass, noteName, noteClass } from './notes.js';
 import { playNote, playTone, playDrum, loadPiano } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, restSign } from './parts.js';
 import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
@@ -39,7 +39,7 @@ const listen = (title, text, items, after) => ({ box, go }) => {
   const said = h('p', { class: 'lead', role: 'status' });
   fill(box, h('h2', {}, title), text && h('p', { class: 'lead' }, text),
     h('div', { class: 'listenrow' }, items.map((it, i) => {
-      const b = h('button', { type: 'button', class: `card ${it.c || ''}${it.score ? ' wide' : ''}`, onclick: () => {
+      const b = h('button', { type: 'button', class: `card ${answerClass(it.label, it.c)}${it.score ? ' wide' : ''}`, onclick: () => {
         run(it.sound());
         b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit', 'heard');
         heard.add(i);
@@ -208,7 +208,7 @@ const ask = (question, choices, draw, why, total = 3) => ({ box, go, result }) =
     const info = h('div', { class: 'feedback', role: 'status' });
     const play = () => { run(sound()); again?.classList.remove('ping'); void again?.offsetWidth; again?.classList.add('ping'); };
     const again = sound && h('button', { type: 'button', class: 'listen', 'aria-label': 'Réécouter', onclick: play }, icon('voice'));
-    const btns = choices.map((c) => h('button', { type: 'button', class: `choice ${c.c || ''}${c.draw ? ' drawn' : ''}`, 'data-id': c.id, 'aria-label': c.aria || null, onclick: (e) => {
+    const btns = choices.map((c) => h('button', { type: 'button', class: `choice ${answerClass(c.label, c.c)}${c.draw ? ' drawn' : ''}`, 'data-id': c.id, 'aria-label': c.aria || null, onclick: (e) => {
       const ok = c.id === ans;
       if (ok) good++;
       btns.forEach((b) => { b.disabled = true; if (b.dataset.id === ans) b.classList.add('right'); });

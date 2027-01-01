@@ -38,7 +38,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
     await p.click('.me'); await p.click('.links button'); await shot('modifier'); await p.click('.faces button >> nth=0');
     ok(await p.inputValue('input') === 'Léa', `${tag} fiche de Léa`); await p.fill('input', '<b>Lili</b>'); await p.click('.go'); await p.waitForSelector('.faces'); ok((await p.innerText('.faces button >> nth=0')).includes('<b>Lili</b>'), `${tag} prénom affiché tel quel`);
     s = await data(); ok(s.profils[0].best['enfant/lecons/grave-aigu'] === 3, `${tag} modifier garde la progression`);
-    await p.click('.links button'); await p.click('.faces button >> nth=0'); await p.click('.warn'); ok((await data()).profils.length === 2, `${tag} supprimer demande confirmation`); await p.click('.warn'); await p.waitForSelector('.faces'); s = await data(); ok(s.profils.length === 1 && s.profils[0].nom === 'Alexandra-Zoé', `${tag} seul le profil choisi disparaît`);
+    await p.click('.links button'); await p.click('.faces button >> nth=0'); await p.click('.warn'); ok((await data()).profils.length === 2, `${tag} supprimer pose la question pour les grands`); { const [x, y] = (await p.innerText('.gate strong:last-of-type')).match(/\d+/g).map(Number); await p.fill('.gate input', String(x * y)); await p.click('.gate >> text=Valider'); } await p.waitForSelector('.faces'); s = await data(); ok(s.profils.length === 1 && s.profils[0].nom === 'Alexandra-Zoé', `${tag} seul le profil choisi disparaît`);
     await relaunch(); ok(await p.$$eval('.faces button', (e) => e.length) === 1, `${tag} page d'entrée même avec un seul profil`);
     await c.close();
   };

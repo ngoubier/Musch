@@ -11,7 +11,7 @@ function load() {
   let raw = {};
   try { raw = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* stockage illisible ou refusé */ }
   const profils = Array.isArray(raw.profils) ? raw.profils.filter((p) => p && p.id).map((p) => ({ ...blank(), ...p })) : fromOld(raw);
-  return { profils, offset: raw.offset || 0, calibrated: !!raw.calibrated };
+  return { profils, offset: raw.offset || 0, calibrated: !!raw.calibrated, effaces: Array.isArray(raw.effaces) ? raw.effaces : [] };
 }
 // Avant la version 0.7.0, une seule progression par mode et pas de prénom.
 function fromOld(raw) {
@@ -22,16 +22,33 @@ function fromOld(raw) {
     range: m === 'adulte' ? raw.range || null : null, best: own(raw.best, m), errors: own(raw.errors, m), jeu: raw.jeu?.[m] ? { [m]: raw.jeu[m] } : {},
   }));
 }
+// Prévient quand l'appareil refuse d'enregistrer, puis quand tout rentre dans l'ordre.
+let kept = true, onKeep = () => {};
+const keep = (ok) => { if (ok !== kept) { kept = ok; onKeep(ok); } };
+export function watchStorage(f) {
+  onKeep = f;
+  try { localStorage.setItem(`${KEY}:essai`, '1'); localStorage.removeItem(`${KEY}:essai`); } catch { keep(false); }
+}
+// Demande au navigateur de ne pas effacer la progression quand la place manque.
+let asked = false;
+function protect() {
+  if (asked) return;
+  asked = true;
+  navigator.storage?.persist?.().catch(() => { /* refusé */ });
+}
 export function save(patch = {}) {
   Object.assign(state, patch);
   const p = data.profils.find((x) => x.id === state.id);
   if (p) for (const f of FIELDS) p[f] = state[f];
   data.offset = state.offset;
   data.calibrated = state.calibrated;
-  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* stockage refusé */ }
+  try { localStorage.setItem(KEY, JSON.stringify(data)); keep(true); } catch { keep(false); }
 }
+// Renvoie de quoi annuler.
 export function reset() {
+  const id = state.id, before = structuredClone(data.profils.find((x) => x.id === id));
   save({ best: {}, errors: {}, range: null, jeu: {}, orchestre: null, arrangement: null, accords: null, enrichis: null, revoir: {}, niveau: null });
+  return () => editProfile(id, before);
 }
 
 /* ---------- Sauvegarde ---------- */
@@ -106,10 +123,26 @@ export function editProfile(id, values) {
   if (state.id === id) Object.assign(state, values);
   save();
 }
+// Renvoie de quoi annuler. Ses enregistrements ne partent qu'ensuite, avec forgetTakes.
 export function removeProfile(id) {
+  const at = data.profils.findIndex((x) => x.id === id), p = data.profils[at];
+  if (!p) return () => {};
+  data.effaces.push(id);
   data.profils = data.profils.filter((x) => x.id !== id);
   if (state.id === id) pick(null);
   save();
+  return () => {
+    data.effaces = data.effaces.filter((x) => x !== id);
+    if (!data.profils.some((x) => x.id === id)) data.profils.splice(at, 0, p);
+    save();
+  };
+}
+export async function forgetTakes(drop) {
+  for (const id of [...data.effaces]) {
+    if (!data.profils.some((x) => x.id === id)) await drop(id);
+    data.effaces = data.effaces.filter((x) => x !== id);
+    save();
+  }
 }
 export const kid = () => state.mode === 'enfant';
 
@@ -119,6 +152,7 @@ let listener = () => {};
 export const onResult = (f) => { listener = f; };
 export const result = (r) => listener(r);
 export function recordStars(id, n, mesure = null) {
+  protect();
   const k = `${state.mode}/${id}`;
   if (n > (state.best[k] || 0)) { state.best[k] = n; save(); }
   result({ id, n, mesure });

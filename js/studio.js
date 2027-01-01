@@ -8,12 +8,13 @@ const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', m
 const NAMES = { piano: 'Piano', batterie: 'Batterie', guitare: 'Guitare', basse: 'Basse', son: 'Mon son', orchestre: 'Orchestre', arrangement: 'Arrangement', accords: 'Accords', enrichis: 'Accords enrichis', composer: 'Ma mélodie', improviser: 'Improvisation', micro: 'Au micro' };
 
 let timer = 0;
-export function notice(text, link = null) {
+// link : [texte, adresse ou geste]. gone est appelé si le message part sans qu'on l'ait touché.
+export function notice(text, link = null, { ms = 6000, gone = null } = {}) {
   document.querySelector('.toast')?.remove();
   clearTimeout(timer);
-  const t = h('div', { class: 'toast', role: 'status' }, h('strong', {}, text), link && h('a', { href: link[1], onclick: () => t.remove() }, link[0]));
+  const t = h('div', { class: 'toast', role: 'status' }, h('strong', {}, text), link && (typeof link[1] === 'function' ? h('button', { type: 'button', onclick: () => { clearTimeout(timer); t.remove(); link[1](); } }, link[0]) : h('a', { href: link[1], onclick: () => t.remove() }, link[0])));
   document.body.append(t);
-  timer = setTimeout(() => t.remove(), 6000);
+  timer = setTimeout(() => { t.remove(); gone?.(); }, ms);
 }
 const why = (e) => ({ NotAllowedError: 'Le micro est refusé. Autorisez-le dans les réglages du navigateur.', NotFoundError: 'Aucun micro trouvé.', NotSupportedError: 'Cet appareil ne permet pas d’enregistrer.', QuotaExceededError: 'Il n’y a plus de place sur l’appareil.' }[e?.name] || 'L’enregistrement n’a pas démarré.');
 

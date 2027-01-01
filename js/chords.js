@@ -3,6 +3,7 @@ import { h, fill, header, button, icon, stars, speak, reminder, choiceGrid } fro
 import { state, save, kid, starsFor, recordStars } from './store.js';
 import { audioReady, loadOrchestra, loadPiano, now, heard, playInstrument, playNote } from './audio.js';
 import { run, silence } from './parts.js';
+import { nameClass } from './notes.js';
 
 /* ---------- Accords, comptés depuis la tonique ---------- */
 const QUALITY = { M: [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10] };
@@ -136,7 +137,7 @@ const saved = (id, max) => { const s = state.accords?.[id]; return Array.isArray
 export const redraw = (el, ...parts) => { const f = document.activeElement?.dataset?.f; fill(el, ...parts.flat()); if (f) el.querySelector(`[data-f=${f}]`)?.focus({ preventScroll: true }); };
 
 // Les quatre cases de la suite.
-const slots = (S, cur, pos, draw, name, choose) => S.map((c, i) => h('button', { type: 'button', class: `slot ${c === null ? 'blank' : `ch${c}`}${i === pos ? ' beats' : ''}`, 'data-f': `p${i}`, 'aria-pressed': String(i === cur), 'aria-label': c === null ? `Pas ${i + 1}, vide` : `Pas ${i + 1}, ${name(c)}`, onclick: () => choose(i) }, c === null ? String(i + 1) : draw(c)));
+const slots = (S, cur, pos, draw, name, key, choose) => S.map((c, i) => h('button', { type: 'button', class: `slot ${c === null ? 'blank' : nameClass(chordName(c, key))}${i === pos ? ' beats' : ''}`, 'data-f': `p${i}`, 'aria-pressed': String(i === cur), 'aria-label': c === null ? `Pas ${i + 1}, vide` : `Pas ${i + 1}, ${name(c)}`, onclick: () => choose(i) }, c === null ? String(i + 1) : draw(c)));
 
 export function chordsScreen(root, place) {
   const body = h('div', { class: 'game acc' });
@@ -198,10 +199,10 @@ export function chordsScreen(root, place) {
     speak('Choisis tes amis pour rentrer à la maison.');
     function paint() {
       const before = cur ? S[cur - 1] : null, full = !S.includes(null);
-      redraw(path, slots(S, cur, pos, (c) => [h('span', { html: face(CHORDS[c].face) }), chordName(c, 0)], (c) => CHORDS[c].nom, (i) => { cur = i; paint(); }));
+      redraw(path, slots(S, cur, pos, (c) => [h('span', { html: face(CHORDS[c].face) }), chordName(c, 0)], (c) => CHORDS[c].nom, 0, (i) => { cur = i; paint(); }));
       redraw(palette, CHORDS.slice(0, 6).map((x, i) => {
         const good = before === null ? i === 0 : bond(before, i)[2] && (cur < 3 || i === 0 || !bond(before, 0)[2]);
-        return h('button', { type: 'button', class: `ch${i}${good ? ' friend' : ''}`, 'data-f': `c${i}`, 'aria-label': `${x.nom}, ${chordName(i, 0)}${good ? ', va bien ici' : ''}`, onclick: () => put(i) }, h('span', { html: face(x.face) }), x.nom, h('small', {}, chordName(i, 0)));
+        return h('button', { type: 'button', class: `${nameClass(chordName(i, 0))}${good ? ' friend' : ''}`, 'data-f': `c${i}`, 'aria-label': `${x.nom}, ${chordName(i, 0)}${good ? ', va bien ici' : ''}`, onclick: () => put(i) }, h('span', { html: face(x.face) }), x.nom, h('small', {}, chordName(i, 0)));
       }));
       info.textContent = !full ? (before === null ? 'Choisis le premier pas.' : `Après ${CHORDS[before].nom[0].toLowerCase()}${CHORDS[before].nom.slice(1)}, qui vient ? Les amis sont entourés de vert.`)
         : S[3] === 0 ? (S.filter((c) => CHORDS[c].q === 'm').length > 1 ? 'Un peu triste en chemin, mais te voilà rentré à la maison !' : 'Te voilà à la maison : la musique se repose.')
@@ -248,10 +249,10 @@ export function chordsScreen(root, place) {
     }
     function paint() {
       const before = cur ? S[cur - 1] : null, c = S[cur], l = before !== null && c !== null ? bond(before, c) : null;
-      redraw(path, slots(S, cur, pos, (x) => [chordName(x, key), h('small', {}, CHORDS[x].d)], (x) => chordName(x, key), (i) => { cur = i; feel = null; paint(); }));
+      redraw(path, slots(S, cur, pos, (x) => [chordName(x, key), h('small', {}, CHORDS[x].d)], (x) => chordName(x, key), key, (i) => { cur = i; feel = null; paint(); }));
       redraw(palette, CHORDS.map((x, i) => {
         const [word, , good] = before === null ? [x.d, '', i < 6] : bond(before, i);
-        return h('button', { type: 'button', class: `ch${i}${good ? '' : ' faint'}`, 'data-f': `c${i}`, onclick: () => put(i) }, chordName(i, key), h('small', {}, word));
+        return h('button', { type: 'button', class: `${nameClass(chordName(i, key))}${good ? '' : ' faint'}`, 'data-f': `c${i}`, onclick: () => put(i) }, chordName(i, key), h('small', {}, word));
       }));
       if (!moods.children.length) moods.append(...Object.entries(MOODS).map(([id, [name, list]]) => h('button', { type: 'button', 'data-id': id, onclick: () => { feel = id; S = [...list]; cur = 3; keep(); listen(); } }, name)));
       for (const b of moods.children) b.setAttribute('aria-pressed', String(b.dataset.id === feel));

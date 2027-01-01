@@ -105,13 +105,23 @@ let hasLesson = (id) => !!id;
 export const onReminder = (f) => { hasLesson = f; };
 export const reminder = (exo) => hasLesson(LESSON_OF[exo]) && h('a', { class: 'btn quiet small rappel', href: `#lecons/${LESSON_OF[exo]}` }, kid() ? 'Revoir la leçon' : 'Rappel');
 
+// Effacement : la question pour les grands dès qu'un enfant joue sur l'appareil, sinon une confirmation.
+export function eraser(label, ask, children, then, kind) {
+  const box = h('div'), b = button(label, () => {
+    if (children()) { gate(box, then, ask); return; }
+    fill(box, h('div', { class: 'gate' }, h('strong', {}, ask), h('div', { class: 'row' }, button('Effacer', then, { kind: 'small' }), button('Annuler', () => { box.replaceChildren(); b.focus(); }, { kind: 'small quiet' }))));
+    box.querySelector('button').focus();
+  }, { kind });
+  return [b, box];
+}
+
 // Petite question qui arrête les plus jeunes avant de sortir de l'application.
-export function gate(box, then) {
+export function gate(box, then, title = null) {
   const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
   const input = h('input', { type: 'text', inputmode: 'numeric', maxlength: 3, autocomplete: 'off', 'aria-label': `${a} fois ${b}` });
   const go = () => { if (Number(input.value) === a * b) { box.replaceChildren(); then(); } else { input.value = ''; input.placeholder = 'Non'; input.focus(); } };
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-  fill(box, h('div', { class: 'gate' }, h('strong', {}, `Pour les grands : ${a} × ${b} ?`), h('div', { class: 'row' }, input, button('Valider', go, { kind: 'small' }), button('Annuler', () => box.replaceChildren(), { kind: 'small quiet' }))));
+  fill(box, h('div', { class: 'gate' }, title && h('strong', {}, title), h('strong', {}, `Pour les grands : ${a} × ${b} ?`), h('div', { class: 'row' }, input, button('Valider', go, { kind: 'small' }), button('Annuler', () => box.replaceChildren(), { kind: 'small quiet' }))));
   input.focus();
 }
 

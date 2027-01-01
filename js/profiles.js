@@ -1,7 +1,7 @@
 // Page d'entrée : un clavier à jouer, puis « Qui joue ? ». Et la fiche d'un profil.
-import { h, fill, header, button, icon } from './ui.js';
+import { h, fill, header, button, icon, eraser } from './ui.js';
 import { LESSONS } from './lessons.js';
-import { profiles, pick, addProfile, editProfile, removeProfile } from './store.js';
+import { state, profiles, pick, addProfile, editProfile, removeProfile, forgetTakes } from './store.js';
 import { restoreButton, notice } from './studio.js';
 import { dropTakesOf } from './recorder.js';
 import { animal, ANIMALS } from './band.js';
@@ -121,17 +121,17 @@ export function profileScreen(root, id) {
     ok.disabled = !d.nom.trim();
     ok.lastChild.textContent = !d.nom.trim() ? 'Écrivez un prénom' : old ? 'Enregistrer' : `C’est parti, ${d.nom.trim()} !`;
   };
-  let sure = false;
-  const erase = old && button('Supprimer ce profil', () => {
-    if (!sure) { sure = true; erase.lastChild.textContent = `Effacer ${old.nom} et toute sa progression ?`; return; }
-    removeProfile(id);
-    dropTakesOf(id).catch(() => { /* rien d'enregistré */ });
+  const erase = old && eraser('Supprimer ce profil', `Effacer ${old.nom} et toute sa progression ?`, () => profiles().some((p) => p.mode === 'enfant'), () => {
+    const mine = state.id === id, undo = removeProfile(id);
+    const forget = () => forgetTakes(dropTakesOf).catch(() => { /* rien d'enregistré */ });
+    // Après l'écran des joueurs, qui retire les messages.
+    window.addEventListener('hashchange', () => notice(`Profil effacé : ${old.nom}`, ['Annuler', () => { undo(); if (mine && !state.id) pick(id); go('#joueurs'); }], { ms: 12000, gone: forget }), { once: true });
     go('#joueurs');
-  }, { kind: 'quiet warn' });
+  }, 'quiet warn');
   root.append(header(old ? 'Modifier le profil' : 'Nouveau profil', '#joueurs'), h('div', { class: 'game' },
     h('div', { class: 'field' }, h('strong', {}, 'Prénom'), input),
     h('div', { class: 'field' }, h('strong', {}, 'Mode'), h('div', { class: 'switch' }, modes), why),
-    h('div', { class: 'field' }, h('strong', {}, 'Image'), picks), ok, erase || ''));
+    h('div', { class: 'field' }, h('strong', {}, 'Image'), picks), ok, ...(erase || [])));
   root.querySelector('.bar a[href="#reglages"]')?.remove();
   paint();
 }

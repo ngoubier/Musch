@@ -2,12 +2,16 @@
 import { h, fill, header, button, speak, reminder, stars } from './ui.js';
 import { state, save, kid, starsFor, recordStars, result } from './store.js';
 import { noteName, noteClass } from './notes.js';
-import { playPatch, cutHz, attackS, releaseS } from './audio.js';
+import { playPatch, cutHz, attackS, releaseS, onCustom } from './audio.js';
 import { run, silence } from './parts.js';
 
 const PLACES = 5;
 const K0 = { h: 0.45, p: 0.25, t: 0.15 };
 export const A0 = { onde: 2, filtre: 0.62, reso: 0.2, att: 0.05, main: 0.7, rel: 0.3, vib: 0, echo: 0.15 };
+// Les sons gardés servent aussi dans l'orchestre, l'arrangement et l'improvisation : [nom court, nom affiché].
+onCustom((k) => state.sons[Number(k.slice(3))]);
+export const mySounds = () => state.sons.map((S, i) => [`son${i}`, S.nom || `${'h' in S ? 'Créature' : 'Mon son'} ${i + 1}`]);
+export const pickSound = (base, value, onpick) => state.sons.length > 0 && h('label', { class: 'monson' }, kid() ? 'Qui joue l’air ?' : 'Mélodie jouée par', h('select', { onchange: (e) => onpick(e.target.value) }, [...base, ...mySounds()].map(([k, n]) => h('option', { value: k, selected: k === value }, n))));
 const lerp = (a, b, t) => a + (b - a) * t;
 const any = (list) => list[Math.floor(Math.random() * list.length)];
 const go = (to) => { location.hash = to; };

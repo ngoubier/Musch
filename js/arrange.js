@@ -3,6 +3,7 @@ import { h, fill, header, button, icon, stars, speak, reminder, choiceGrid } fro
 import { state, save, kid, starsFor, recordStars } from './store.js';
 import { audioReady, loadOrchestra, loadPiano, now, playDrum, playInstrument, playNote } from './audio.js';
 import { silence } from './parts.js';
+import { mySounds, pickSound } from './sound.js';
 import { animal } from './band.js';
 
 /* ---------- La chanson : Au clair de la lune, deux airs de 4 mesures. [temps, durée, note] ---------- */
@@ -25,13 +26,13 @@ const KEYS = Object.keys(TRACKS);
 const BEATS = 16;
 
 // Une piste dans une section : [temps, jouer(instant, durée d'un temps)].
-function events(k, air, style, harm) {
+function events(k, air, style, harm, solo = 'flute') {
   const chords = HARMONY[harm][air], at = (t) => CHORD[chords[Math.min(7, Math.floor(t / 2))]], out = [];
   const tone = (t, d, name, m, v) => out.push([t, (when, b) => playInstrument(name, m, { when, duration: d * b, velocity: v })]);
   const key = (t, d, m, v) => out.push([t, (when, b) => playNote(m, { when, duration: d * b, velocity: v })]);
   const hit = (t, name, v) => out.push([t, (when) => playDrum(name, when, v)]);
   const bars = [0, 4, 8, 12];
-  if (k === 'mel') for (const [t, d, m] of TUNE[air]) tone(t, d, 'flute', m, 0.8);
+  if (k === 'mel') for (const [t, d, m] of TUNE[air]) tone(t, d, solo, m, 0.8);
   // La seconde voix prend la note de l'accord la plus proche, au moins une tierce sous la mélodie.
   if (k === 'voix') for (const [t, d, m] of TUNE[air]) tone(t, d, 'violon', Math.max(...at(t).slice(1).flatMap((x) => [x - 12, x, x + 12]).filter((x) => x <= m - 3)), 0.42);
   if (k === 'nappe') chords.forEach((c, i) => CHORD[c].slice(1).forEach((m) => tone(i * 2, 2, 'clar', m, 0.17)));
@@ -82,7 +83,7 @@ async function play(song, from, onpos) {
     while (!over && t < c + 0.2) {
       if (!p) marks.push([t, i]);
       const s = song.at(i), b = 60 / STYLES[s.style].bpm;
-      for (const k of s.on) for (const [q, f] of events(k, s.air, s.style, s.harm)) if (q >= p && q < p + 0.5) {
+      for (const k of s.on) for (const [q, f] of events(k, s.air, s.style, s.harm, s.solo)) if (q >= p && q < p + 0.5) {
         const stop = f(t + (q - p) * b, b);
         if (stop) ringing.push([t + 5 * b + 1, stop]);
       }
@@ -108,7 +109,7 @@ const SECTIONS = [['Intro', 'A'], ['A', 'A'], ['A', 'A'], ['B', 'B'], ['A', 'A']
 function saved(id, count, start) {
   const s = state.arrangement?.[id] || {};
   return {
-    style: STYLES[s.style] ? s.style : 'pop', harm: HARMONY[s.harm] ? s.harm : 'simple',
+    style: STYLES[s.style] ? s.style : 'pop', harm: HARMONY[s.harm] ? s.harm : 'simple', solo: mySounds().some(([k]) => k === s.solo) ? s.solo : 'flute',
     on: Array.from({ length: count }, (_, i) => (Array.isArray(s.on?.[i]) ? s.on[i].filter((k) => TRACKS[k]) : [...start])),
   };
 }
@@ -164,7 +165,7 @@ export function arrangeScreen(root, place) {
     it.stop = () => { quiet(); it.busy = false; it.pos = -1; paint(); };
     it.start = (i) => {
       it.busy = true;
-      play({ count: airs.length, at: (k) => ({ air: airs[k], on: S.on[k], style: S.style, harm: S.harm }) }, i, (k) => {
+      play({ count: airs.length, at: (k) => ({ air: airs[k], on: S.on[k], style: S.style, harm: S.harm, solo: S.solo }) }, i, (k) => {
         it.pos = k;
         if (k < 0) { it.busy = false; const n = grade(); if (n > best) { best = n; recordStars(`arrangement/${id}`, n); } }
         paint();
@@ -178,6 +179,7 @@ export function arrangeScreen(root, place) {
       it.keep();
       if (it.busy) it.start(Math.max(0, it.pos)); // le tempo change : on reprend la section
     } }, kid() ? x.enfant : x.nom)));
+    it.voice = pickSound([['flute', 'Flûte']], S.solo, (k) => { S.solo = k; it.keep(); });
     halt = it.stop;
     return it;
   }
@@ -191,7 +193,7 @@ export function arrangeScreen(root, place) {
     const go = button('', () => { if (it.busy) it.stop(); else it.start(0); }, { kind: 'main go' });
     const surprise = () => !same(S.on[2], S.on[1]) && !same(S.on[2], S.on[3]);
     const it = studio('train', S, AIRS, paint, () => (S.on.some((w) => !w.length) ? 0 : surprise() ? 3 : S.on.every((w) => same(w, S.on[0])) ? 1 : 2));
-    show(wagons, name, crew, it.styles, info, go, reminder('arrangement/train'));
+    show(wagons, name, crew, it.styles, it.voice, info, go, reminder('arrangement/train'));
     paint();
     speak('Qui monte dans chaque wagon ?');
     function paint() {
@@ -213,7 +215,7 @@ export function arrangeScreen(root, place) {
     const go = button('', () => { if (it.busy) it.stop(); else it.start(0); }, { kind: 'main go' });
     const it = studio('chanson', S, SECTIONS.map(([, a]) => a), paint, () => (advice(S.on)[0] ? 3 : 1));
     const harm = h('div', { class: 'seg', role: 'group', 'aria-label': 'Harmonie' }, [['simple', 'Accords simples'], ['riche', 'Accords enrichis']].map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(S.harm === k), onclick: (e) => { S.harm = k; for (const b of harm.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); it.keep(); } }, t)));
-    show(it.styles, harm, table, tip, go, reminder('arrangement/chanson'));
+    show(it.styles, harm, it.voice, table, tip, go, reminder('arrangement/chanson'));
     paint();
     function paint() {
       const here = (i) => (i === it.pos ? ' heard' : '');

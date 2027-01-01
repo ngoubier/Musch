@@ -5,7 +5,7 @@ import { startRecording, stopRecording, recording, takes, keepTake, dropTake, MA
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const day = (ms) => new Date(ms).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-const NAMES = { piano: 'Piano', batterie: 'Batterie', son: 'Mon son', orchestre: 'Orchestre', arrangement: 'Arrangement', accords: 'Accords', enrichis: 'Accords enrichis', composer: 'Ma mélodie', improviser: 'Improvisation', micro: 'Au micro' };
+const NAMES = { piano: 'Piano', batterie: 'Batterie', guitare: 'Guitare', basse: 'Basse', son: 'Mon son', orchestre: 'Orchestre', arrangement: 'Arrangement', accords: 'Accords', enrichis: 'Accords enrichis', composer: 'Ma mélodie', improviser: 'Improvisation', micro: 'Au micro' };
 
 let timer = 0;
 export function notice(text, link = null) {

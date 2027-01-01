@@ -21,6 +21,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
   const win = (p, id, n = 3) => p.evaluate(async ([id, n]) => (await import('./js/store.js')).recordStars(id, n), [id, n]);
   // Répond aux questions affichées : juste ou faux.
   const answer = async (p, right, until) => {
+    await p.waitForSelector('.step .choice, .step button'); // l'écran précédent porte aussi un a.go
     for (let k = 0; k < 90 && !(await p.$(until)); k++) await p.evaluate((right) => {
       const s = document.querySelector('.feedback .btn'); if (s) { s.click(); return; }
       const list = [...document.querySelectorAll('.choice:not(:disabled)')]; if (!list.length) { document.querySelector('button.go')?.click(); return; }

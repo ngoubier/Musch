@@ -2,6 +2,7 @@ import { h, fill, header, button, icon, stars, speak } from './ui.js';
 import { kid, state, save, starsFor, recordStars, result } from './store.js';
 import { isBlack, noteName, noteClass } from './notes.js';
 import { audioReady, loadPiano, playNote, playDrum, schedule, now, heardAt } from './audio.js';
+import { listenMidi, midiPanel } from './midi.js';
 import { SONGS } from './songs.js';
 import { drawScore, SIGN } from './score.js';
 import { grade } from './loop.js';
@@ -22,10 +23,10 @@ export function pianoBoard({ glide = false, onpress = () => true, sustain = () =
     if (!sustain()) o.stop();
     if (![...held.values()].some((x) => x.midi === o.midi)) keys.get(o.midi)?.classList.remove('down', 'bad');
   };
-  const press = (id, midi, at = performance.now()) => {
+  const press = (id, midi, at = performance.now(), force = null) => {
     if (midi === null || midi === undefined || held.get(id)?.midi === midi) return;
     lift(id);
-    held.set(id, { midi, stop: playNote(midi) });
+    held.set(id, { midi, stop: playNote(midi, force === null ? {} : { velocity: 0.12 + 0.88 * force }) });
     const k = keys.get(midi);
     k?.classList.add('down');
     if (onpress(midi, at) === false) k?.classList.add('bad');
@@ -58,11 +59,12 @@ export function pianoBoard({ glide = false, onpress = () => true, sustain = () =
     ['keyup', (e) => lift(e.code)], ['blur', release],
   ];
   on.forEach(([n, f]) => window.addEventListener(n, f));
+  const unplug = listenMidi((m, v, at) => { if (v) press(`midi${m}`, m, at, v); else lift(`midi${m}`); });
   const only = (cls, m) => { for (const [q, k] of keys) k.classList.toggle(cls, q === m); };
   return { el, keys, build, press, lift, release, next: (m) => only('next', m), demo: (m) => only('demo', m),
     // Les numéros des doigts, posés sur les touches de départ.
     fingers(hand) { for (const [m, k] of keys) { k.querySelector('b')?.remove(); if (hand?.[m]) k.querySelector('.label')?.prepend(h('b', {}, hand[m])); } },
-    destroy() { release(); on.forEach(([n, f]) => window.removeEventListener(n, f)); } };
+    destroy() { release(); unplug(); on.forEach(([n, f]) => window.removeEventListener(n, f)); } };
 }
 
 /* ---------- Jeu libre ---------- */
@@ -124,7 +126,7 @@ function pieces(root) {
   });
   root.append(header('Piano'), h('div', { class: 'game' },
     h('a', { class: 'btn main', href: '#piano/libre', style: 'text-decoration:none' }, icon('piano'), kid() ? 'Je joue ce que je veux' : 'Jeu libre'),
-    h('p', { class: 'lead' }, kid() ? 'Ou écoute, puis choisis ta chanson.' : 'Ou apprenez un morceau, du plus simple au plus exigeant.'), box));
+    h('p', { class: 'lead' }, kid() ? 'Ou écoute, puis choisis ta chanson.' : 'Ou apprenez un morceau, du plus simple au plus exigeant.'), box, midiPanel()));
   if (kid()) speak('Écoute, puis choisis ta chanson.');
   return () => run.stop();
 }

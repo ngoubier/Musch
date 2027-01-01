@@ -4,6 +4,7 @@ import { state, save, kid, starsFor, recordStars, result } from './store.js';
 import { noteName } from './notes.js';
 import { audioReady, loadOrchestra, now, orchestraLevel, playInstrument } from './audio.js';
 import { run, silence } from './parts.js';
+import { mySounds } from './sound.js';
 import { animal } from './band.js';
 
 /* ---------- Instruments ---------- */
@@ -226,7 +227,7 @@ export function orchestraScreen(root, place) {
       const [a, b] = span(P, role);
       fill(tabsRow, ...Object.keys(ROLES).map((r) => h('button', { type: 'button', 'aria-pressed': String(r === role), onclick: () => { role = r; paint(); } }, ROLES[r].nom, h('small', {}, P[r].on.length > 1 ? `${P[r].on.length} instr.` : P[r].on.length ? I[P[r].on[0]].nom : 'personne'))));
       const was = document.activeElement?.dataset?.k;
-      fill(ranges, ...PLAYERS.map((k) => {
+      fill(ranges, ...players().map((k) => {
         const f = misfit(P, k, role);
         return h('button', { type: 'button', class: `range fam${I[k].f}`, 'data-k': k, 'aria-pressed': String(P[role].on.includes(k)), 'aria-label': `${I[k].nom}${f ? `, ligne trop ${f}` : ''}`, onclick: () => { const s = P[role].on; if (s.includes(k)) s.splice(s.indexOf(k), 1); else { if (s.length > 1) s.shift(); s.push(k); } change(); } },
           h('span', {}, h('i'), I[k].nom), h('span', { class: `reach${f ? ' bad' : ''}` }, h('u', { style: `left:${pos(I[k].lo)}%;width:${pos(I[k].hi) - pos(I[k].lo)}%` }), h('em', { style: `left:${pos(a)}%;width:${Math.max(1.5, pos(b) - pos(a))}%` })));
@@ -250,12 +251,18 @@ export function orchestraScreen(root, place) {
 const shuffle = (list) => list.map((x) => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 
 /* ---------- Conseils ---------- */
+// Les sons de l'atelier rejoignent l'orchestre, avec une tessiture large.
+const players = () => {
+  for (const k of Object.keys(I)) if (/^son/.test(k)) delete I[k];
+  for (const [k, nom] of mySounds()) I[k] = { nom, le: `votre son « ${nom} »`, f: 3, lo: 36, hi: 96, art: '', son: '' };
+  return [...PLAYERS, ...mySounds().map(([k]) => k)];
+};
 const PLAYERS = ['flute', 'violon', 'clar', 'trompette', 'cor', 'cello', 'xylo'];
 const START = { mel: { on: ['violon'], o: 0 }, con: { on: [], o: 0 }, har: { on: ['trompette'], o: 0 }, bas: { on: [], o: 0 } };
 // L'orchestration gardée dans le profil, si elle est lisible.
-const saved = () => Object.fromEntries(Object.keys(START).map((r) => {
+const saved = (all = players()) => Object.fromEntries(Object.keys(START).map((r) => {
   const p = state.orchestre?.[r] || START[r];
-  return [r, { on: (Array.isArray(p.on) ? p.on : []).filter((k) => PLAYERS.includes(k)).slice(0, 2), o: [-1, 0, 1].includes(p.o) ? p.o : 0 }];
+  return [r, { on: (Array.isArray(p.on) ? p.on : []).filter((k) => all.includes(k)).slice(0, 2), o: [-1, 0, 1].includes(p.o) ? p.o : 0 }];
 }));
 const span = (P, r) => { const ms = ROLES[r].ev.flatMap((e) => e[2]); return [Math.min(...ms) + P[r].o * 12, Math.max(...ms) + P[r].o * 12]; };
 const misfit = (P, k, r) => { const [a, b] = span(P, r); return a < I[k].lo ? 'grave' : b > I[k].hi ? 'aiguë' : ''; };
@@ -264,7 +271,7 @@ export function advice(P) {
   const roles = Object.keys(ROLES);
   for (const r of roles) for (const k of P[r].on) { const f = misfit(P, k, r); if (f) return [false, `${cap(I[k].le)} ne peut pas tout jouer`, `${ROLES[r].nom} : certaines notes sont trop ${f === 'grave' ? 'graves' : 'aiguës'}. ${f === 'grave' ? 'Montez d’une octave' : 'Descendez d’une octave'}, ou changez d’instrument.`]; }
   for (const r of roles) if (!P[r].on.length) return [false, `Personne ne joue ${ROLES[r].la}`, { mel: 'Choisissez l’instrument qu’on doit entendre en premier.', con: 'Une seconde ligne, plus lente, qui répond à la mélodie. La clarinette s’y fond bien.', har: 'Des notes tenues qui remplissent le milieu. Le cor lie bien l’orchestre.', bas: 'Sans basse, l’ensemble flotte. Cherchez un instrument grave.' }[r]];
-  for (const k of PLAYERS) { const rs = roles.filter((r) => P[r].on.includes(k)); if (rs.length > 1) return [false, `${cap(I[k].le)} a plusieurs rôles`, `Un même musicien ne peut pas tenir ${rs.map((r) => ROLES[r].la).join(' et ')} en même temps.`]; }
+  for (const k of players()) { const rs = roles.filter((r) => P[r].on.includes(k)); if (rs.length > 1) return [false, `${cap(I[k].le)} a plusieurs rôles`, `Un même musicien ne peut pas tenir ${rs.map((r) => ROLES[r].la).join(' et ')} en même temps.`]; }
   if (P.har.on.includes('trompette')) return [false, 'La trompette couvre la mélodie', 'Brillante même en accompagnement, elle attire l’oreille. Essayez le cor, ou confiez-lui la mélodie.'];
   if (P.har.on.includes('xylo') || P.bas.on.includes('xylo')) return [false, 'Le xylophone ne tient pas ses notes', 'Il s’éteint aussitôt. L’harmonie et la basse demandent un instrument qui dure.'];
   if (span(P, 'bas')[0] > span(P, 'har')[0]) return [false, 'La basse n’est plus en bas', 'Descendez-la d’une octave, ou montez l’harmonie.'];

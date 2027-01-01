@@ -198,8 +198,51 @@ export function loadOrchestra() {
   }
   return orchestraLoading;
 }
+/* ---------- Guitare et basse ---------- */
+
+// Notes pincées : elles s'éteignent seules. [note MIDI, écart en cents].
+const PLUCKED = { guitare: [[40, -2], [45, 2], [50, 6], [55, 4], [59, 14], [64, 0], [69, 4], [74, 10]], basse: [[28, 0], [33, 2], [38, -2]] };
+const plucked = {};
+let pluckedLoading = null;
+export const stringsPending = () => pluckedLoading;
+export function loadStrings() {
+  if (!pluckedLoading) {
+    const c = audio();
+    let missing = 0;
+    pluckedLoading = Promise.all(Object.entries(PLUCKED).flatMap(([k, list]) => list.map(async ([note, cents]) => {
+      if (plucked[k]?.some((s) => s.note === note)) return;
+      try {
+        const res = await fetch(`samples/gtr/${k}${note}.mp3`);
+        if (!res.ok) throw new Error(res.status);
+        const bytes = await res.arrayBuffer();
+        const buffer = await new Promise((ok, ko) => c.decodeAudioData(bytes, ok, ko));
+        (plucked[k] ||= []).push({ note, cents, buffer, start: attackStart(buffer) });
+      } catch (e) { missing++; console.warn('Son de corde indisponible', k, note, e); }
+    }))).then(() => { if (missing) pluckedLoading = null; });
+  }
+  return pluckedLoading;
+}
+export function playString(k, midi, { when = 0, velocity = 0.8, duration = null } = {}) {
+  const near = plucked[k]?.reduce((a, b) => (Math.abs(b.note - midi) < Math.abs(a.note - midi) ? b : a));
+  if (!near) return playNote(midi, { when, velocity, duration }); // secours tant que les sons chargent
+  const c = audio(), t = Math.max(when, c.currentTime), g = c.createGain(), s = c.createBufferSource();
+  s.buffer = near.buffer;
+  s.playbackRate.value = 2 ** ((midi - near.note) / 12 - near.cents / 1200);
+  g.gain.setValueAtTime(velocity * (k === 'basse' ? 0.95 : 0.8), t);
+  s.connect(g).connect(master);
+  s.start(t, near.start);
+  const stop = (at = c.currentTime) => { g.gain.setTargetAtTime(0, Math.max(at, t + 0.02), 0.05); try { s.stop(Math.max(at, t) + 0.4); } catch { /* déjà arrêté */ } };
+  if (duration !== null) stop(t + duration);
+  return stop;
+}
+
+// Sons de l'atelier : « son0 » à « son4 » se jouent comme des instruments.
+let custom = null;
+export const onCustom = (f) => { custom = f; };
+
 // Joue une note d'instrument et renvoie de quoi l'arrêter. Les timbales sont calculées.
 export function playInstrument(k, midi, { when = 0, duration = 1, velocity = 0.8 } = {}) {
+  if (/^son\d$/.test(k)) { const S = custom?.(k); if (S) return playPatch(S, midi, { when, duration, level: velocity / 0.8 }); }
   const c = audio();
   const t = Math.max(when, c.currentTime);
   const g = c.createGain();
@@ -285,21 +328,21 @@ export const releaseS = (v) => 0.04 + v * v * 2.4;
 
 // S : voix de créature { h, p, t } ou son complet { onde, filtre, reso, att, main, rel, vib, echo }.
 // Sans durée, le son tient jusqu'à l'appel de la fonction renvoyée.
-export function playPatch(S, midi, { when = 0, duration = null } = {}) {
+export function playPatch(S, midi, { when = 0, duration = null, level = 1 } = {}) {
   const c = audio();
   const t = Math.max(when, c.currentTime + 0.005);
   const voice = 'h' in S;
   const hz = 440 * 2 ** ((midi - 69) / 12);
-  const vol = 0.24, a = voice ? 0.04 : attackS(S.att), r = voice ? 0.12 : releaseS(S.rel), keep = voice ? 1 : S.main;
+  const vol = 0.24 * level, a = voice ? 0.04 : attackS(S.att), r = voice ? 0.12 : releaseS(S.rel), keep = voice ? 1 : S.main;
   const f = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();
   f.type = 'lowpass';
   lfo.frequency.value = voice ? 5 + S.t * 6 : 5.5;
   depth.gain.value = voice ? S.t * S.t * 420 : S.vib * 90; // en cents
   lfo.connect(depth);
   const waves = voice ? [['sine', 1.3 * (1 - S.p * 0.7)], ['sawtooth', S.p * 0.8]] : [[WAVES[S.onde], [1.3, 1.25, 0.75, 0.6][S.onde]]];
-  const sources = [lfo, ...waves.map(([type, level]) => {
+  const sources = [lfo, ...waves.map(([type, part]) => {
     const o = c.createOscillator(), n = c.createGain();
-    o.type = type; o.frequency.value = hz; n.gain.value = level;
+    o.type = type; o.frequency.value = hz; n.gain.value = part;
     depth.connect(o.detune);
     o.connect(n).connect(f);
     return o;

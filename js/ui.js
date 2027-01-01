@@ -46,6 +46,8 @@ const PATHS = {
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   bulb: '<path d="M9 18h6M10 21h4M8.500 15c-2-1.500-3-3.300-3-5.500a6.500 6.500 0 0113 0c0 2.200-1 4-3 5.500z"/><path d="M12 6v5M9.800 8.500h4.400"/>',
   record: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500" fill="currentColor"/>',
+  guitar: '<path d="M20 2.500l1.500 1.500-9 9"/><path d="M13 9.500c-2.500-2-5-1-5.500 1-.300 1.500-1 1.800-2.500 2-2.500.500-3.500 3.500-1.500 6.500s5.500 3.500 7 1.500c1-1.200.800-2.500 2-3 2.300-.8 3-3.500 1.300-5.700z"/><circle cx="8.500" cy="15.500" r="1.700" fill="currentColor"/>',
+  bass: '<path d="M5 2v20M10 2v20M15 2v20M20 2v20M3 8h19M3 16h19"/><circle cx="10" cy="12" r="2.600" fill="currentColor"/>',
   hand: '<path d="M8 12V5.500a1.500 1.500 0 013 0V11V4a1.500 1.500 0 013 0v7V6a1.500 1.500 0 013 0v8c0 4-2 7-5.500 7-3 0-4.500-1.500-6-4.500L4 13c1.500-1.500 3-.5 4 1z"/>',
 };
 export const icon = (name, cls = '') =>
@@ -93,6 +95,7 @@ export const LESSON_OF = {
   'accords/chemin': 'maison', 'accords/humeur': 'humeurs', 'accords/suite': 'fonctions', 'accords/reconnaitre': 'emotions',
   'enrichis/tour': 'etages', 'enrichis/devine': 'serrer-etirer', 'enrichis/decouvrir': 'diminue-augmente', 'enrichis/oreille3': 'diminue-augmente', 'enrichis/oreille7': 'septiemes', 'enrichis/oreille9': 'neuviemes', 'enrichis/suite': 'neuviemes',
   'rythme/valse': 'trois-temps', 'rythme/triolets': 'triolets', 'rythme/sixhuit': 'six-huit', 'lecture/fa': 'cle-de-fa', 'lecture/armures': 'armures', 'oreille/gammes2': 'gammes-mineures', 'improviser/libre': 'cinq-notes', 'improviser/question': 'phrases',
+  'guitare/libre': 'manche', 'guitare/accords': 'premiers-accords', 'guitare/suite1': 'changer-accord', 'guitare/suite2': 'changer-accord', 'basse/notes': 'manche', 'basse/suite1': 'basse-batterie', 'basse/suite2': 'basse-batterie',
   'composer/chanson': 'question-reponse', 'composer/theme': 'motif',
   'son/voix': 'rond-piquant', 'son/modele': 'filtre', 'son/modele2': 'mouvement',
 };

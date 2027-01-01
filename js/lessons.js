@@ -5,7 +5,7 @@ import { noteName, noteClass } from './notes.js';
 import { playNote, playTone, playDrum, loadPiano } from './audio.js';
 import { N, chordAt, melody, run, silence, miniKeyboard, staff, midiOf, sheet, restSign } from './parts.js';
 import { artOf, phrase, scope, par, waves, A0 } from './sound.js';
-import { loadOrchestra, playPatch } from './audio.js';
+import { loadOrchestra, loadStrings, playString, playPatch } from './audio.js';
 import { picture, solo, tone } from './orchestra.js';
 import { excerpt } from './arrange.js';
 import { face, MOODS, progression } from './chords.js';
@@ -14,6 +14,7 @@ import { SHAPES, KINDS, chordSound, mood, phraseSound, towerSound } from './colo
 import { arrival, stopBand } from './band.js';
 import { members } from './rewards.js';
 import { parseBar, notation, blocks } from './notation.js';
+import { strumChord } from './strings.js';
 import { rhythmLoop } from './loop.js';
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -236,6 +237,8 @@ const main = (n = 0) => h('div', { class: 'staff', html: `<svg viewBox="0 0 180 
 const show = (title, text, view) => ({ box, go }) => { fill(box, h('h2', {}, title), h('p', { class: 'lead' }, text), view()); speak(`${title} ${text}`); go(); };
 // Notes liées ou détachées, douces ou fortes : [note, durée relative, force]
 const jeu = (ms, tenue, gap = 0.45, force = () => 0.75) => ms.map((m, i) => N(m, i * gap, gap * tenue, force(i)));
+const pince = (m, d = 0) => [d, (t) => playString('guitare', m, { when: t })];
+const grave = (m, d = 0) => [d, (t) => playString('basse', m, { when: t, velocity: 0.9, duration: 1.1 })];
 const CINQ = [60, 62, 64, 65, 67], GAMME = [60, 62, 64, 65, 67, 69, 71, 72];
 
 /* ---------- Dessins ---------- */
@@ -445,6 +448,20 @@ const KID = [
       listen('Finir, ou rester en l’air ?', '', [{ label: 'Fini !', c: 'n0', sound: () => melody([64, 67, 64, 62, 60]) }, { label: 'En l’air…', c: 'n9', sound: () => melody([60, 64, 67, 64, 62]) }], 'Quand on finit sur do, on est rentré à la maison.'),
       quiz('Est-ce que c’est fini ?', [C('o', 'Oui, à la maison', 'n0'), C('n', 'Non, en l’air', 'n9')], (q) => { const ans = 'non'[q] === 'o' ? 'o' : 'n'; return { ans, sound: () => melody(ans === 'o' ? [67, 69, 67, 64, 62, 60] : [[60, 62, 64, 67, 62], [], [64, 62, 60, 64, 69]][q]) }; }, { o: 'On entend le do à la fin.', n: 'Il manque le retour au do.' }),
     ], retenir: 'Do, ré, mi, sol, la : invente ce que tu veux, et finis à la maison.' }]],
+  ['Guitare et basse', [
+    { id: 'manche', titre: 'Les cordes de la guitare', exo: '#guitare/libre', str: true, steps: [
+      listen('Grosse corde, petite corde.', '', [{ label: 'La grosse', c: 'n9', sound: () => [pince(40)] }, { label: 'La petite', c: 'n4', sound: () => [pince(64)] }], 'La grosse corde est grave. La petite est aiguë.'),
+      listen('Une case, et ça monte.', 'La même corde, avec le doigt de plus en plus près du corps.', [{ label: 'Écoute', c: 'n7', sound: () => [64, 65, 66, 67].map((m, i) => pince(m, i * 0.6)) }], 'Plus la corde est courte, plus le son est aigu.'),
+      quiz('Grosse ou petite corde ?', [C('g', 'Grosse', 'n9'), C('p', 'Petite', 'n4')], (q) => { const ans = 'pgp'[q]; return { ans, sound: () => [pince(ans === 'g' ? [45, 40, 45][q] : [64, 59, 67][q])] }; }, { g: 'Grave, comme un ours.', p: 'Aiguë, comme un oiseau.' }),
+    ], retenir: 'Grosse corde : grave. Petite corde : aiguë.' },
+    { id: 'premiers-accords', titre: 'Un doigt, un accord', exo: '#guitare/accords', str: true, steps: [
+      listen('Un accord, c’est plusieurs cordes ensemble.', '', [{ label: 'Do', c: 'n0', sound: () => [strumChord('do')] }, { label: 'Sol', c: 'n7', sound: () => [strumChord('sol')] }, { label: 'La', c: 'n9', sound: () => [strumChord('la')] }], 'Pose les doigts, puis gratte les trois petites cordes.'),
+      quiz('Une corde, ou un accord ?', [C('u', 'Une corde', 'n4'), C('a', 'Un accord', 'n7')], (q) => { const ans = 'aua'[q]; return { ans, sound: () => [ans === 'a' ? strumChord(['do', 'sol', 'sol'][q]) : pince(64)] }; }, { u: 'Une seule note.', a: 'Plusieurs notes ensemble.' }),
+    ], retenir: 'Un accord : plusieurs cordes qui chantent ensemble.' },
+    { id: 'basse-batterie', titre: 'Les pas du géant', exo: '#basse/suite1', str: true, steps: [
+      listen('La basse marche avec le tambour.', '', [{ label: 'Tambour', c: 'n0', sound: () => bars(['h h', 'h h'], { bpm: 76, sound: 'kick', click: false }) }, { label: 'Tambour et basse', c: 'n9', sound: () => [...bars(['h h', 'h h'], { bpm: 76, sound: 'kick', click: false }), ...[36, 36, 33, 33].map((m, i) => grave(m, (i * 120) / 76))] }], 'Ils posent leurs pieds en même temps.'),
+      quiz('Est-ce que la basse joue ?', [C('o', 'Oui', 'n9'), C('n', 'Non', 'n4')], (q) => { const ans = 'ono'[q]; return { ans, sound: () => [...bars(['h h'], { bpm: 80, sound: 'kick' }), ...(ans === 'o' ? [grave(36), grave(31, 1.5)] : [])] }; }, { o: 'On entend un son grave et long.', n: 'Il n’y a que le tambour.' }),
+    ], retenir: 'La basse et le tambour marchent ensemble.' }]],
 ];
 
 const ADULT = [
@@ -754,6 +771,27 @@ const ADULT = [
       facts('Trois gestes', '', [['Répéter', 'reprendre une idée courte, en changer la fin'], ['Respirer', 'laisser au moins deux temps entre deux phrases'], ['Se poser', 'finir sur la tonique, ici la']], { label: 'Une question, une réponse', sound: () => [[57, 0], [60, 0.4], [62, 0.8], [64, 1.2], [57, 2.8], [60, 3.2], [62, 3.6], [57, 4]].map(([m, d]) => N(m, d, 0.7)) }),
       quiz('Question ou réponse ?', [C('q', 'Question, en suspens'), C('r', 'Réponse, posée')], (q) => { const ans = 'rqr'[q]; return { ans, sound: () => melody([[64, 67, 64, 62, 60, 57], [57, 60, 62, 60, 64], [69, 67, 64, 60, 57]][q], 0.42) }; }, { q: 'Elle ne finit pas sur la tonique.', r: 'Elle finit sur la, la tonique.' }),
     ], retenir: 'Une idée courte, un silence, puis sa réponse posée sur la tonique.' }]],
+  ['Guitare et basse', [
+    { id: 'manche', titre: 'Le manche et l’accordage', exo: '#guitare/libre', str: true, steps: [
+      facts('Six cordes, du grave à l’aigu', 'La corde la plus grosse, en haut quand on joue, est la plus grave. Ici, elle est à gauche.', [['Guitare', 'mi la ré sol si mi'], ['Basse', 'mi la ré sol, une octave plus bas'], ['Une case', 'un demi-ton']], { label: 'Écouter les cordes à vide', sound: () => [40, 45, 50, 55, 59, 64].map((m, i) => pince(m, i * 0.5)) }),
+      listen('La même note à deux endroits', '', [{ label: 'Corde de la, à vide', c: 'n9', sound: () => [pince(45)] }, { label: 'Corde de mi, case 5', c: 'n9', sound: () => [pince(40), pince(45, 0.7)] }], 'La case 5 donne la corde suivante : c’est ainsi qu’on s’accorde à l’oreille. Une exception : entre sol et si, la case 4.'),
+      quiz('Combien de demi-tons plus haut ?', [C('0', 'Même note'), C('1', 'Une case'), C('2', 'Deux cases')], (q) => { const ans = '201'[q]; return { ans, sound: () => [pince([45, 50, 55][q]), pince([45, 50, 55][q] + Number(ans), 0.8)] }; }, { 0: 'Les deux notes se confondent.', 1: 'Un demi-ton, très serré.', 2: 'Un ton.' }),
+    ], retenir: 'Mi la ré sol si mi. Une case, un demi-ton.' },
+    { id: 'premiers-accords', titre: 'Les accords ouverts', exo: '#guitare/accords', str: true, steps: [
+      facts('Lire une grille', 'Les cordes sont les colonnes, la grave à gauche. Les chiffres sont les doigts : 1 pour l’index, 4 pour l’auriculaire.', [['○', 'corde à vide, qui sonne'], ['×', 'corde muette'], ['Pouce', 'derrière le manche, doigts arrondis près de la barrette']], { label: 'Écouter mi mineur', sound: () => [strumChord('Em')] }),
+      listen('Une case change tout', '', [{ label: 'Mi mineur', c: 'n9', sound: () => [strumChord('Em')] }, { label: 'Mi majeur', c: 'n4', sound: () => [strumChord('E')] }], 'L’index sur la corde de sol, première case : la tierce monte d’un demi-ton.'),
+      quiz('Majeur ou mineur ?', [C('M', 'Majeur', 'n4'), C('m', 'Mineur', 'n9')], (q) => { const ans = 'mMm'[q]; return { ans, sound: () => [strumChord(['Am', 'D', 'Dm'][q])] }; }, { M: 'Tierce majeure.', m: 'Tierce mineure.' }),
+    ], retenir: '○ sonne, × se tait. Les chiffres sont les doigts.' },
+    { id: 'changer-accord', titre: 'Changer d’accord à temps', exo: '#guitare/suite1', str: true, steps: [
+      facts('Préparer avant le temps', 'La main gauche quitte l’accord un peu avant la fin de la mesure, pour que la droite tombe sur le premier temps.', [['Doigt pivot', 'un doigt commun aux deux accords ne bouge pas'], ['Doigt guide', 'un doigt glisse sur la même corde'], ['Lentement', 'un tempo où aucun changement ne fait de trou']], { label: 'Écouter sol, ré, mi mineur, do', sound: () => ['G', 'D', 'Em', 'C'].map((c, i) => strumChord(c, i * 1.4)) }),
+      tapAlong('La main droite d’abord', 'Frappez la ronde et les noires, sans vous arrêter.', 'q q q q', 72),
+      quiz('À l’heure, ou en retard ?', [C('o', 'À l’heure'), C('r', 'En retard')], (q) => { const ans = 'ror'[q], b = 60 / 84, late = ans === 'r' ? 0.3 : 0; return { ans, sound: () => [...bars([null, null], { bpm: 84 }), strumChord('G'), strumChord('C', 4 * b + late)] }; }, { o: 'L’accord tombe avec le temps fort.', r: 'L’accord arrive après le temps fort.' }),
+    ], retenir: 'On lâche l’accord avant la barre, on joue sur le temps.' },
+    { id: 'basse-batterie', titre: 'La basse et la grosse caisse', exo: '#basse/suite1', str: true, steps: [
+      listen('Un seul instrument à deux', '', [{ label: 'Grosse caisse', c: 'n0', sound: () => bars(['h h', 'h h'], { bpm: 88, sound: 'kick', click: false }) }, { label: 'Avec la basse', c: 'n9', sound: () => [...bars(['h h', 'h h'], { bpm: 88, sound: 'kick', click: false }), ...[31, 31, 38, 38].map((m, i) => grave(m, (i * 120) / 88))] }], 'La basse donne une hauteur à la grosse caisse.'),
+      facts('Que jouer ?', '', [['La fondamentale', 'la note qui nomme l’accord, sur le premier temps'], ['La quinte', 'deux cases plus haut, sur la corde suivante'], ['Basse marchante', 'une note par temps qui conduit à l’accord suivant']], { label: 'Écouter une basse marchante', sound: () => [33, 37, 40, 42, 38, 42, 45, 47, 33].map((m, i) => grave(m, i * 0.6)) }),
+      quiz('La basse est-elle sur la grosse caisse ?', [C('o', 'Oui'), C('n', 'Non')], (q) => { const ans = 'ono'[q], b = 60 / 84; return { ans, sound: () => [...bars(['h h', 'h h'], { bpm: 84, sound: 'kick', click: false }), ...[0, 2, 4, 6].map((x) => grave([33, 31, 36][q], (x + (ans === 'n' ? 0.5 : 0)) * b))] }; }, { o: 'Les deux attaques n’en font qu’une.', n: 'La basse tombe entre les coups.' }),
+    ], retenir: 'Fondamentale sur le premier temps, avec la grosse caisse.' }]],
 ];
 
 const program = () => (kid() ? KID : ADULT);
@@ -768,6 +806,7 @@ export function lessonsScreen(root, arg) {
   loadPiano();
   const lesson = all().find((l) => l.id === arg);
   if (lesson?.orc) loadOrchestra();
+  if (lesson?.str) loadStrings();
   if (lesson) open(root, lesson); else list(root);
   return () => { silence(); stopBand(); };
 }
@@ -787,6 +826,7 @@ function list(root) {
 export function reviewLesson(root, lesson, fini) {
   loadPiano();
   if (lesson.orc) loadOrchestra();
+  if (lesson.str) loadStrings();
   const steps = lesson.steps.filter((s) => s.quiz);
   open(root, { ...lesson, steps: steps.length ? steps : lesson.steps }, fini);
   return () => { silence(); stopBand(); };

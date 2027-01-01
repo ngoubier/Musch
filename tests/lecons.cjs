@@ -15,7 +15,7 @@ const shots = path.join(__dirname, 'captures');
     const p0 = await open('#lecons');
     const ids = await p0.evaluate(async (x) => (await import('./js/lessons.js')).LESSONS[x].flatMap(([, l]) => l.map((i) => i.id)), mode);
     await Promise.all([0, 1, 2, 3].map(async (k) => {
-      for (const id of ids.filter((_, i) => i % 4 === k)) {
+      for (const id of ids.filter((_, i) => i % 4 === k && (!process.argv[3] || i % 3 === Number(process.argv[3]) - 1))) {
         const p = await open(`#lecons/${id}`);
         let step = 0, guard = 0, n = -1;
         while (!(await p.$('a.go')) && guard++ < 500) {

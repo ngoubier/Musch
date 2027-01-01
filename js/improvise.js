@@ -2,7 +2,9 @@
 import { h, fill, header, button, icon, stars, speak, reminder } from './ui.js';
 import { kid, starsFor, recordStars } from './store.js';
 import { noteName, noteClass } from './notes.js';
-import { playNote, playSynth, playDrum, now, heardAt } from './audio.js';
+import { playNote, playInstrument, playString, loadStrings, playSynth, playDrum, now, heardAt } from './audio.js';
+import { listenMidi } from './midi.js';
+import { pickSound } from './sound.js';
 import { player } from './parts.js';
 
 const MINOR = [57, 60, 62, 64, 67, 69, 72, 74, 76, 79], MAJOR = [60, 62, 64, 67, 69, 72];
@@ -63,13 +65,18 @@ export function improviseScreen(root, arg) {
   function play(answering) {
     const id = `improviser/${answering ? 'question' : 'libre'}`, out = player();
     let on = false, bar = -1, hits = [], calls = [], t0 = 0;
+    let voice = 'piano';
+    loadStrings();
+    const unplug = listenMidi((m, v) => { if (v) tap(m, pads.querySelector(`[data-midi="${m}"]`), 0.2 + 0.8 * v); });
+    const choose = pickSound([['piano', 'Piano'], ['guitare', 'Guitare']], voice, (x) => { voice = x; }) || h('label', { class: 'monson' }, child ? 'Qui joue l’air ?' : 'Mélodie jouée par', h('select', { onchange: (e) => { voice = e.target.value; } }, h('option', { value: 'piano' }, 'Piano'), h('option', { value: 'guitare' }, 'Guitare')));
     const say = h('p', { class: 'lead say', role: 'status' }), turn = h('div', { class: 'tours' }), pads = h('div', { class: 'padgrid' });
     const go = button('Commencer', () => (on ? end() : start()), { kind: 'main go' });
     const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Style' });
     const mine = () => !answering || bar % 4 >= 2;
-    const tap = (m, el) => {
-      const cut = playNote(m, { duration: 1.1, velocity: 0.85 });
-      el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+    const sound = (m, v) => (voice === 'piano' ? playNote(m, { duration: 1.1, velocity: v }) : voice === 'guitare' ? playString('guitare', m, { velocity: v }) : playInstrument(voice, m, { duration: 0.6, velocity: v }));
+    const tap = (m, el, v = 0.85) => {
+      const cut = sound(m, v);
+      el?.classList.remove('hit'); void el?.offsetWidth; el?.classList.add('hit');
       if (on && bar >= 0) hits.push({ m, t: heardAt(performance.now()) - t0, mine: mine(), round: Math.floor(bar / 4) });
       return cut;
     };
@@ -85,7 +92,7 @@ export function improviseScreen(root, arg) {
     function halt() { out.quiet(); on = false; bar = -1; go.lastChild.textContent = 'Commencer'; body.classList.remove('atoi'); pads.querySelectorAll('.demo').forEach((x) => x.classList.remove('demo')); }
     const hidden = () => { if (document.hidden && on) { halt(); ready(); } };
     document.addEventListener('visibilitychange', hidden);
-    stop = () => { halt(); window.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hidden); };
+    stop = () => { halt(); unplug(); window.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hidden); };
 
     function start() {
       halt(); on = true; hits = []; calls = Array.from({ length: ROUNDS }, (_, n) => question(style, n));
@@ -135,7 +142,7 @@ export function improviseScreen(root, arg) {
       if (child) speak(kidTip);
     }
     paint(); ready();
-    fill(body, seg, turn, say, pads, go, reminder(id));
+    fill(body, seg, choose, turn, say, pads, go, reminder(id));
     if (child) speak(say.textContent);
   }
 }

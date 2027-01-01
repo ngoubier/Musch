@@ -364,6 +364,9 @@ input[type=text] { font: inherit; font-weight: 650; min-height: 54px; width: 100
 .sl input::-webkit-slider-runnable-track { height: 16px; border-radius: 9px; background: var(--k); } .sl input::-moz-range-track { height: 16px; border-radius: 9px; background: var(--k); }
 .sl input::-webkit-slider-thumb { -webkit-appearance: none; width: 42px; height: 42px; margin-top: -13px; border-radius: 50%; background: #17324a; border: 5px solid #fff; } .sl input::-moz-range-thumb { width: 34px; height: 34px; border-radius: 50%; background: #17324a; border: 5px solid #fff; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two .crea, .hid { height: 170px; } .two figure { margin: 0; display: grid; gap: 6px; text-align: center; font-weight: 700; }
+.duo .btn { --c: #6f9bff; flex-wrap: wrap; gap: 8px 6px; padding: 10px 6px; transition: none; } .duo .moi { --c: #f3c62f; } .duo .btn.joue { background: var(--c); color: #14202f; border-color: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent); }
+.pas { flex: 1 0 100%; display: flex; justify-content: center; gap: 8px; } .pas i { width: 22px; height: 6px; border-radius: 99px; background: currentColor; opacity: .25; } .pas i.on { opacity: 1; }
+.two .joue { box-shadow: 0 0 0 6px #f3c62f; }
 .hid { width: 100%; border: 0; border-radius: var(--r); background: var(--ink); color: var(--bg); font-size: 4.4rem; font-weight: 800; }
 .scope { display: block; width: 100%; height: 168px; flex: none; border-radius: var(--r); background: #0e1a2e; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); }

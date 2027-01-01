@@ -2,7 +2,7 @@
 import { h, fill, header, button, speak, reminder, stars } from './ui.js';
 import { state, save, kid, starsFor, recordStars, result } from './store.js';
 import { noteName, noteClass } from './notes.js';
-import { playPatch, cutHz, attackS, releaseS, onCustom } from './audio.js';
+import { playPatch, cutHz, attackS, releaseS, onCustom, heard, now } from './audio.js';
 import { run, silence } from './parts.js';
 
 const PLACES = 5;
@@ -26,8 +26,22 @@ export function phrase(S) {
   return [48, 55, 60].map((m, i) => n(m, i * d, d));
 }
 let playing = [];
-const quiet = () => { silence(); playing.forEach((stop) => stop(true)); playing = []; };
-const say = (S) => { quiet(); const e = phrase(S); run(e); return seconds(e); };
+// Le bouton du son qu'on entend s'allume, et ses trois points suivent les trois notes.
+let lit = null, timers = [];
+const dark = () => { timers.forEach(clearTimeout); timers = []; lit?.classList.remove('joue'); lit?.querySelectorAll('.pas i').forEach((i) => i.classList.remove('on')); lit = null; };
+const pas = () => h('span', { class: 'pas', 'aria-hidden': 'true' }, [0, 1, 2].map(() => h('i')));
+const quiet = () => { dark(); silence(); playing.forEach((stop) => stop(true)); playing = []; };
+const say = (S, el = null) => {
+  quiet();
+  const e = phrase(S), lag = Math.max(0, now() - heard(performance.now())); // la lumière attend que le son sorte
+  run(e);
+  if (el) {
+    lit = el; el.classList.add('joue');
+    e.forEach(([at], i) => timers.push(setTimeout(() => el.querySelectorAll('.pas i').forEach((x, k) => x.classList.toggle('on', k === i)), (at + 0.08 + lag) * 1000)));
+    timers.push(setTimeout(dark, (seconds(e) + lag) * 1000));
+  }
+  return seconds(e);
+};
 
 /* ---------- Créature : sa forme raconte sa voix ---------- */
 const mix = (a, b, t) => `#${[1, 3, 5].map((i) => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), t)).toString(16).padStart(2, '0')).join('')}`;
@@ -46,7 +60,7 @@ function talker(S) {
   const b = h('button', { type: 'button', class: 'crea', 'aria-label': 'Faire parler la créature', onclick: () => b.talk() });
   let timer = 0;
   b.draw = (open) => { b.innerHTML = artOf(S, open); };
-  b.talk = () => { const d = say(S); b.draw(true); clearTimeout(timer); timer = setTimeout(() => b.draw(false), d * 1000); };
+  b.talk = () => { const d = say(S, b); b.draw(true); clearTimeout(timer); timer = setTimeout(() => b.draw(false), d * 1000); };
   b.draw(false);
   return b;
 }
@@ -218,7 +232,7 @@ export function soundScreen(root, arg) {
     const c = talker(S);
     if (!body.isConnected) top('Qui a parlé ?');
     body.dataset.but = JSON.stringify(T); // réponse, lue par les tests
-    const ask = () => show(h('div', { class: 'two' }, h('figure', {}, h('button', { type: 'button', class: 'hid', 'aria-label': 'Écouter la voix cachée', onclick: () => say(T) }, '?'), 'La voix cachée'), h('figure', {}, c, 'La tienne')),
+    const ask = () => show(h('div', { class: 'two' }, h('figure', {}, h('button', { type: 'button', class: 'hid', 'aria-label': 'Écouter la voix cachée', onclick: (e) => say(T, e.currentTarget) }, '?'), 'La voix cachée'), h('figure', {}, c, 'La tienne')),
       h('p', { class: 'lead', style: 'text-align:center' }, 'Touche le « ? », puis règle ta créature pour qu’elle parle pareil.'), slides(S, c, 0.5), button('C’est elle !', check, { kind: 'main go' }), reminder('son/voix'));
     const check = () => {
       const bad = SLIDES.filter(([k]) => S[k] !== T[k]);
@@ -268,7 +282,7 @@ export function soundScreen(root, arg) {
     let tries = 0;
     if (!body.isConnected) top('Retrouver un son');
     body.dataset.but = JSON.stringify(T); // réponse, lue par les tests
-    const pair = () => h('div', { class: 'two' }, button('Le modèle', () => say(T), { ic: 'play' }), button('Le vôtre', () => say(S), { ic: 'play' }));
+    const pair = () => h('div', { class: 'two duo' }, [['Le modèle', T, 'lui'], ['Le vôtre', S, 'moi']].map(([t, X, c]) => { const b = button(t, () => say(X, b), { ic: 'play' }); b.classList.add(c); b.append(pas()); return b; }));
     const verdict = (k) => {
       if (k === 'filtre' && T.onde < 2 && S.filtre >= 0.4) return 'juste';
       const d = S[k] - T[k];

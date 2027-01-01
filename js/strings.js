@@ -1,7 +1,7 @@
 // Guitare et basse : un manche à toucher, des accords à placer, des suites à jouer en rythme.
 import { h, fill, header, button, stars, speak, reminder } from './ui.js';
 import { kid, state, starsFor, recordStars } from './store.js';
-import { noteName } from './notes.js';
+import { noteName, nameClass } from './notes.js';
 import { audioReady, loadStrings, playString, playDrum, playSynth, schedule, now, heard } from './audio.js';
 import { grade } from './loop.js';
 import { calibrationPanel, nudge } from './calibration.js';
@@ -223,7 +223,7 @@ function strings(root, k, arg) {
     fill(lane, ...cells);
     const ready = child ? (guitar ? 'Compte jusqu’à 4, puis touche l’accord qui s’allume.' : 'Compte jusqu’à 4, puis touche la case qui brille.') : guitar ? 'Un compte, puis l’accord au premier temps de chaque case.' : 'Un compte, puis chaque note à son temps.';
     const board = guitar ? null : neck(k, (a, f, e) => { playString(k, TUNING.basse[a] + f, { velocity: 0.95 }); board.ring(a, f); run?.press(`${a}-${f}`, e.timeStamp || performance.now()); });
-    const pads = guitar && h('div', { class: 'accords' }, set.map((c, i) => h('button', { type: 'button', class: `n${[0, 7, 9, 4][i % 4]}`, 'data-c': c, onpointerdown: (e) => { e.preventDefault(); hit(c, e); }, onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); hit(c, e); } } }, label(c), h('small', {}, String(i + 1)))));
+    const pads = guitar && h('div', { class: 'accords' }, set.map((c, i) => h('button', { type: 'button', class: nameClass(label(c)), 'data-c': c, onpointerdown: (e) => { e.preventDefault(); hit(c, e); }, onkeydown: (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); hit(c, e); } } }, label(c), h('small', {}, String(i + 1)))));
     const hit = (c, e) => { strum(CHORDS[c].f, 0, 0.85); const b = pads.querySelector(`[data-c="${c}"]`); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); run?.press(c, e.timeStamp || performance.now()); };
     const key = (e) => { const c = guitar && !e.repeat && set[Number(e.key) - 1]; if (c) hit(c, e); };
     window.addEventListener('keydown', key);

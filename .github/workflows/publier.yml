@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        partie: [cale, studio, seance, notions-kid, notions-adult, cordes-kid, cordes-adult, tel, tel-h, ordi, rythme-kid, rythme-adult, hors-ligne, lecons-kid-1, lecons-kid-2, lecons-kid-3, lecons-adult-1, lecons-adult-2, lecons-adult-3, chant-kid, chant-adult, jeu, profils, son-kid, son-adult, orchestre-kid, orchestre-adult, arrangement-kid, arrangement-adult, accords-kid, accords-adult, composer-kid, composer-adult, enrichis-kid, enrichis-adult, piano-kid, piano-adult]
+        partie: [cale, proteger, studio, seance, notions-kid, notions-adult, cordes-kid, cordes-adult, tel, tel-h, ordi, rythme-kid, rythme-adult, hors-ligne, lecons-kid-1, lecons-kid-2, lecons-kid-3, lecons-adult-1, lecons-adult-2, lecons-adult-3, chant-kid, chant-adult, jeu, profils, son-kid, son-adult, orchestre-kid, orchestre-adult, arrangement-kid, arrangement-adult, accords-kid, accords-adult, composer-kid, composer-adult, enrichis-kid, enrichis-adult, piano-kid, piano-adult]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -44,7 +44,7 @@ jobs:
             piano-*) partie="${{ matrix.partie }}"; node tests/piano.cjs "${partie#piano-}" ;;
             cordes-*) partie="${{ matrix.partie }}"; node tests/cordes.cjs "${partie#cordes-}" ;;
             notions-*) partie="${{ matrix.partie }}"; node tests/notions.cjs "${partie#notions-}" ;;
-            jeu|profils|studio|seance|cale) node "tests/${{ matrix.partie }}.cjs" ;;
+            jeu|profils|studio|seance|cale|proteger) node "tests/${{ matrix.partie }}.cjs" ;;
             *) node tests/parcours.cjs "${{ matrix.partie }}" ;;
           esac
 

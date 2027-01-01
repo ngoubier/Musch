@@ -1,5 +1,5 @@
-import { h, header, tabs, button, icon, hush, onHeader } from './ui.js';
-import { state, save, reset, kid, pick, lastPick, profiles } from './store.js';
+import { h, header, tabs, button, icon, hush, onHeader, eraser } from './ui.js';
+import { state, save, reset, kid, pick, lastPick, profiles, watchStorage, forgetTakes } from './store.js';
 import { audio, latencyMs, loadPiano } from './audio.js';
 import { pianoScreen, drumScreen } from './piano.js';
 import { earScreen } from './ear.js';
@@ -13,11 +13,12 @@ import { chordsScreen } from './chords.js';
 import { colorsScreen } from './colors.js';
 import { composeScreen } from './compose.js';
 import { lessonsScreen, lessonProgress } from './lessons.js';
-import { studioScreen, recButton, leaveTake, saveProfiles, restoreButton } from './studio.js';
+import { studioScreen, recButton, leaveTake, saveProfiles, restoreButton, notice } from './studio.js';
 import { sessionScreen, reviewScreen, placementScreen, sessionLine, nextButton } from './session.js';
 import { parentsScreen, startClock } from './parents.js';
 import { improviseScreen } from './improvise.js';
 import { guitarScreen, bassScreen } from './strings.js';
+import { dropTakesOf } from './recorder.js';
 import { midiPanel, resumeMidi } from './midi.js';
 import { stage, stopBand } from './band.js';
 import { challengeScreen } from './challenge.js';
@@ -126,12 +127,11 @@ function settings(root) {
       eraseButton())));
 }
 function eraseButton() {
-  let armed = false;
-  const b = button(`Effacer la progression de ${state.nom}`, () => {
-    if (!armed) { armed = true; b.lastChild.textContent = 'Confirmer l’effacement'; return; }
-    reset(); route();
-  }, { kind: 'quiet small' });
-  return b;
+  return eraser(`Effacer la progression de ${state.nom}`, `Effacer les étoiles et les points de ${state.nom} ?`, () => profiles().some((p) => p.mode === 'enfant'), () => {
+    const undo = reset();
+    route();
+    notice('Progression effacée', ['Annuler', () => { undo(); route(); }], { ms: 12000 });
+  }, 'quiet small');
 }
 
 const SCREENS = { piano: pianoScreen, batterie: drumScreen, guitare: guitarScreen, basse: bassScreen, oreille: earScreen, rythme: rhythmScreen, lecture: readingScreen, chant: singingScreen, son: soundScreen, orchestre: orchestraScreen, arrangement: arrangeScreen, accords: chordsScreen, enrichis: colorsScreen, composer: composeScreen, studio: studioScreen, improviser: improviseScreen, seance: sessionScreen, revoir: reviewScreen, niveau: placementScreen, parents: parentsScreen, lecons: lessonsScreen, defi: challengeScreen, badges: (root) => awardsScreen(root, lessonProgress().next), reglages: settings, jouer: practice, joueurs: (root) => frontScreen(root, installPrompt && install, TILES.length), profil: profileScreen };
@@ -170,6 +170,17 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest('.keyboar
 if (!pick(lastPick()) && profiles().length === 1 && location.hash.length > 1) pick(profiles()[0].id);
 route();
 startClock();
+// Les enregistrements d'un profil effacé juste avant la fermeture.
+forgetTakes(dropTakesOf).catch(() => { /* rien d'enregistré */ });
+// Ce message reste affiché tant que l'appareil n'enregistre pas.
+watchStorage((ok) => {
+  document.querySelector('.alerte')?.remove();
+  if (ok) return;
+  const a = h('div', { class: 'alerte', role: 'alert' },
+    h('p', {}, h('strong', {}, kid() ? 'Ta progression ne s’enregistre plus. ' : 'La progression ne s’enregistre plus. '), kid() ? 'Appelle un grand.' : 'L’appareil manque de place, ou le navigateur refuse. Gardez un fichier avant de fermer.'),
+    h('div', { class: 'row' }, button('Garder un fichier', saveProfiles, { kind: 'small' }), button('Fermer', () => a.remove(), { kind: 'small quiet' })));
+  document.body.prepend(a);
+});
 resumeMidi();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

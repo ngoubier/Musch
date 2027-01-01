@@ -41,7 +41,7 @@ Le projet avance par petites améliorations continues : maquette validée, déve
 HTML, CSS et JavaScript, sans étape de compilation.
 
 - Lancer en local : `npx http-server .`
-- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs && node tests/composer.cjs && node tests/enrichis.cjs && node tests/piano.cjs && node tests/studio.cjs && node tests/seance.cjs && node tests/notions.cjs && node tests/cordes.cjs`
+- Tester : `npm i playwright && node tests/parcours.cjs && node tests/lecons.cjs && node tests/hauteur.mjs && node tests/chant.cjs && node tests/jeu.cjs && node tests/profils.cjs && node tests/son.cjs && node tests/orchestre.cjs && node tests/arrangement.cjs && node tests/accords.cjs && node tests/composer.cjs && node tests/enrichis.cjs && node tests/piano.cjs && node tests/studio.cjs && node tests/seance.cjs && node tests/notions.cjs && node tests/cordes.cjs && node tests/proteger.cjs`
 - Publier : augmenter la version sémantique dans `js/version.js`, puis pousser sur `main`. GitHub Actions lance les tests, puis met en ligne. Si un test échoue, la version en ligne ne change pas.
 
 ## Sons et police

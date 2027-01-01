@@ -45,7 +45,7 @@ function neck(k, oncase) {
       c.firstChild.textContent = f === 0 ? (frets[s] === null ? '×' : frets[s] === 0 ? '○' : '') : (on || ghost) && doigts?.[s] ? doigts[s] : '';
     }); },
     target(s, f) { each((c, a, b) => c.classList.toggle('cible', a === s && b === f)); },
-    names(on) { if (on) each((c, s, f) => { c.firstChild.textContent = noteName(strings[s] + f); }); } };
+    names(on) { el.classList.toggle('nomme', !!on); if (on) each((c, s, f) => { c.firstChild.textContent = noteName(strings[s] + f); }); } };
 }
 // Zone à gratter : toucher joue tout l'accord, glisser fait sonner chaque corde traversée.
 function strumZone(frets, onstrum = () => {}) {
